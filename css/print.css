@@ -1,0 +1,38 @@
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11pt;
+  }
+  .app-header,
+  .bottom-nav,
+  .drawer,
+  .drawer-backdrop,
+  .search-panel,
+  .modal-backdrop,
+  .toast,
+  .no-print,
+  .btn-row,
+  .pill-tabs,
+  .icon-btn {
+    display: none !important;
+  }
+  #main {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+  .panel, .emergency-box, .quick-card, .inv-item, .tap-card, .check-item {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #333 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  a { color: #000; text-decoration: none; }
+  .print-only { display: block !important; }
+  .quick-card { page-break-inside: avoid; }
+  table.data { min-width: 0; }
+}
+
+.print-only { display: none; }

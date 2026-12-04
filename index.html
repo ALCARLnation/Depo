@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#8b1a1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Offline Household Emergency Binder — checklists, logs, and quick cards that stay on your device." />
+  <title>Household Emergency Binder</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/print.css" />
+</head>
+<body>
+  <header class="app-header">
+    <button class="icon-btn" type="button" id="menu-btn" aria-label="Open sections menu">☰</button>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div class="brand-text">Emergency Binder</div>
+    </div>
+    <button class="icon-btn" type="button" id="search-btn" aria-label="Search">⌕</button>
+  </header>
+
+  <div id="search-panel" class="search-panel hidden">
+    <input id="search-input" type="search" placeholder="Search sections, inventory, logs…" autocomplete="off" />
+    <ul id="search-results" class="search-results"></ul>
+  </div>
+
+  <main id="main" tabindex="-1"></main>
+
+  <nav class="bottom-nav" aria-label="Primary">
+    <button type="button" data-nav="home" class="active"><span class="nav-ico">⌂</span>Home</button>
+    <button type="button" data-nav="inventory"><span class="nav-ico">☰</span>Inventory</button>
+    <button type="button" data-nav="guidelines"><span class="nav-ico">⚡</span>Start</button>
+    <button type="button" data-nav="well"><span class="nav-ico">💧</span>Well</button>
+    <button type="button" data-nav="logs"><span class="nav-ico">📋</span>Logs</button>
+  </nav>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <nav id="drawer-nav"></nav>
+  </aside>
+
+  <div id="disclaimer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="disc-title">
+    <div class="modal">
+      <h2 id="disc-title">Safety & medical disclaimer</h2>
+      <p id="disc-body"></p>
+      <div class="field-grid two">
+        <label class="field"><span>Last reviewed</span><input id="disc-reviewed" type="date" /></label>
+        <label class="field"><span>Reviewed by</span><input id="disc-by" type="text" /></label>
+      </div>
+      <p style="color:var(--muted);font-size:0.9rem">Review every 6 months and after every use.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-block" type="button" id="accept-disclaimer">I understand — continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
