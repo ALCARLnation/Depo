@@ -668,7 +668,7 @@ def build_curb_paving
   mat_curb = (concrete * qty_curb * d("0.0450")).round(2)
   direct_curb = (labor_curb + equip_curb + mat_curb).round(2)
 
-  # Aggregate base 1,800 SY @ 1.5" → tonnage 1,800 * 0.075 = 135 TON purchased; place 180 TON/day = 22.5 hrs? 
+  # Aggregate base 1,800 SY @ 1.5" → tonnage 1,800 * 0.075 = 135 TON purchased; place 180 TON/day = 22.5 hrs?
   # Use production 90 SY/hr => 20 hrs on 8-hr => 20 ST + 0 OT
   qty_ab = d("1800.0000")
   prod_ab = d("90.0000")
