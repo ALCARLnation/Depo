@@ -1,0 +1,24 @@
+<% content_for :title, "Generate proposal" %>
+
+<h1 class="mb-4 text-2xl font-semibold">Generate branded proposal</h1>
+<p class="mb-4 text-sm text-slate-600">Uses a frozen BidRevision + versioned ProposalTemplate → HTML/PDF via Grover.</p>
+
+<%= form_with url: bid_bid_revision_proposal_artifacts_path(@bid, @revision), method: :post, class: "max-w-xl space-y-4" do %>
+  <div>
+    <label class="block text-sm font-medium" for="proposal_template_id">Proposal template</label>
+    <select name="proposal_template_id" id="proposal_template_id" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+      <% @templates.each do |t| %>
+        <option value="<%= t.id %>"><%= t.code %> — <%= t.name %> (v<%= t.template_version %>)</option>
+      <% end %>
+    </select>
+  </div>
+  <div>
+    <label class="block text-sm font-medium" for="inclusions">Inclusions</label>
+    <textarea name="inclusions" id="inclusions" rows="3" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></textarea>
+  </div>
+  <div>
+    <label class="block text-sm font-medium" for="exclusions">Exclusions</label>
+    <textarea name="exclusions" id="exclusions" rows="3" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></textarea>
+  </div>
+  <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-sm text-white">Generate</button>
+<% end %>

@@ -1,0 +1,11 @@
+<% content_for :title, @quote.vendor_name %>
+
+<h1 class="mb-2 text-2xl font-semibold"><%= @quote.vendor_name %></h1>
+<p class="mb-4 text-slate-600">Amount <%= @quote.amount %> · <%= @quote.status %></p>
+<% if @quote.decision_reason.present? %>
+  <p class="mb-4 text-sm"><strong>Decision reason:</strong> <%= @quote.decision_reason %></p>
+<% end %>
+<% if @quote.pdf_attachment.attached? %>
+  <p class="text-sm">PDF attached (<%= @quote.pdf_attachment.filename %>)</p>
+<% end %>
+<p class="mt-4 text-sm"><%= link_to "← Package", bid_bid_revision_quote_package_path(@bid, @revision, @package) %></p>

@@ -1,0 +1,15 @@
+<% content_for :title, "New quote package" %>
+
+<h1 class="mb-4 text-2xl font-semibold">New quote package</h1>
+
+<%= form_with model: @package, url: bid_bid_revision_quote_packages_path(@bid, @revision), class: "max-w-lg space-y-4" do |f| %>
+  <div>
+    <%= f.label :name, class: "block text-sm font-medium" %>
+    <%= f.text_field :name, required: true, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <div>
+    <%= f.label :scope_description, class: "block text-sm font-medium" %>
+    <%= f.text_area :scope_description, rows: 3, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <%= f.submit "Create package", class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+<% end %>

@@ -1,16 +1,30 @@
 # frozen_string_literal: true
 
-# Minimal quote record for M2 schema lock; QuotePackage UX expands in Milestone 4.
 class Quote < ApplicationRecord
   include TenantScoped
 
   STATUSES = %w[invited received awarded rejected].freeze
 
   belongs_to :bid_revision
+  belongs_to :quote_package, optional: true
+  has_one_attached :pdf_attachment
 
   validates :vendor_name, :amount, :status, presence: true
   validates :status, inclusion: { in: STATUSES }
   validate :decision_reason_required_when_rejecting_lower
+
+  scope :awarded, -> { where(status: "awarded") }
+  scope :received, -> { where(status: "received") }
+
+  def award!(replace_self_perform: false)
+    Quotes::Award.call!(quote: self, replace_self_perform: replace_self_perform)
+  end
+
+  def reject!(reason:)
+    update!(status: "rejected", decision_reason: reason, replaces_self_perform: false)
+    AuditEvent.record!(action: "quote.rejected", auditable: self, payload: { reason: reason })
+    self
+  end
 
   private
 
@@ -18,7 +32,6 @@ class Quote < ApplicationRecord
     return unless status == "rejected"
     return if decision_reason.present?
 
-    # Required when rejecting a quote (esp. lower bidder) — enforce non-blank reason.
     errors.add(:decision_reason, "is required when rejecting a quote")
   end
 end

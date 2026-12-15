@@ -1,0 +1,31 @@
+<% content_for :title, "New quote" %>
+
+<h1 class="mb-4 text-2xl font-semibold">New quote · <%= @package.name %></h1>
+
+<%= form_with model: @quote, url: bid_bid_revision_quote_package_quotes_path(@bid, @revision, @package), multipart: true, class: "max-w-lg space-y-4" do |f| %>
+  <div>
+    <%= f.label :vendor_name, class: "block text-sm font-medium" %>
+    <%= f.text_field :vendor_name, required: true, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <div>
+    <%= f.label :amount, "Amount (decimal string)", class: "block text-sm font-medium" %>
+    <%= f.text_field :amount, required: true, value: "0.00", class: "mt-1 w-full rounded border border-slate-300 px-3 py-2 font-mono" %>
+  </div>
+  <div>
+    <%= f.label :status, class: "block text-sm font-medium" %>
+    <%= f.select :status, Quote::STATUSES, {}, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <div>
+    <%= f.label :notes, class: "block text-sm font-medium" %>
+    <%= f.text_area :notes, rows: 2, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <div>
+    <%= f.label :pdf_attachment, "PDF attachment", class: "block text-sm font-medium" %>
+    <%= f.file_field :pdf_attachment, accept: "application/pdf", class: "mt-1 text-sm" %>
+  </div>
+  <label class="flex items-center gap-2 text-sm">
+    <%= f.check_box :replaces_self_perform %>
+    Replace self-perform if awarded
+  </label>
+  <%= f.submit "Save quote", class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+<% end %>

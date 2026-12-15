@@ -148,7 +148,7 @@ Tenant (Company)
 - Decision-rationale columns (tenant-scoped; non-blocking capture UX when rates are overridden >10%):
   - `Activity` & `ActivityResource`: optional `rationale_note` (text), `rationale_tags` (JSONB array).
   - `BidSummary`: `strategy_notes` (text), `unbalance_rationale` (text) for executive pins / unbalanced adjustments.
-  - Lock `Quote.decision_reason` (text; required when rejecting a lower quote) for the Quote model that ships in Milestone 4 — schema commitment only in M2 docs; no Quote table until M4.
+  - Lock `Quote.decision_reason` (text; required when rejecting a lower quote). **Shipped:** a minimal `quotes` table landed in M2 for the schema lock; **QuotePackage UX, PDF attachments, and award/replace-self-perform** ship in Milestone 4 (this does not defer the `decision_reason` column).
 - Implement `Calc::Engine` (production math, ST/OT shift splits, equipment ownership+operating, rate lineage resolution, indirect spreads, Dentaku markup formulas, algebraic tiered bond solver, unbalanced bid tracking).
 - **Gate:** 100% pass rate on all `golden_estimates` fixtures bit-for-bit before touching the UI grid.
 

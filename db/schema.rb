@@ -10,9 +10,37 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_123800) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
 
   create_table "activities", force: :cascade do |t|
     t.bigint "tenant_id", null: false
@@ -302,6 +330,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
     t.index ["tenant_id"], name: "index_kit_revisions_on_tenant_id"
   end
 
+  create_table "proposal_artifacts", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.bigint "proposal_template_id", null: false
+    t.integer "template_version", null: false
+    t.text "rendered_html", null: false
+    t.jsonb "data_snapshot", default: {}, null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id"], name: "index_proposal_artifacts_on_bid_revision_id"
+    t.index ["proposal_template_id"], name: "index_proposal_artifacts_on_proposal_template_id"
+    t.index ["tenant_id"], name: "index_proposal_artifacts_on_tenant_id"
+  end
+
   create_table "proposal_templates", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.bigint "kit_revision_id", null: false
@@ -316,6 +359,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
     t.index ["tenant_id"], name: "index_proposal_templates_on_tenant_id"
   end
 
+  create_table "quote_packages", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.string "name", null: false
+    t.string "scope_description"
+    t.datetime "due_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id", "name"], name: "index_quote_packages_on_bid_revision_id_and_name"
+    t.index ["bid_revision_id"], name: "index_quote_packages_on_bid_revision_id"
+    t.index ["tenant_id"], name: "index_quote_packages_on_tenant_id"
+  end
+
   create_table "quotes", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.bigint "bid_revision_id", null: false
@@ -327,7 +383,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
     t.jsonb "scope_links", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "quote_package_id"
+    t.text "notes"
     t.index ["bid_revision_id"], name: "index_quotes_on_bid_revision_id"
+    t.index ["quote_package_id"], name: "index_quotes_on_quote_package_id"
     t.index ["tenant_id"], name: "index_quotes_on_tenant_id"
   end
 
@@ -410,6 +469,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
     t.index ["tenant_id"], name: "index_users_on_tenant_id"
   end
 
+  create_table "workspace_profiles", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.string "scope", null: false
+    t.string "division_key"
+    t.bigint "user_id"
+    t.jsonb "settings", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tenant_id", "scope", "division_key", "user_id"], name: "index_workspace_profiles_unique_scope", unique: true
+    t.index ["tenant_id"], name: "index_workspace_profiles_on_tenant_id"
+    t.index ["user_id"], name: "index_workspace_profiles_on_user_id"
+  end
+
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activities", "bid_items"
   add_foreign_key "activities", "tenants"
   add_foreign_key "activity_resources", "activities"
@@ -448,9 +522,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
   add_foreign_key "kit_change_proposals", "users", column: "reviewed_by_id"
   add_foreign_key "kit_revisions", "tenants"
   add_foreign_key "kit_revisions", "users", column: "published_by_id"
+  add_foreign_key "proposal_artifacts", "bid_revisions"
+  add_foreign_key "proposal_artifacts", "proposal_templates"
+  add_foreign_key "proposal_artifacts", "tenants"
   add_foreign_key "proposal_templates", "kit_revisions"
   add_foreign_key "proposal_templates", "tenants"
+  add_foreign_key "quote_packages", "bid_revisions"
+  add_foreign_key "quote_packages", "tenants"
   add_foreign_key "quotes", "bid_revisions"
+  add_foreign_key "quotes", "quote_packages"
   add_foreign_key "quotes", "tenants"
   add_foreign_key "resources", "burden_tables"
   add_foreign_key "resources", "kit_revisions"
@@ -462,4 +542,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
   add_foreign_key "spread_allocations", "bid_revisions"
   add_foreign_key "spread_allocations", "tenants"
   add_foreign_key "users", "tenants"
+  add_foreign_key "workspace_profiles", "tenants"
+  add_foreign_key "workspace_profiles", "users"
 end

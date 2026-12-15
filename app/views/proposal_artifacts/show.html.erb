@@ -1,0 +1,13 @@
+<% content_for :title, "Proposal artifact" %>
+
+<h1 class="mb-2 text-2xl font-semibold">Proposal artifact</h1>
+<p class="mb-4 text-sm text-slate-600">
+  Generated <%= @artifact.generated_at %> · template v<%= @artifact.template_version %>
+  <% if @artifact.pdf.attached? %>
+    · <%= link_to "Download PDF", download_bid_bid_revision_proposal_artifact_path(@bid, @revision, @artifact) %>
+  <% end %>
+</p>
+
+<div class="prose max-w-none rounded border border-slate-200 bg-white p-6">
+  <%= sanitize @artifact.rendered_html %>
+</div>

@@ -1,0 +1,21 @@
+<% content_for :title, "Proposals" %>
+
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-2xl font-semibold">Proposal artifacts</h1>
+  <% if @revision.frozen? %>
+    <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+  <% else %>
+    <span class="text-sm text-amber-700">Freeze the revision before generating a proposal.</span>
+  <% end %>
+</div>
+
+<ul class="space-y-2">
+  <% @artifacts.each do |art| %>
+    <li class="rounded border border-slate-200 bg-white px-4 py-3 text-sm">
+      <%= link_to "Template v#{art.template_version} · #{art.generated_at}", bid_bid_revision_proposal_artifact_path(@bid, @revision, art) %>
+      <% if art.pdf.attached? %>
+        · <%= link_to "Download PDF", download_bid_bid_revision_proposal_artifact_path(@bid, @revision, art) %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

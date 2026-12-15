@@ -1,0 +1,18 @@
+<% content_for :title, "Workspace" %>
+
+<h1 class="mb-2 text-2xl font-semibold">Workspace profile</h1>
+<p class="mb-6 text-slate-600">Company → Division → User inheritance. Command bar emits validated JSON Patches.</p>
+
+<section class="mb-8 rounded border border-slate-200 bg-white p-4">
+  <h2 class="mb-2 text-lg font-medium">Resolved settings</h2>
+  <pre class="overflow-x-auto text-xs"><%= JSON.pretty_generate(@resolved) %></pre>
+</section>
+
+<section class="rounded border border-slate-200 bg-white p-4">
+  <h2 class="mb-2 text-lg font-medium">Natural-language command bar</h2>
+  <p class="mb-3 text-sm text-slate-500">Examples: “Hide standby rate columns”, “Highlight any activity where production is &gt;15% off company kit default”, “Map Ctrl+D to duplicate”.</p>
+  <%= form_with url: command_workspace_profile_path, method: :post, class: "flex flex-wrap gap-2" do %>
+    <input type="text" name="command" required placeholder="Describe a workspace preference…" class="min-w-[20rem] flex-1 rounded border border-slate-300 px-3 py-2 text-sm" />
+    <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-sm text-white">Preview &amp; apply</button>
+  <% end %>
+</section>
