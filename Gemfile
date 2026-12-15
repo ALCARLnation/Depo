@@ -60,3 +60,5 @@ group :development do
 end
 
 gem "rspec-rails", "~> 7.0", groups: [ :development, :test ]
+
+gem "dentaku", "~> 3.5"

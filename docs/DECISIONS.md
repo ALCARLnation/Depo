@@ -4,6 +4,24 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-14 — M2: Calc::Engine as pure Ruby BigDecimal service
+
+**Decision:** Implement `Calc::Engine` as an in-process Ruby service operating on `BidRevision` graphs (not a JS/WASM duplicate). Golden fixtures import into AR via `GoldenEstimates::Importer` and must match expected rollups bit-for-bit.
+
+**Why:** Architecture §1 principle 5 + M2 gate. Fixtures already encode ST/OT, burden, spread remainder, and tiered bond algebra.
+
+**Consequence:** Rate lineage stored on `ActivityResource.rate_source_lineage`; burden/bond/shift calendars snapshotted on `BidRevision` so submitted revisions stay reproducible. UI grid deferred to M3 until gate is green.
+
+---
+
+## 2026-12-14 — M2: Early minimal Quote table for decision_reason
+
+**Decision:** Ship a minimal `quotes` table in M2 with `decision_reason` required on `rejected`, even though QuotePackage UX is M4.
+
+**Why:** User/addendum asked for Quote rationale column in M2; locking the column now avoids a later backfill.
+
+---
+
 ## 2026-12-14 — M1: TenantScoped default_scope + login via tenant slug
 
 **Decision:** Enforce tenancy with an ActiveRecord `default_scope` on `TenantScoped` models keyed by `Current.tenant`, and require `tenant_slug` on sign-in (email unique per tenant).

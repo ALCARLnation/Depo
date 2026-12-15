@@ -4,10 +4,12 @@ require "rails_helper"
 require "yaml"
 
 RSpec.describe "golden_estimates fixtures" do
-  FIXTURE_DIR = Rails.root.join("spec/fixtures/golden_estimates")
+  def golden_fixture_dir
+    Rails.root.join("spec/fixtures/golden_estimates")
+  end
 
   def load_fixture(name)
-    path = FIXTURE_DIR.join("#{name}.yml")
+    path = golden_fixture_dir.join("#{name}.yml")
     YAML.load_file(path)
   end
 
@@ -132,7 +134,7 @@ RSpec.describe "golden_estimates fixtures" do
   end
 
   it "ships exactly three golden estimate YAML fixtures" do
-    ymls = Dir[FIXTURE_DIR.join("*.yml")].map { |p| File.basename(p) }.sort
+    ymls = Dir[golden_fixture_dir.join("*.yml")].map { |p| File.basename(p) }.sort
     expect(ymls).to eq(%w[
       curb_gutter_paving.yml
       dot_culvert_storm_drain.yml
