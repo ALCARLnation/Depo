@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Offer Kit Upgrade over other polish slices
+
+**Decision:** After M0–M5 merged, ship **Offer Kit Upgrade** (preview $/BidItem impact vs published kit HEAD → accept/decline) as the next slice instead of MFA, deeper EstimateAssist apply-actions, or further RLS role hardening.
+
+**Why:** Architecture §4 Tier A already locks bid pinning + “Offer Kit Upgrade”; the demo seed could show DiffSet/quotes but not the living-kit upgrade loop. Highest demo/product value among equal in-scope polish options without touching `Calc::Engine` formulas or golden expected values.
+
+**Consequence:** `Bids::KitUpgrade` rematerializes only `pinned_kit` lineage rates from the target kit; activity/bid overrides stay. Demo seed tags golden-matched resources as `pinned_kit` and leaves a pending offer after a published HEAD rate bump.
+
+---
+
 ## 2026-12-15 — M5: Deterministic EstimateAssist + thin MCP connector; RLS via GUC
 
 **Decision:** (1) Ship `EstimateAssistRun` analyzers as deterministic Ruby services (outlier / similar / CSV→`KitChangeProposal` / prose) behind Solid Queue — LLM client remains pluggable later without changing the review UX. (2) MCP at `POST /api/v1/mcp` is a thin JSON-RPC wrapper over existing domain services; writes are propose-only. (3) Postgres RLS policies use `app.current_tenant_id` session GUC with allow-all when unset (so boots/seeds/login work); `Tenancy::Rls.install_policies!` re-runs after test `schema.rb` load because schema dumps omit policies.

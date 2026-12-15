@@ -11,10 +11,11 @@ module Seeds
     GOLDEN_PATH = Rails.root.join("spec/fixtures/golden_estimates/mass_earthwork_haul_spread.yml")
     OPEN_PROPOSAL_TITLE = "Demo: EX-336 operating rate bump"
     HISTORY_PROPOSAL_TITLE = "Demo: EX-336 rate bump (approve+revert history)"
+    HEAD_BUMP_TITLE = "Demo: EX-336 published HEAD bump (for kit upgrade)"
     QUOTE_PACKAGE_NAME = "Demo Haul Subquotes"
 
     Result = Struct.new(
-      :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote,
+      :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :kit_upgrade_offer,
       keyword_init: true
     )
 
@@ -36,11 +37,14 @@ module Seeds
 
       kit = ensure_published_kit!(tenant, admin)
       bid, revision = ensure_golden_bid!(tenant, kit)
+      retag_pinned_kit_lineage!(revision, kit)
       ensure_history_proposal!(tenant, admin, kit)
+      ensure_head_rate_bump!(tenant, admin)
       open_proposal = ensure_open_proposal!(tenant, estimator, kit)
       package, quote = ensure_quote_package!(tenant, revision)
+      upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
 
-      print_credentials!(tenant, admin, estimator, bid, revision, open_proposal, package)
+      print_credentials!(tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer)
 
       Result.new(
         tenant: tenant,
@@ -51,7 +55,8 @@ module Seeds
         revision: revision,
         open_proposal: open_proposal,
         quote_package: package,
-        quote: quote
+        quote: quote,
+        kit_upgrade_offer: upgrade_offer
       )
     ensure
       Current.reset
@@ -107,6 +112,57 @@ module Seeds
       end
 
       [ bid, revision.reload ]
+    end
+
+    # Golden importer tags rates as bid_override; retag codes that exist in the kit so
+    # Offer Kit Upgrade rematerializes them from published HEAD (overrides stay put).
+    def retag_pinned_kit_lineage!(revision, kit)
+      codes = kit.resources.pluck(:code)
+      scope = ActivityResource.unscoped_for_tenant(revision.tenant)
+        .joins(activity: :bid_item)
+        .where(bid_items: { bid_revision_id: revision.id })
+        .where(resource_code: codes)
+        .where.not(rate_source_lineage: "activity_override")
+      updated = scope.update_all(rate_source_lineage: "pinned_kit")
+      @io.puts "Tagged #{updated} activity resources as pinned_kit for upgrade demos." if updated.positive?
+    end
+
+    def ensure_head_rate_bump!(tenant, admin)
+      existing = KitChangeProposal.unscoped_for_tenant(tenant).find_by(title: HEAD_BUMP_TITLE)
+      return existing if existing
+
+      head = KitRevision.unscoped_for_tenant(tenant).published.order(version: :desc).first
+      resource = head.resources.find_by!(code: "EX-336")
+      proposal = KitChangeProposal.create!(
+        tenant: tenant,
+        base_kit_revision: head,
+        author_type: "user",
+        author_user: admin,
+        title: HEAD_BUMP_TITLE,
+        rationale: "Demo seed: publish a lasting EX-336 bump so Offer Kit Upgrade shows a non-zero delta.",
+        evidence_refs: [ { "source" => "demo_seed", "note" => "kit_upgrade" } ],
+        diff_set: [
+          {
+            "op" => "update_resource_rate",
+            "code" => "EX-336",
+            "operating_rate" => "175.0000",
+            "before_operating_rate" => Bids::DecimalFormat.call(resource.operating_rate)
+          }
+        ]
+      )
+      proposal.approve!(by: admin)
+      @io.puts "Published lasting kit HEAD bump '#{HEAD_BUMP_TITLE}'."
+      proposal.reload
+    end
+
+    def ensure_kit_upgrade_offer!(revision, admin)
+      pending = KitUpgradeOffer.unscoped_for_tenant(revision.tenant).pending.find_by(bid_revision_id: revision.id)
+      return pending if pending
+
+      head = KitRevision.unscoped_for_tenant(revision.tenant).published.order(version: :desc).first
+      return nil if revision.kit_revision_id.blank? || head.nil? || head.id == revision.kit_revision_id
+
+      Bids::KitUpgrade.offer!(bid_revision: revision, by: admin, to_kit: head)
     end
 
     def ensure_history_proposal!(tenant, admin, kit)
@@ -193,7 +249,7 @@ module Seeds
       [ package, quote ]
     end
 
-    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package)
+    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer)
       @io.puts ""
       @io.puts "=" * 60
       @io.puts "Demo workspace ready (idempotent)"
@@ -202,12 +258,16 @@ module Seeds
       @io.puts "admin:       #{admin.email_address} / #{PASSWORD} (role=#{admin.role})"
       @io.puts "estimator:   #{estimator.email_address} / #{PASSWORD} (role=#{estimator.role})"
       @io.puts "bid:         ##{bid.id} #{bid.name} (project_code=#{bid.project_code})"
-      @io.puts "revision:    ##{revision.id} status=#{revision.status}"
+      @io.puts "revision:    ##{revision.id} status=#{revision.status} kit_v=#{revision.kit_revision&.version}"
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
       @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
+      @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
       @io.puts "proposal:    /kit_change_proposals/#{proposal.id}"
       @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
       @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts"
+      if upgrade_offer
+        @io.puts "kit_upgrade: /kit_upgrade_offers/#{upgrade_offer.id}"
+      end
       @io.puts "Sign-in:     /session/new  (enter tenant_slug + email + password)"
       @io.puts "=" * 60
     end

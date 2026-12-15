@@ -29,6 +29,7 @@ module Tenancy
       proposal_artifacts
       workspace_profiles
       estimate_assist_runs
+      kit_upgrade_offers
     ].freeze
 
     module_function

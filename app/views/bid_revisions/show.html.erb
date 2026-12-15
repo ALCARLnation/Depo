@@ -24,6 +24,22 @@
   </div>
 </div>
 
+<% pending_upgrade = @revision.kit_upgrade_offers.pending.order(created_at: :desc).first %>
+<% head_kit = KitRevision.published.order(version: :desc).first %>
+<% if pending_upgrade %>
+  <div class="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+    Pending kit upgrade:
+    v<%= pending_upgrade.from_kit_revision.version %> → v<%= pending_upgrade.to_kit_revision.version %>
+    (bid Δ <%= pending_upgrade.impact_preview["total_bid_delta"] %>).
+    <%= link_to "Review impact", kit_upgrade_offer_path(pending_upgrade), class: "font-medium underline" %>
+  </div>
+<% elsif !@revision.frozen? && @revision.kit_revision_id.present? && head_kit && head_kit.id != @revision.kit_revision_id && Current.user&.admin? %>
+  <div class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
+    Published kit HEAD is v<%= head_kit.version %>; this revision is pinned to v<%= @revision.kit_revision.version %>.
+    <%= button_to "Offer Kit Upgrade", bid_bid_revision_kit_upgrade_offers_path(@bid, @revision), method: :post, class: "mt-2 rounded bg-slate-800 px-3 py-1.5 text-white" %>
+  </div>
+<% end %>
+
 
 <% unless @revision.frozen? %>
   <div class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">

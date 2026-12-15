@@ -1,42 +1,35 @@
 # Build State
 
-**Current milestone:** 5 — AI Assist Agents & Hardening (**complete — PR pending**)  
-**Branch:** `feat/m5-ai-assist`  
-**Last updated:** 2026-12-15 16:15 America/Denver
+**Current milestone:** Post-M5 polish — Offer Kit Upgrade (**complete — PR pending**)  
+**Branch:** `feat/kit-upgrade-offer`  
+**Last updated:** 2026-12-15 16:35 America/Denver
 
 ## Completed
 
-### Milestone 0–4 + demo seed
-- [x] M0 — merged [#2](https://github.com/ALCARLnation/Depo/pull/2)
-- [x] M1 — merged [#7](https://github.com/ALCARLnation/Depo/pull/7)
-- [x] M2 — merged [#8](https://github.com/ALCARLnation/Depo/pull/8)
-- [x] M3 + architect audit — squash-merged [#9](https://github.com/ALCARLnation/Depo/pull/9)
-- [x] M4 — squash-merged [#10](https://github.com/ALCARLnation/Depo/pull/10)
-- [x] Demo seed — merged [#11](https://github.com/ALCARLnation/Depo/pull/11)
+### Milestone 0–5 + demo seed
+- [x] M0–M4, demo seed, M5 — merged through [#15](https://github.com/ALCARLnation/Depo/pull/15)
 
-### Milestone 5
-- [x] `EstimateAssistRun` + Solid Queue job (`EstimateAssistRunJob`)
-- [x] Analyzers: outlier_scan, draft_from_similar, quote_parse → KitChangeProposal, proposal_prose
-- [x] Opt-in Agent Connector MCP JSON-RPC at `POST /api/v1/mcp`
-- [x] Admin toggle / AgentToken mint-revoke / Kill Switch UI
-- [x] Propose-only tools + cross-tenant security specs
-- [x] Postgres RLS policies (`Tenancy::Rls`) + reinstall hook for test schema
-- [x] `bin/rails benchmark:grid_10k` synthetic 10k-activity recalculate harness
+### This slice
+- [x] `KitUpgradeOffer` + `Bids::KitUpgrade` (preview / accept / decline)
+- [x] Bid revision banner + admin “Offer Kit Upgrade”
+- [x] DiffSet rebase warning when proposal base ≠ published HEAD
+- [x] Demo seed wires pending upgrade + Assist/upgrade paths in `docs/DEMO.md`
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-86 examples, 0 failures
-# golden_estimates bit-for-bit still green
+89 examples, 0 failures
 
 $ bin/brakeman --no-pager
 0 security warnings
+
+$ bin/rails demo:seed  # ×2 idempotent, prints kit_upgrade path
 ```
 
 ## Next atomic task
 
-Merge M5 PR when CI green.
+Merge when CI green. Candidates after: apply draft_from_similar suggestions into grid; MFA for agent-connector toggle.
 
 ## Blockers / retry log
 

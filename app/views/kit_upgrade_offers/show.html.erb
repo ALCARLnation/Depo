@@ -1,0 +1,77 @@
+<% content_for :title, "Kit upgrade offer" %>
+
+<div class="mb-4">
+  <h1 class="text-2xl font-semibold">Offer Kit Upgrade</h1>
+  <p class="text-sm text-slate-600">
+    <%= link_to @bid.name, bid_bid_revision_path(@bid, @revision) %> · Rev <%= @revision.revision_number %>
+    · Status <strong><%= @offer.status %></strong>
+  </p>
+</div>
+
+<section class="mb-6 rounded border border-slate-200 bg-white p-4">
+  <p class="mb-2">
+    Pin moves from kit <strong>v<%= @offer.from_kit_revision.version %></strong>
+    → <strong>v<%= @offer.to_kit_revision.version %></strong>
+    (<%= @offer.to_kit_revision.label.presence || "published HEAD" %>).
+  </p>
+  <p class="text-sm text-slate-600">
+    Only <code>pinned_kit</code> lineage rates rematerialize from the new kit.
+    Activity / bid overrides are left unchanged.
+  </p>
+  <dl class="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+    <div>
+      <dt class="text-slate-500">Total direct Δ</dt>
+      <dd class="font-medium"><%= @offer.impact_preview["total_direct_delta"] %></dd>
+    </div>
+    <div>
+      <dt class="text-slate-500">Total bid Δ</dt>
+      <dd class="font-medium"><%= @offer.impact_preview["total_bid_delta"] %></dd>
+    </div>
+    <div>
+      <dt class="text-slate-500">Before total bid</dt>
+      <dd><%= @offer.impact_preview["before_total_bid"] %></dd>
+    </div>
+    <div>
+      <dt class="text-slate-500">After total bid</dt>
+      <dd><%= @offer.impact_preview["after_total_bid"] %></dd>
+    </div>
+  </dl>
+</section>
+
+<section class="mb-6">
+  <h2 class="mb-2 text-lg font-medium">Per BidItem impact</h2>
+  <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-slate-200 text-slate-500">
+        <tr>
+          <th class="px-3 py-2">Item</th>
+          <th class="px-3 py-2">Description</th>
+          <th class="px-3 py-2 text-right">Before</th>
+          <th class="px-3 py-2 text-right">After</th>
+          <th class="px-3 py-2 text-right">Δ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @offer.item_impacts.each do |row| %>
+          <tr class="border-b border-slate-100">
+            <td class="px-3 py-2 font-mono"><%= row["owner_item_no"] %></td>
+            <td class="px-3 py-2"><%= row["description"] %></td>
+            <td class="px-3 py-2 text-right"><%= row["before_direct_cost"] %></td>
+            <td class="px-3 py-2 text-right"><%= row["after_direct_cost"] %></td>
+            <td class="px-3 py-2 text-right"><%= row["delta"] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<% if @offer.pending? %>
+  <div class="flex flex-wrap gap-3">
+    <%= button_to "Accept upgrade", accept_kit_upgrade_offer_path(@offer), method: :post,
+          class: "rounded bg-slate-800 px-3 py-1.5 text-sm text-white",
+          form: { data: { turbo_confirm: "Pin this revision to kit v#{@offer.to_kit_revision.version} and recalculate?" } } %>
+    <%= button_to "Decline", decline_kit_upgrade_offer_path(@offer), method: :post,
+          class: "rounded border border-slate-300 px-3 py-1.5 text-sm" %>
+  </div>
+<% end %>
