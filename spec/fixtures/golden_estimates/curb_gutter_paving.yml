@@ -1,0 +1,206 @@
+---
+id: curb_gutter_paving
+name: Curb/Gutter & Paving
+description: 6" curb & gutter with 10-hr OT, aggregate base and asphalt paving on
+  8-hr shifts, mob+QC indirect spread, 15% markup, tiered bond.
+assumptions:
+  burden:
+    payroll_tax_pct: '0.0765'
+    workers_comp_pct: '0.0850'
+    union_fringe_per_hr: '4.2500'
+    ot_multiplier: '1.5000'
+    dt_multiplier: '2.0000'
+  shift_calendars:
+    field_10hr:
+      default_shift_hrs: '10.0000'
+      st_hrs_per_shift: '8.0000'
+      ot_hrs_per_shift: '2.0000'
+      days_per_week: '5'
+    paving_8hr:
+      default_shift_hrs: '8.0000'
+      st_hrs_per_shift: '8.0000'
+      ot_hrs_per_shift: '0.0000'
+      days_per_week: '5'
+  markup_pct: '0.15'
+  bond_tiers:
+  - up_to: '500000.00'
+    rate: '0.0120'
+  - up_to: '2500000.00'
+    rate: '0.0085'
+  - above: '2500000.00'
+    rate: '0.0065'
+  spread_method: pro_rata_cost
+resources:
+  finisher:
+    base_rate: '38.0'
+    class: labor
+  laborer:
+    base_rate: '27.5'
+    class: labor
+  operator:
+    base_rate: '42.0'
+    class: labor
+  curb_machine:
+    ownership_rate: '90.0000'
+    operating_rate: '40.0000'
+    combined_rate: '130.0'
+    class: equipment
+  grader:
+    ownership_rate: '80.0000'
+    operating_rate: '45.0000'
+    combined_rate: '125.0'
+    class: equipment
+  paver:
+    ownership_rate: '150.0000'
+    operating_rate: '85.0000'
+    combined_rate: '235.0'
+    class: equipment
+  roller:
+    ownership_rate: '70.0000'
+    operating_rate: '35.0000'
+    combined_rate: '105.0'
+    class: equipment
+  concrete_cy:
+    base_rate: '145.0'
+    class: material
+    unit: CY
+  agg_base_ton:
+    base_rate: '28.5'
+    class: material
+    unit: TON
+  asphalt_ton:
+    base_rate: '95.0'
+    class: material
+    unit: TON
+bid_items:
+- owner_item_no: 609-1
+  description: 6" Concrete Curb & Gutter
+  qty: '2400.0'
+  unit: LF
+  item_type: direct
+  activities:
+  - key: curb
+    qty: '2400.0'
+    unit: LF
+    calc_mode: production
+    production_rate: '60.0'
+    production_unit: units_per_hr
+    shift_calendar: field_10hr
+    crew:
+    - resource: finisher
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: laborer
+      qty: '3.0000'
+      utilization_factor: '1.0000'
+    - resource: curb_machine
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    materials:
+    - resource: concrete_cy
+      qty_per_unit: '0.0450'
+- owner_item_no: 304-1
+  description: Aggregate Base Course
+  qty: '1800.0'
+  unit: SY
+  item_type: direct
+  activities:
+  - key: agg_base
+    qty: '1800.0'
+    unit: SY
+    calc_mode: production
+    production_rate: '90.0'
+    production_unit: units_per_hr
+    shift_calendar: paving_8hr
+    crew:
+    - resource: operator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: laborer
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: grader
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    materials:
+    - resource: agg_base_ton
+      qty_per_unit: '0.075'
+- owner_item_no: 403-1
+  description: Hot Mix Asphalt Pavement
+  qty: '1800.0'
+  unit: SY
+  item_type: direct
+  activities:
+  - key: asphalt
+    qty: '1800.0'
+    unit: SY
+    calc_mode: production
+    production_rate: '120.0'
+    production_unit: units_per_hr
+    shift_calendar: paving_8hr
+    crew:
+    - resource: operator
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: laborer
+      qty: '3.0000'
+      utilization_factor: '1.0000'
+    - resource: finisher
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: paver
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: roller
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    materials:
+    - resource: asphalt_ton
+      qty_per_unit: '0.165'
+- owner_item_no: GC-MOB
+  description: Mobilization
+  qty: '1.0000'
+  unit: LS
+  item_type: indirect
+  lump_amount: '8500.0'
+- owner_item_no: GC-QC
+  description: Quality Control Testing
+  qty: '1.0000'
+  unit: LS
+  item_type: indirect
+  lump_amount: '3200.0'
+expected:
+  direct_cost: '75926.53'
+  indirect_cost: '11700.0'
+  markup_total: '13143.98'
+  subtotal_pre_bond: '100770.51'
+  bond_cost: '1223.93'
+  total_bid_price: '101994.44'
+  activities:
+    curb:
+      duration_hours: '40.0'
+      st_hours: '32.0'
+      ot_hours: '8.0'
+      labor_cost: '8950.31'
+      equipment_cost: '5200.0'
+      material_cost: '15660.0'
+      direct_cost: '29810.31'
+      spread_allocation: '4593.66'
+    agg_base:
+      duration_hours: '20.0'
+      st_hours: '20.0'
+      ot_hours: '0.0'
+      labor_cost: '2508.31'
+      equipment_cost: '2500.0'
+      material_cost: '3847.5'
+      direct_cost: '8855.81'
+      spread_allocation: '1364.65'
+    asphalt:
+      duration_hours: '15.0'
+      st_hours: '15.0'
+      ot_hours: '0.0'
+      labor_cost: '3945.41'
+      equipment_cost: '5100.0'
+      material_cost: '28215.0'
+      direct_cost: '37260.41'
+      spread_allocation: '5741.69'

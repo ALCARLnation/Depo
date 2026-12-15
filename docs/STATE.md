@@ -1,0 +1,59 @@
+# Build State
+
+**Current milestone:** 0 — Repo Scaffold, Guardrails & Golden Fixtures (**complete**)  
+**Branch:** `feat/m0-scaffold`  
+**Last updated:** 2026-12-14 18:15 America/Denver
+
+## Completed
+
+- [x] Copy `docs/ARCHITECTURE.md` from living-estimate-architecture-v2
+- [x] Derive `AGENTS.md` from Architecture §9 (+ stack/principles pointer)
+- [x] Create `docs/STATE.md` and `docs/DECISIONS.md`
+- [x] Rails 8.1 + Postgres 16 + Tailwind + Solid Queue + esbuild (jsbundling) + RSpec scaffold
+- [x] `spec/fixtures/golden_estimates/` ×3 (DOT culvert/storm, mass earthwork/haul, curb/gutter & paving)
+- [x] Minimal consistency specs (`spec/golden_estimates_consistency_spec.rb`)
+- [x] Independent BigDecimal verification via `ruby script/generate_golden_estimates.rb`
+- [x] PR opened against default branch (`master`)
+
+## Test output
+
+```text
+$ bundle exec rspec --format documentation
+31 examples, 0 failures
+
+$ ruby script/generate_golden_estimates.rb
+dot_culvert_storm_drain: direct=73671.92 indirect=15689.9 markup=8936.18 bond=1193.9 total=99491.9
+mass_earthwork_haul_spread: direct=290676.82 indirect=26900.0 markup=38109.22 bond=4320.07 total=360006.11
+curb_gutter_paving: direct=75926.53 indirect=11700.0 markup=13143.98 bond=1223.93 total=101994.44
+All golden estimates generated and verified.
+```
+
+## Fixture totals (expected)
+
+| Fixture | Direct | Indirect | Markup | Bond | Total bid |
+|---|---|---|---|---|---|
+| DOT Culvert & Storm Drain | 73671.92 | 15689.90 | 8936.18 | 1193.90 | 99491.90 |
+| Mass Earthwork + Haul | 290676.82 | 26900.00 | 38109.22 | 4320.07 | 360006.11 |
+| Curb/Gutter & Paving | 75926.53 | 11700.00 | 13143.98 | 1223.93 | 101994.44 |
+
+## Next atomic task
+
+**Milestone 1 — Tenancy, Auth & The Living Kit Core**
+
+- `Tenant`, `User`, RBAC, `Current.tenant`, Audit logging
+- `KitRevision`, `CostCode`, `Resource`, `BurdenTable`, `ShiftCalendar`, `Crew`, `Assembly`, `FormulaRule`, `ProposalTemplate`
+- Seed Default Civil Kit
+- `KitChangeProposal`, typed `DiffSet` domain ops, domain-language diff UI, approval, inverse-op Revert
+
+Do **not** start Milestone 1 until this M0 PR is accepted / sequenced by the coordinator.
+
+## Blockers / retry log
+
+_(none)_
+
+## Deviations from spec (M0)
+
+1. **Prior repo content:** Replaced the Household Emergency Binder PWA with the Rails Living Estimate scaffold (repo was unrelated static PWA).
+2. **Rails patch:** Generated **Rails 8.1.4.1** (still Rails 8 line; spec said Rails 8).
+3. **JS bundler:** **esbuild via jsbundling-rails** rather than Vite (allowed by “Vite/esbuild”; see `docs/DECISIONS.md`).
+4. **Default branch name:** Remote default is `master` (AGENTS.md says never commit to `main`; same rule applied to `master`).
