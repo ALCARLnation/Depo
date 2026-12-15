@@ -1,0 +1,59 @@
+# frozen_string_literal: true
+
+class EstimateAssistRunsController < ApplicationController
+  before_action :set_bid_context, only: %i[ index create ]
+  before_action :set_run, only: %i[ show dismiss ]
+
+  def index
+    @runs = @revision.estimate_assist_runs.order(created_at: :desc)
+  end
+
+  def show
+  end
+
+  def create
+    run = EstimateAssistRun.create!(
+      tenant: Current.tenant,
+      bid_revision: @revision,
+      requested_by: Current.user,
+      run_type: params.require(:run_type),
+      input: parse_input,
+      status: "pending"
+    )
+    # Solid Queue job path; perform_now keeps UI synchronous in all envs.
+    EstimateAssistRunJob.perform_now(run.id)
+    run.reload
+    redirect_to estimate_assist_run_path(run), notice: "Assist run #{run.run_type} → #{run.status}."
+  rescue StandardError => e
+    redirect_back fallback_location: bid_bid_revision_estimate_assist_runs_path(@bid, @revision), alert: e.message
+  end
+
+  def dismiss
+    @run.dismiss!(by: Current.user)
+    redirect_to estimate_assist_run_path(@run), notice: "Suggestions dismissed."
+  end
+
+  private
+
+  def set_bid_context
+    @bid = Bid.find(params[:bid_id])
+    @revision = @bid.bid_revisions.find(params[:bid_revision_id])
+  end
+
+  def set_run
+    @run = EstimateAssistRun.find(params[:id])
+    @revision = @run.bid_revision
+    @bid = @revision.bid
+  end
+
+  def parse_input
+    raw = params[:input].presence || {}
+    raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+    raw = raw.to_h
+    if params[:csv].present?
+      raw["csv"] = params[:csv].respond_to?(:read) ? params[:csv].read : params[:csv].to_s
+    end
+    raw["query"] = params[:query] if params[:query].present?
+    raw
+  end
+end

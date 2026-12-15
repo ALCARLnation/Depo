@@ -25,6 +25,7 @@ module Authentication
       Current.session ||= find_session_by_cookie
       if Current.session
         Current.tenant ||= Current.session.user.tenant
+        Tenancy::Rls.set_tenant!(Current.tenant.id) if Current.tenant
       end
       Current.session
     end
@@ -53,6 +54,7 @@ module Authentication
     def terminate_session
       Current.session.destroy
       Current.reset
+      Tenancy::Rls.clear!
       cookies.delete(:session_id)
     end
 

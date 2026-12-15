@@ -16,6 +16,7 @@
     <%= link_to "Summary", summary_bid_bid_revision_path(@bid, @revision) %>
     <%= link_to "Quotes", bid_bid_revision_quote_packages_path(@bid, @revision) %>
     <%= link_to "Proposals", bid_bid_revision_proposal_artifacts_path(@bid, @revision) %>
+    <%= link_to "Assist", bid_bid_revision_estimate_assist_runs_path(@bid, @revision) %>
     <%= link_to "Export CSV", export_bid_bid_revision_path(@bid, @revision) %>
     <% unless @revision.frozen? %>
       <%= button_to "Freeze revision", freeze_bid_bid_revision_path(@bid, @revision), method: :post, form: { data: { turbo_confirm: "Freeze this revision? It becomes immutable." } }, class: "rounded border border-slate-300 px-2 py-1" %>

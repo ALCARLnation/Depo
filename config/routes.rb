@@ -37,6 +37,26 @@ Rails.application.routes.draw do
           get :download
         end
       end
+      resources :estimate_assist_runs, only: %i[ index create ]
+    end
+  end
+
+  resources :estimate_assist_runs, only: %i[ show ] do
+    member do
+      post :dismiss
+    end
+  end
+
+  resource :agent_connector_settings, only: %i[ show ], controller: "agent_connector_settings" do
+    post :enable
+    post :disable
+    post :create_token
+    post :revoke_token
+  end
+
+  namespace :api do
+    namespace :v1 do
+      post "mcp", to: "mcp#create"
     end
   end
 

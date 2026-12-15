@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — M5: Deterministic EstimateAssist + thin MCP connector; RLS via GUC
+
+**Decision:** (1) Ship `EstimateAssistRun` analyzers as deterministic Ruby services (outlier / similar / CSV→`KitChangeProposal` / prose) behind Solid Queue — LLM client remains pluggable later without changing the review UX. (2) MCP at `POST /api/v1/mcp` is a thin JSON-RPC wrapper over existing domain services; writes are propose-only. (3) Postgres RLS policies use `app.current_tenant_id` session GUC with allow-all when unset (so boots/seeds/login work); `Tenancy::Rls.install_policies!` re-runs after test `schema.rb` load because schema dumps omit policies.
+
+**Why:** Architecture locks propose-only + Solid Queue + RLS in M5; a full LLM dependency would block CI and muddy the human-approval contract.
+
+**Consequence:** External agents never publish kits or mutate submitted bids; Kill Switch disables the tenant flag and revokes all `AgentToken`s.
+
+---
+
 ## 2026-12-15 — M4: Grover PDF with test stub; deterministic workspace command bar
 
 **Decision:** (1) Generate branded proposals with Liquid templates + Grover/Ferrum HTML→PDF; in `test` (and when `PROPOSALS_PDF_STUB` is set) attach a deterministic minimal PDF so CI does not require Chromium. (2) Ship a rule-based `WorkspaceProfiles::CommandBar` that emits validated JSON Patches now; LLM-backed assist remains Milestone 5.

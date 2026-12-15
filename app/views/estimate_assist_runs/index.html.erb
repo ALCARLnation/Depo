@@ -1,0 +1,45 @@
+<% content_for :title, "Estimate Assist" %>
+
+<h1 class="mb-2 text-2xl font-semibold">Estimate Assist</h1>
+<p class="mb-6 text-slate-600">
+  <%= link_to @bid.name, bid_bid_revision_path(@bid, @revision) %> · Rev <%= @revision.revision_number %>
+</p>
+
+<section class="mb-8 rounded border border-slate-200 bg-white p-4">
+  <h2 class="mb-3 text-lg font-medium">Run analyzer</h2>
+  <div class="flex flex-wrap gap-2">
+    <% EstimateAssistRun::RUN_TYPES.reject { |t| t == "quote_parse" }.each do |run_type| %>
+      <%= button_to run_type.humanize,
+            bid_bid_revision_estimate_assist_runs_path(@bid, @revision),
+            method: :post,
+            params: { run_type: run_type },
+            class: "rounded bg-slate-800 px-3 py-1.5 text-sm text-white" %>
+    <% end %>
+  </div>
+
+  <div class="mt-4 border-t border-slate-100 pt-4">
+    <p class="mb-2 text-sm font-medium">AI Kit Proposal from CSV rate sheet</p>
+    <%= form_with url: bid_bid_revision_estimate_assist_runs_path(@bid, @revision), multipart: true, class: "flex flex-wrap items-end gap-2 text-sm" do %>
+      <input type="hidden" name="run_type" value="quote_parse" />
+      <input type="file" name="csv" accept=".csv,text/csv" required />
+      <button type="submit" class="rounded bg-slate-800 px-3 py-1.5 text-white">Parse &amp; open proposal</button>
+    <% end %>
+    <p class="mt-1 text-xs text-slate-500">CSV headers: code, operating_rate</p>
+  </div>
+</section>
+
+<section>
+  <h2 class="mb-2 text-lg font-medium">Prior runs</h2>
+  <% if @runs.any? %>
+    <ul class="space-y-2">
+      <% @runs.each do |run| %>
+        <li>
+          <%= link_to "#{run.run_type} · #{run.status}", estimate_assist_run_path(run) %>
+          <span class="text-slate-500 text-sm">— <%= run.created_at.strftime("%Y-%m-%d %H:%M") %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-slate-500">No assist runs yet.</p>
+  <% end %>
+</section>
