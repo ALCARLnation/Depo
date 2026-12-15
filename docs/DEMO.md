@@ -1,0 +1,52 @@
+# Living Estimate — Local Demo
+
+Idempotent demo tenant for walkthroughs of the bid grid, DiffSet review, quotes, and proposals.
+
+## Prerequisites
+
+```bash
+bin/rails db:prepare
+yarn install
+yarn build && yarn build:css
+```
+
+Optional PDF (Grover/Ferrum): Google Chrome / Chromium must be installed for real PDFs.
+This cloud image already has `/usr/bin/google-chrome-stable` (also `/usr/local/bin/google-chrome`).
+Locally, install Chrome/Chromium or set `CHROME_PATH` / `GROVER_EXECUTABLE_PATH`.
+Without Chrome, proposal HTML still generates; PDF falls back to the stub when `PROPOSALS_PDF_STUB=1` or in `RAILS_ENV=test`.
+
+## Seed (safe to re-run)
+
+```bash
+bin/rails demo:seed
+bin/rails demo:seed   # second run proves idempotency
+```
+
+## Start the app
+
+```bash
+bin/dev
+```
+
+Local URL: [http://127.0.0.1:3000](http://127.0.0.1:3000)  
+(`bin/rails server` also works if JS/CSS were built already.)
+
+## Sign in
+
+| Field | Value |
+|---|---|
+| Company slug | `demo-civil` |
+| Admin | `admin@demo-civil.local` / `DemoPass123!` (role `owner`) |
+| Estimator | `estimator@demo-civil.local` / `DemoPass123!` (role `estimator`) |
+
+Sign-in form: `/session/new` (requires `tenant_slug` + email + password — already wired).
+
+## What gets seeded
+
+- Tenant **Front Range Heavy Civil** (`demo-civil`)
+- Published Default Civil Kit (skipped if already published)
+- Draft bid from golden fixture `mass_earthwork_haul_spread` (10-hr OT shifts, indirect spreads) with `Calc::Engine.recalculate!`
+- Open `KitChangeProposal` for EX-336 operating rate (DiffSet review); plus a one-time approve→revert history proposal
+- `QuotePackage` “Demo Haul Subquotes” with a received subcontractor quote linked to a direct bid item
+
+Exact URL paths are printed at the end of `demo:seed`.
