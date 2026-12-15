@@ -24,7 +24,24 @@ Rails.application.routes.draw do
       resource :grid, only: %i[ show update ], controller: "bids/grid" do
         post :insert_assembly
       end
+      resources :quote_packages, only: %i[ index show new create ] do
+        resources :quotes, only: %i[ new create show ] do
+          member do
+            post :award
+            post :reject
+          end
+        end
+      end
+      resources :proposal_artifacts, only: %i[ index show new create ] do
+        member do
+          get :download
+        end
+      end
     end
+  end
+
+  resource :workspace_profile, only: %i[ show ] do
+    post :command
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

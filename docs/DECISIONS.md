@@ -4,7 +4,26 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — M4: Grover PDF with test stub; deterministic workspace command bar
+
+**Decision:** (1) Generate branded proposals with Liquid templates + Grover/Ferrum HTML→PDF; in `test` (and when `PROPOSALS_PDF_STUB` is set) attach a deterministic minimal PDF so CI does not require Chromium. (2) Ship a rule-based `WorkspaceProfiles::CommandBar` that emits validated JSON Patches now; LLM-backed assist remains Milestone 5.
+
+**Why:** Architecture locks Grover for PDF; CI runners may lack Chrome. Workspace command bar contract (validated patches + inheritance) is the M4 deliverable; full NL LLM is M5.
+
+**Consequence:** `ProposalArtifact` always stores `rendered_html` + `data_snapshot` as the durable source; PDF is a derived attachment. Command bar phrases are intentionally finite and documented in the UI.
+
+---
+
+## 2026-12-15 — M4: Quote table already in M2; QuotePackage UX in M4
+
+**Decision:** Keep the M2 minimal `quotes` table; add `QuotePackage`, Active Storage PDF, and award/replace-self-perform UX in M4. Update ARCHITECTURE §7 M2 wording so it no longer says “no Quote table until M4.”
+
+**Why:** M2 locked `decision_reason` with a physical table; docs were stale relative to master.
+
+---
+
 ## 2026-12-14 — Audit: fail-closed TenantScoped + general N-tier bond
+
 
 **Decision:** (1) `TenantScoped` `default_scope` returns `none` when `Current.tenant` is nil (fail closed). (2) `Calc::Bond` uses a general closed-form piecewise solver for any ordered N-tier schedule; empty tiers return subtotal with zero bond.
 
