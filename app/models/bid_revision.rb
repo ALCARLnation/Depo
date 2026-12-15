@@ -24,7 +24,17 @@ class BidRevision < ApplicationRecord
     status == "draft"
   end
 
+  def frozen?
+    frozen_at.present?
+  end
+
   def recalculate!
+    raise Bids::FrozenError, "cannot recalculate frozen revision" if frozen?
+
     Calc::Engine.recalculate!(self)
+  end
+
+  def freeze!(by:)
+    Bids::Freezer.call!(bid_revision: self, by: by)
   end
 end

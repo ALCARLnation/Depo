@@ -1,0 +1,22 @@
+<% content_for :title, @bid.name %>
+
+<h1 class="mb-2 text-2xl font-semibold"><%= @bid.name %></h1>
+<p class="mb-4 text-slate-600"><%= @bid.project_code %> · <%= @bid.status %></p>
+
+<% if @revision %>
+  <p>
+    <%= link_to "Open estimate grid (rev #{@revision.revision_number})", bid_bid_revision_path(@bid, @revision), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+    <%= link_to "Summary", summary_bid_bid_revision_path(@bid, @revision), class: "ml-2 text-sm" %>
+  </p>
+<% end %>
+
+<h2 class="mb-2 mt-8 text-lg font-medium">Revisions</h2>
+<ul class="space-y-1 text-sm">
+  <% @bid.bid_revisions.order(revision_number: :desc).each do |rev| %>
+    <li>
+      <%= link_to "Revision #{rev.revision_number}", bid_bid_revision_path(@bid, rev) %>
+      — <%= rev.status %>
+      <% if rev.frozen? %>(frozen <%= rev.frozen_at %>)<% end %>
+    </li>
+  <% end %>
+</ul>

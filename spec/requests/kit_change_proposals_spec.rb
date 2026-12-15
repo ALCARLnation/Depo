@@ -9,6 +9,7 @@ RSpec.describe "KitChangeProposals", type: :request do
   let!(:kit) { as_tenant(tenant) { Seeds::DefaultCivilKit.seed!(tenant: tenant, published_by: admin) } }
 
   it "lets an estimator open a proposal and an admin approve it" do
+    before_rate = as_tenant(tenant) { kit.resources.find_by!(code: "RCP-18").base_rate.to_s("F") }
     sign_in_as(estimator)
     post kit_change_proposals_path, params: {
       kit_change_proposal: {
@@ -21,13 +22,13 @@ RSpec.describe "KitChangeProposals", type: :request do
             op: "update_resource_rate",
             code: "RCP-18",
             base_rate: "72.0000",
-            before_base_rate: kit.resources.find_by!(code: "RCP-18").base_rate.to_s("F")
+            before_base_rate: before_rate
           }
         ].to_json
       }
     }
-    expect(response).to redirect_to(kit_change_proposal_path(KitChangeProposal.last))
-    proposal = KitChangeProposal.last
+    proposal = as_tenant(tenant) { KitChangeProposal.order(:id).last }
+    expect(response).to redirect_to(kit_change_proposal_path(proposal))
     expect(proposal.rationale).to eq("Supplier quote Q-22")
     expect(proposal.status).to eq("open")
 
@@ -35,9 +36,12 @@ RSpec.describe "KitChangeProposals", type: :request do
     sign_in_as(admin)
     post approve_kit_change_proposal_path(proposal)
     expect(response).to redirect_to(kit_change_proposal_path(proposal))
-    expect(proposal.reload.status).to eq("approved")
-    expect(proposal.resulting_kit_revision.resources.find_by!(code: "RCP-18").base_rate).to eq(BigDecimal("72.0000"))
+    as_tenant(tenant) do
+      expect(proposal.reload.status).to eq("approved")
+      expect(proposal.resulting_kit_revision.resources.find_by!(code: "RCP-18").base_rate).to eq(BigDecimal("72.0000"))
+    end
   end
+
 
   it "forbids estimators from approving" do
     proposal = as_tenant(tenant) do

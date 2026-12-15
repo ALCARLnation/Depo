@@ -1,0 +1,27 @@
+<% content_for :title, "New bid" %>
+
+<h1 class="mb-4 text-2xl font-semibold">New bid</h1>
+
+<%= form_with model: @bid, url: bids_path, class: "max-w-lg space-y-4" do |f| %>
+  <div>
+    <%= f.label :name, class: "block text-sm font-medium" %>
+    <%= f.text_field :name, required: true, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <div>
+    <%= f.label :project_code, class: "block text-sm font-medium" %>
+    <%= f.text_field :project_code, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+  </div>
+  <div>
+    <label class="block text-sm font-medium" for="bid_kit_revision_id">Pinned kit revision</label>
+    <select name="bid[kit_revision_id]" id="bid_kit_revision_id" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+      <% @kits.each do |kit| %>
+        <option value="<%= kit.id %>">v<%= kit.version %> — <%= kit.label.presence || "Kit" %></option>
+      <% end %>
+    </select>
+  </div>
+  <div>
+    <label class="block text-sm font-medium" for="bid_markup_pct">Markup pct (decimal)</label>
+    <input type="text" name="bid[markup_pct]" id="bid_markup_pct" value="0.1000" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+  </div>
+  <%= f.submit "Create bid", class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+<% end %>

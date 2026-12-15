@@ -1,0 +1,28 @@
+<% content_for :title, "Bids" %>
+
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-2xl font-semibold">Bids</h1>
+  <%= link_to "New bid", new_bid_path, class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+</div>
+
+<% if @bids.any? %>
+  <ul class="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
+    <% @bids.each do |bid| %>
+      <% rev = bid.bid_revisions.order(revision_number: :desc).first %>
+      <li class="flex items-center justify-between px-4 py-3">
+        <div>
+          <%= link_to bid.name, bid_path(bid), class: "font-medium" %>
+          <span class="ml-2 text-sm text-slate-500"><%= bid.project_code %></span>
+        </div>
+        <div class="text-sm text-slate-600">
+          <% if rev %>
+            <%= link_to "Rev #{rev.revision_number} (#{rev.status})", bid_bid_revision_path(bid, rev) %>
+            <% if rev.frozen? %><span class="ml-2 text-amber-700">frozen</span><% end %>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-slate-500">No bids yet. Create one to open the estimate grid.</p>
+<% end %>

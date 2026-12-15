@@ -30,8 +30,12 @@ module TenantHelpers
       email_address: user.email_address,
       password: "password123"
     }
+    # Request lifecycle does not guarantee Current remains set between examples' AR reads.
+    Current.tenant = user.tenant
+    Current.session = user.sessions.order(:id).last
   end
 end
+
 
 RSpec.configure do |config|
   config.include TenantHelpers

@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+module Bids
+  class GridController < ApplicationController
+    before_action :set_revision
+    before_action :require_writer!, only: %i[ update insert_assembly ]
+
+    # GET — full grid JSON (rows as strings for money/qty/rates)
+    def show
+      render json: Bids::GridSerializer.call(@revision)
+    end
+
+    # PATCH — batch cell patches then recalculate; returns refreshed grid JSON
+    def update
+      patches = Array(params.require(:patches)).map { |p| p.permit(:kind, :id, :field, :value).to_h }
+      payload = Bids::BatchPatch.call!(bid_revision: @revision, patches: patches)
+      render json: payload
+    rescue Bids::FrozenError => e
+      render json: { error: e.message }, status: :locked
+    rescue ArgumentError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
+      render json: { error: e.message }, status: :unprocessable_entity
+    end
+
+    # POST — insert kit assembly under a bid item
+    def insert_assembly
+      item = @revision.bid_items.find(params.require(:bid_item_id))
+      assembly = @revision.kit_revision.assemblies.find(params.require(:assembly_id))
+      payload = Bids::AssemblyInserter.call!(
+        bid_revision: @revision,
+        bid_item: item,
+        assembly: assembly
+      )
+      AuditEvent.record!(
+        action: "bid_revision.assembly_inserted",
+        auditable: @revision,
+        payload: { assembly_id: assembly.id, bid_item_id: item.id }
+      )
+      render json: payload
+    rescue Bids::FrozenError => e
+      render json: { error: e.message }, status: :locked
+    rescue ArgumentError, ActiveRecord::RecordNotFound => e
+      render json: { error: e.message }, status: :unprocessable_entity
+    end
+
+    private
+
+    def set_revision
+      @bid = Bid.find(params[:bid_id])
+      @revision = @bid.bid_revisions.find(params[:bid_revision_id])
+    end
+
+    def require_writer!
+      return if Current.user&.admin? || Current.user&.estimator?
+
+      render json: { error: "Estimator access required." }, status: :forbidden
+    end
+  end
+end

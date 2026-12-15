@@ -6,6 +6,12 @@ require "bigdecimal/util"
 module Calc
   # Single authoritative cost engine. Money/qty/rates use BigDecimal only — never Float.
   class Engine
+    DEFAULT_SHIFT = {
+      "default_shift_hrs" => "8.0",
+      "st_hrs_per_shift" => "8.0",
+      "ot_hrs_per_shift" => "0.0"
+    }.freeze
+
     def self.recalculate!(bid_revision)
       new(bid_revision).recalculate!
     end
@@ -21,7 +27,7 @@ module Calc
     end
 
     def recalculate!
-      raise "cannot recalculate frozen revision" if @revision.frozen_at.present?
+      raise Bids::FrozenError, "cannot recalculate frozen revision" if @revision.frozen_at.present?
 
       BidRevision.transaction do
         direct_activities = []
@@ -29,6 +35,8 @@ module Calc
 
         @revision.bid_items.includes(activities: :activity_resources).order(:position, :id).each do |item|
           item_direct = d("0")
+          use_lump = item.indirect? && item.lump_amount.present?
+
           item.activities.sort_by { |a| [ a.position, a.id ] }.each do |activity|
             result = calculate_activity(activity)
             activity.update!(
@@ -48,37 +56,40 @@ module Calc
             if item.direct?
               item_direct += result[:direct_cost]
               direct_activities << activity
-            else
+            elsif !use_lump
+              # Activity-priced indirects only — lump items must not double-count children.
               indirect_total += result[:direct_cost]
             end
           end
 
-          if item.indirect? && item.lump_amount.present?
-            indirect_total += d(item.lump_amount).round(2)
-            item.update!(direct_cost: d(item.lump_amount).round(2), spread_allocation: d("0"))
+          if use_lump
+            lump = d(item.lump_amount).round(2)
+            indirect_total += lump
+            item.update!(direct_cost: lump, spread_allocation: d("0"))
           elsif item.direct?
             item.update!(direct_cost: item_direct.round(2), spread_allocation: d("0"))
           else
-            # Indirect with only activities
-            item.update!(direct_cost: item.activities.sum { |a| d(a.direct_cost) }.round(2), spread_allocation: d("0"))
+            item.update!(
+              direct_cost: item.activities.sum { |a| d(a.direct_cost) }.round(2),
+              spread_allocation: d("0")
+            )
           end
         end
 
-        # Reload activities after updates
         direct_activities = Activity.where(id: direct_activities.map(&:id)).includes(:bid_item).to_a
         direct_total = direct_activities.sum { |a| d(a.direct_cost) }.round(2)
         indirect_total = indirect_total.round(2)
 
         allocate_spreads!(direct_activities, direct_total, indirect_total)
 
-        markup = (direct_total + indirect_total) * d(@revision.markup_pct)
-        markup = markup.round(2)
+        markup = ((direct_total + indirect_total) * d(@revision.markup_pct)).round(2)
         pre_bond = (direct_total + indirect_total + markup).round(2)
         total = Bond.solve_total_with_bond(pre_bond, @revision.bond_tiers)
         bond = (total - pre_bond).round(2)
 
+        persist_balanced_unit_prices!(total, direct_total, indirect_total)
         unbalanced = unbalanced_adjustment_total
-        # Unbalanced adjustments tracked but do not change total integrity in M2 gate fixtures.
+
         summary = @revision.bid_summary || @revision.build_bid_summary(tenant: @revision.tenant)
         summary.update!(
           tenant: @revision.tenant,
@@ -108,6 +119,7 @@ module Calc
       labor = d("0")
       equipment = d("0")
       material = d("0")
+      other = d("0")
       resource_costs = {}
 
       activity.activity_resources.each do |ar|
@@ -121,12 +133,11 @@ module Calc
               burden: @burden
             )
           when "equipment"
-            Equipment.cost(
-              activity_resource: ar,
-              duration_hours: duration
-            )
+            Equipment.cost(activity_resource: ar, duration_hours: duration)
           when "material"
             Material.cost(activity_resource: ar, activity_qty: activity.qty)
+          when "subcontract", "trucking", "other"
+            other_resource_cost(ar, duration)
           else
             d("0")
           end
@@ -136,6 +147,7 @@ module Calc
         when "labor" then labor += cost
         when "equipment" then equipment += cost
         when "material" then material += cost
+        when "subcontract", "trucking", "other" then other += cost
         end
       end
 
@@ -148,9 +160,20 @@ module Calc
         labor_cost: labor.round(2),
         equipment_cost: equipment.round(2),
         material_cost: material.round(2),
-        direct_cost: (labor + equipment + material).round(2),
+        direct_cost: (labor + equipment + material + other).round(2),
         resource_costs: resource_costs
       }
+    end
+
+    def other_resource_cost(ar, duration)
+      qty = d(ar.qty) * d(ar.utilization_factor)
+      rate = d(ar.base_rate)
+      unit = ar.resource&.unit.to_s.upcase
+      if unit == "HR"
+        (rate * d(duration) * qty).round(2)
+      else
+        (rate * qty).round(2)
+      end
     end
 
     def duration_hours_for(activity)
@@ -185,14 +208,16 @@ module Calc
 
     def shift_for(activity)
       key = activity.shift_calendar_key
-      shift = @shifts[key] || @shifts[key.to_s]
-      raise "missing shift calendar #{key}" if shift.blank?
+      if key.present?
+        shift = @shifts[key] || @shifts[key.to_s]
+        return shift.with_indifferent_access if shift.present?
+      end
 
-      shift.with_indifferent_access
+      DEFAULT_SHIFT.with_indifferent_access
     end
 
     def allocate_spreads!(direct_activities, direct_total, indirect_total)
-      return if direct_activities.empty? || indirect_total.zero?
+      return if direct_activities.empty? || indirect_total.zero? || direct_total <= 0
 
       case @revision.spread_method
       when "pro_rata_cost"
@@ -216,7 +241,6 @@ module Calc
         raise "spread method #{@revision.spread_method} not implemented in M2"
       end
 
-      # Rebuild spread_allocations records from indirect items
       @revision.spread_allocations.delete_all
       @revision.bid_items.where(item_type: "indirect").find_each do |src|
         @revision.spread_allocations.create!(
@@ -225,6 +249,23 @@ module Calc
           method: @revision.spread_method,
           amount: src.direct_cost
         )
+      end
+    end
+
+    def persist_balanced_unit_prices!(total_bid_price, direct_total, indirect_total)
+      cost_base = (direct_total + indirect_total).round(2)
+      @revision.bid_items.find_each do |item|
+        next unless item.direct?
+        next unless d(item.qty) > 0
+
+        if cost_base <= 0
+          item.update!(balanced_unit_price: d("0"))
+          next
+        end
+
+        item_base = (d(item.direct_cost) + d(item.spread_allocation)).round(2)
+        share = (total_bid_price * item_base / cost_base).round(2)
+        item.update!(balanced_unit_price: (share / d(item.qty)).round(4))
       end
     end
 

@@ -6,3 +6,6 @@ import { application } from "./application"
 
 import HelloController from "./hello_controller"
 application.register("hello", HelloController)
+
+import BidGridController from "./bid_grid_controller"
+application.register("bid-grid", BidGridController)

@@ -8,11 +8,12 @@ module TenantScoped
 
     validates :tenant, presence: true
 
+    # Fail closed: no tenant context ⇒ empty relation (never unscoped all-tenants).
     default_scope -> {
       if Current.tenant
         where(tenant_id: Current.tenant.id)
       else
-        all
+        none
       end
     }
 
