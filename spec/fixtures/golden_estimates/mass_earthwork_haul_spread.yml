@@ -1,0 +1,180 @@
+---
+id: mass_earthwork_haul_spread
+name: Mass Earthwork with Haul Spread
+description: 45,000 CY mass excavate/haul/compact on 10-hr shifts with OT, 3-truck
+  haul fleet, traffic control + fuel-truck standby indirect spread, 12% markup, tiered
+  bond.
+assumptions:
+  burden:
+    payroll_tax_pct: '0.0765'
+    workers_comp_pct: '0.0850'
+    union_fringe_per_hr: '4.2500'
+    ot_multiplier: '1.5000'
+    dt_multiplier: '2.0000'
+  shift_calendars:
+    field_10hr:
+      default_shift_hrs: '10.0000'
+      st_hrs_per_shift: '8.0000'
+      ot_hrs_per_shift: '2.0000'
+      days_per_week: '5'
+  markup_pct: '0.12'
+  bond_tiers:
+  - up_to: '500000.00'
+    rate: '0.0120'
+  - up_to: '2500000.00'
+    rate: '0.0085'
+  - above: '2500000.00'
+    rate: '0.0065'
+  spread_method: pro_rata_cost
+resources:
+  operator:
+    base_rate: '45.0'
+    class: labor
+  laborer:
+    base_rate: '26.0'
+    class: labor
+  trucker:
+    base_rate: '32.0'
+    class: labor
+  excavator:
+    ownership_rate: '125.0000'
+    operating_rate: '75.0000'
+    combined_rate: '200.0'
+    class: equipment
+  dozer:
+    ownership_rate: '95.0000'
+    operating_rate: '60.0000'
+    combined_rate: '155.0'
+    class: equipment
+  dump_truck:
+    ownership_rate: '55.0'
+    operating_rate: '40.0'
+    combined_rate: '95.0'
+    class: equipment
+  roller:
+    ownership_rate: '70.0000'
+    operating_rate: '35.0000'
+    combined_rate: '105.0'
+    class: equipment
+  fuel_truck_standby:
+    standby_rate: '28.0'
+    class: equipment
+bid_items:
+- owner_item_no: 203-1
+  description: Mass Excavation
+  qty: '45000.0'
+  unit: CY
+  item_type: direct
+  activities:
+  - key: excavate
+    qty: '45000.0'
+    unit: CY
+    calc_mode: production
+    production_rate: '150.0'
+    production_unit: units_per_hr
+    shift_calendar: field_10hr
+    crew:
+    - resource: operator
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: laborer
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: excavator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: dozer
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+- owner_item_no: 203-2
+  description: Haul Excavated Material
+  qty: '45000.0'
+  unit: CY
+  item_type: direct
+  activities:
+  - key: haul
+    qty: '45000.0'
+    unit: CY
+    calc_mode: production
+    production_rate: '80.0'
+    production_unit: units_per_hr
+    fleet_qty: '3.0'
+    duration_hours: '187.5'
+    shift_calendar: field_10hr
+    crew:
+    - resource: trucker
+      qty: '3.0'
+      utilization_factor: '1.0000'
+    - resource: dump_truck
+      qty: '3.0'
+      utilization_factor: '1.0000'
+- owner_item_no: 203-3
+  description: Compact & Fine Grade
+  qty: '45000.0'
+  unit: CY
+  item_type: direct
+  activities:
+  - key: compact
+    qty: '45000.0'
+    unit: CY
+    calc_mode: production
+    production_rate: '200.0000'
+    production_unit: units_per_hr
+    shift_calendar: field_10hr
+    crew:
+    - resource: operator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: laborer
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: roller
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+- owner_item_no: GC-TC
+  description: Traffic Control
+  qty: '1.0000'
+  unit: LS
+  item_type: indirect
+  lump_amount: '18500.0'
+- owner_item_no: GC-FUEL
+  description: Fuel Truck Standby
+  qty: '1.0000'
+  unit: LS
+  item_type: indirect
+  standby:
+    resource: fuel_truck_standby
+    hours: '300.0'
+    rate: '28.0'
+expected:
+  direct_cost: '290676.82'
+  indirect_cost: '26900.0'
+  markup_total: '38109.22'
+  subtotal_pre_bond: '355686.04'
+  bond_cost: '4320.07'
+  total_bid_price: '360006.11'
+  activities:
+    excavate:
+      duration_hours: '300.0'
+      st_hours: '240.0'
+      ot_hours: '60.0'
+      labor_cost: '59527.9'
+      equipment_cost: '106500.0'
+      direct_cost: '166027.9'
+      spread_allocation: '15364.66'
+    haul:
+      duration_hours: '187.5'
+      st_hours: '151.5'
+      ot_hours: '36.0'
+      labor_cost: '25304.7'
+      equipment_cost: '53437.5'
+      direct_cost: '78742.2'
+      spread_allocation: '7287.01'
+    compact:
+      duration_hours: '225.0'
+      st_hours: '181.0'
+      ot_hours: '44.0'
+      labor_cost: '22281.72'
+      equipment_cost: '23625.0'
+      direct_cost: '45906.72'
+      spread_allocation: '4248.33'

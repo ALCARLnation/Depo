@@ -1,0 +1,194 @@
+---
+id: dot_culvert_storm_drain
+name: DOT Culvert & Storm Drain
+description: 'Heavy-civil DOT drainage: 18"/24" RCP, bedding, excavator crew with
+  10-hr OT shifts, headwalls, mob + supervision spread, 10% markup, tiered bond.'
+assumptions:
+  burden:
+    payroll_tax_pct: '0.0765'
+    workers_comp_pct: '0.0850'
+    union_fringe_per_hr: '4.2500'
+    ot_multiplier: '1.5000'
+    dt_multiplier: '2.0000'
+  shift_calendars:
+    field_10hr:
+      default_shift_hrs: '10.0000'
+      st_hrs_per_shift: '8.0000'
+      ot_hrs_per_shift: '2.0000'
+      days_per_week: '5'
+    shop_8hr:
+      default_shift_hrs: '8.0000'
+      st_hrs_per_shift: '8.0000'
+      ot_hrs_per_shift: '0.0000'
+      days_per_week: '5'
+  markup_pct: '0.1'
+  bond_tiers:
+  - up_to: '500000.00'
+    rate: '0.0120'
+  - up_to: '2500000.00'
+    rate: '0.0085'
+  - above: '2500000.00'
+    rate: '0.0065'
+  spread_method: pro_rata_cost
+resources:
+  laborer:
+    base_rate: '28.5'
+    class: labor
+  operator:
+    base_rate: '42.75'
+    class: labor
+  carpenter:
+    base_rate: '36.0'
+    class: labor
+  superintendent:
+    base_rate: '65.0'
+    class: labor
+  excavator:
+    ownership_rate: '85.0000'
+    operating_rate: '55.0000'
+    combined_rate: '140.0'
+    class: equipment
+  rcp_18_lf:
+    base_rate: '68.5'
+    class: material
+    unit: LF
+  rcp_24_lf:
+    base_rate: '112.0'
+    class: material
+    unit: LF
+  bedding_ton:
+    base_rate: '32.0'
+    class: material
+    unit: TON
+bid_items:
+- owner_item_no: 603-18
+  description: 18" RCP Storm Drain
+  qty: '480.0'
+  unit: LF
+  item_type: direct
+  activities:
+  - key: rcp_18
+    description: Excavate, bed, lay, backfill 18" RCP
+    qty: '480.0'
+    unit: LF
+    calc_mode: production
+    production_rate: '24.0'
+    production_unit: units_per_hr
+    shift_calendar: field_10hr
+    crew:
+    - resource: laborer
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: operator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: excavator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    materials:
+    - resource: rcp_18_lf
+      qty_per_unit: '1.0000'
+    - resource: bedding_ton
+      qty_per_unit: '0.1500'
+- owner_item_no: 603-24
+  description: 24" RCP Storm Drain
+  qty: '200.0'
+  unit: LF
+  item_type: direct
+  activities:
+  - key: rcp_24
+    description: Excavate, bed, lay, backfill 24" RCP
+    qty: '200.0'
+    unit: LF
+    calc_mode: production
+    production_rate: '20.0'
+    production_unit: units_per_hr
+    shift_calendar: field_10hr
+    crew:
+    - resource: laborer
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    - resource: operator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    - resource: excavator
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+    materials:
+    - resource: rcp_24_lf
+      qty_per_unit: '1.0000'
+    - resource: bedding_ton
+      qty_per_unit: '0.2200'
+- owner_item_no: 604-1
+  description: Precast Concrete Headwalls
+  qty: '2.0000'
+  unit: EA
+  item_type: direct
+  activities:
+  - key: headwalls
+    description: Set precast headwalls
+    qty: '2.0000'
+    unit: EA
+    calc_mode: fixed_hours
+    duration_hours: '16.0'
+    shift_calendar: shop_8hr
+    crew:
+    - resource: carpenter
+      qty: '2.0000'
+      utilization_factor: '1.0000'
+    materials_lump: '4800.0'
+- owner_item_no: GC-MOB
+  description: Mobilization
+  qty: '1.0000'
+  unit: LS
+  item_type: indirect
+  lump_amount: '12500.0'
+- owner_item_no: GC-SUP
+  description: Field Supervision
+  qty: '1.0000'
+  unit: LS
+  item_type: indirect
+  activities:
+  - key: supervision
+    description: Superintendent
+    calc_mode: fixed_hours
+    duration_hours: '40.0'
+    shift_calendar: shop_8hr
+    crew:
+    - resource: superintendent
+      qty: '1.0000'
+      utilization_factor: '1.0000'
+expected:
+  direct_cost: '73671.92'
+  indirect_cost: '15689.9'
+  markup_total: '8936.18'
+  subtotal_pre_bond: '98298.0'
+  bond_cost: '1193.9'
+  total_bid_price: '99491.9'
+  activities:
+    rcp_18:
+      duration_hours: '20.0'
+      st_hours: '16.0'
+      ot_hours: '4.0'
+      labor_cost: '2803.91'
+      equipment_cost: '2800.0'
+      material_cost: '35184.0'
+      direct_cost: '40787.91'
+      spread_allocation: '8686.6'
+    rcp_24:
+      duration_hours: '10.0'
+      st_hours: '8.0'
+      ot_hours: '2.0'
+      labor_cost: '1401.96'
+      equipment_cost: '1400.0'
+      material_cost: '23808.0'
+      direct_cost: '26609.96'
+      spread_allocation: '5667.12'
+    headwalls:
+      duration_hours: '16.0'
+      st_hours: '16.0'
+      ot_hours: '0.0'
+      labor_cost: '1474.05'
+      material_cost: '4800.0'
+      direct_cost: '6274.05'
+      spread_allocation: '1336.18'

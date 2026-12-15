@@ -1,32 +1,34 @@
-# Household Emergency Binder (PWA)
+# Living Estimate
 
-Fully offline Progressive Web App that turns the Household Emergency Preparedness Binder into an interactive, persistent, mobile-first tool. All data stays on the device — no account, no cloud.
+Cloud-native heavy-civil estimating platform (HCSS HeavyBid / B2W Estimate class) built on an Omarchy-style living configuration architecture.
 
-## Features
+**Spec:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Agent protocol:** [`AGENTS.md`](AGENTS.md) · **State:** [`docs/STATE.md`](docs/STATE.md)
 
-- Offline-first PWA with service worker (installable on iPhone/Android)
-- IndexedDB persistence for checklists, forms, inventory, and logs
-- Navigation matching the binder Table of Contents
-- Red **IN AN EMERGENCY, START HERE** quick-start box on Home
-- Export / import full JSON backup
-- Search across sections, inventory, contacts, and logs
-- Print-friendly quick cards and log tables
-- Strong focus on Section 8 (Well & Cistern) and Section 11 (Logs)
+## Stack
 
-## Run locally
+- Rails 8 / Ruby 3.3+
+- PostgreSQL 16+
+- Hotwire + Tailwind CSS
+- Solid Queue (no Redis)
+- esbuild (jsbundling) for the future Glide Data Grid island
+- RSpec
 
-Serve the folder over HTTP (required for service workers):
+## Setup
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1
+bundle install
+yarn install
+bin/rails db:prepare
+bin/dev          # or: bin/rails server
+bundle exec rspec
 ```
 
-Open `http://127.0.0.1:8080` on your phone (same network) or desktop. Use the browser’s **Add to Home Screen** / **Install** for a full-screen app.
+## Golden fixtures
 
-## Backup
+Hand-verified estimates live in `spec/fixtures/golden_estimates/`. Regenerate/verify with:
 
-Use **Export JSON backup** on the Home screen. Store the file somewhere safe (encrypted drive, printed QR of a short file, etc.). **Import JSON** restores it.
+```bash
+ruby script/generate_golden_estimates.rb
+```
 
-## Disclaimer
-
-This app is a general household planning guide. It is not medical, legal, or electrical advice. Follow manufacturer manuals, local code, and licensed professionals.
+Money, rates, and quantities use Ruby `BigDecimal` / Postgres `NUMERIC` only — never `Float`.
