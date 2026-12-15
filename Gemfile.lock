@@ -100,6 +100,10 @@ GEM
     debug (1.11.2)
       irb (~> 1.10)
       reline (>= 0.3.8)
+    dentaku (3.5.8)
+      bigdecimal
+      concurrent-ruby
+      tsort
     diff-lcs (1.6.2)
     dotenv (3.2.0)
     drb (2.3.0)
@@ -390,6 +394,7 @@ DEPENDENCIES
   bundler-audit
   cssbundling-rails
   debug
+  dentaku (~> 3.5)
   image_processing (>= 2.0.3)
   jsbundling-rails
   kamal

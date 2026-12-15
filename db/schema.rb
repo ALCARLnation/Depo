@@ -10,9 +10,68 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_021000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "activities", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_item_id", null: false
+    t.string "key"
+    t.string "description", null: false
+    t.decimal "qty", precision: 18, scale: 4, default: "0.0", null: false
+    t.string "unit", default: "EA", null: false
+    t.string "calc_mode", default: "production", null: false
+    t.decimal "production_rate", precision: 18, scale: 4
+    t.string "production_unit"
+    t.decimal "fleet_qty", precision: 18, scale: 4
+    t.string "shift_calendar_key"
+    t.decimal "duration_hours", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "st_hours", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "ot_hours", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "labor_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "equipment_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "material_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "direct_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "spread_allocation", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "materials_lump", precision: 18, scale: 2
+    t.bigint "assembled_from_id"
+    t.text "rationale_note"
+    t.jsonb "rationale_tags", default: [], null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_item_id", "key"], name: "index_activities_on_bid_item_id_and_key"
+    t.index ["bid_item_id"], name: "index_activities_on_bid_item_id"
+    t.index ["tenant_id"], name: "index_activities_on_tenant_id"
+  end
+
+  create_table "activity_resources", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "activity_id", null: false
+    t.bigint "resource_id"
+    t.string "resource_code", null: false
+    t.string "resource_class", null: false
+    t.decimal "qty", precision: 18, scale: 4, default: "1.0", null: false
+    t.decimal "utilization_factor", precision: 18, scale: 4, default: "1.0", null: false
+    t.decimal "waste_pct", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "qty_per_unit", precision: 18, scale: 4
+    t.decimal "base_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "ownership_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "operating_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "standby_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.boolean "use_standby", default: false, null: false
+    t.string "rate_source_lineage", default: "bid_override", null: false
+    t.decimal "extended_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.text "rationale_note"
+    t.jsonb "rationale_tags", default: [], null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_id"], name: "index_activity_resources_on_activity_id"
+    t.index ["resource_id"], name: "index_activity_resources_on_resource_id"
+    t.index ["tenant_id"], name: "index_activity_resources_on_tenant_id"
+  end
 
   create_table "agent_tokens", force: :cascade do |t|
     t.bigint "tenant_id", null: false
@@ -58,6 +117,78 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.index ["tenant_id", "created_at"], name: "index_audit_events_on_tenant_id_and_created_at"
     t.index ["tenant_id"], name: "index_audit_events_on_tenant_id"
     t.index ["user_id"], name: "index_audit_events_on_user_id"
+  end
+
+  create_table "bid_items", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.string "owner_item_no", null: false
+    t.string "description", null: false
+    t.decimal "qty", precision: 18, scale: 4, default: "0.0", null: false
+    t.string "unit", default: "LS", null: false
+    t.string "item_type", default: "direct", null: false
+    t.decimal "lump_amount", precision: 18, scale: 2
+    t.decimal "direct_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "spread_allocation", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "balanced_unit_price", precision: 18, scale: 4
+    t.decimal "sold_unit_price", precision: 18, scale: 4
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id", "owner_item_no"], name: "index_bid_items_on_bid_revision_id_and_owner_item_no"
+    t.index ["bid_revision_id"], name: "index_bid_items_on_bid_revision_id"
+    t.index ["tenant_id"], name: "index_bid_items_on_tenant_id"
+  end
+
+  create_table "bid_revisions", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_id", null: false
+    t.bigint "kit_revision_id"
+    t.integer "revision_number", default: 1, null: false
+    t.string "status", default: "draft", null: false
+    t.decimal "markup_pct", precision: 18, scale: 4, default: "0.0", null: false
+    t.string "spread_method", default: "pro_rata_cost", null: false
+    t.jsonb "burden_snapshot", default: {}, null: false
+    t.jsonb "bond_tiers", default: [], null: false
+    t.jsonb "shift_calendars", default: {}, null: false
+    t.datetime "frozen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_id", "revision_number"], name: "index_bid_revisions_on_bid_id_and_revision_number", unique: true
+    t.index ["bid_id"], name: "index_bid_revisions_on_bid_id"
+    t.index ["kit_revision_id"], name: "index_bid_revisions_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_bid_revisions_on_tenant_id"
+  end
+
+  create_table "bid_summaries", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.decimal "direct_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "indirect_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "markup_total", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "bond_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "tax_cost", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "unbalanced_adjustments", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "subtotal_pre_bond", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "total_bid_price", precision: 18, scale: 2, default: "0.0", null: false
+    t.decimal "margin_pct", precision: 18, scale: 4
+    t.text "strategy_notes"
+    t.text "unbalance_rationale"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id"], name: "index_bid_summaries_on_bid_revision_id", unique: true
+    t.index ["tenant_id"], name: "index_bid_summaries_on_tenant_id"
+  end
+
+  create_table "bids", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.string "name", null: false
+    t.string "project_code"
+    t.string "status", default: "open", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tenant_id", "name"], name: "index_bids_on_tenant_id_and_name"
+    t.index ["tenant_id"], name: "index_bids_on_tenant_id"
   end
 
   create_table "burden_tables", force: :cascade do |t|
@@ -185,6 +316,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.index ["tenant_id"], name: "index_proposal_templates_on_tenant_id"
   end
 
+  create_table "quotes", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.string "vendor_name", null: false
+    t.decimal "amount", precision: 18, scale: 2, default: "0.0", null: false
+    t.string "status", default: "received", null: false
+    t.boolean "replaces_self_perform", default: false, null: false
+    t.text "decision_reason"
+    t.jsonb "scope_links", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id"], name: "index_quotes_on_bid_revision_id"
+    t.index ["tenant_id"], name: "index_quotes_on_tenant_id"
+  end
+
   create_table "resources", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.bigint "kit_revision_id", null: false
@@ -230,6 +376,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.index ["tenant_id"], name: "index_shift_calendars_on_tenant_id"
   end
 
+  create_table "spread_allocations", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.bigint "source_bid_item_id", null: false
+    t.string "method", default: "pro_rata_cost", null: false
+    t.decimal "amount", precision: 18, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id"], name: "index_spread_allocations_on_bid_revision_id"
+    t.index ["source_bid_item_id"], name: "index_spread_allocations_on_source_bid_item_id"
+    t.index ["tenant_id"], name: "index_spread_allocations_on_tenant_id"
+  end
+
   create_table "tenants", force: :cascade do |t|
     t.string "name", null: false
     t.string "slug", null: false
@@ -251,12 +410,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.index ["tenant_id"], name: "index_users_on_tenant_id"
   end
 
+  add_foreign_key "activities", "bid_items"
+  add_foreign_key "activities", "tenants"
+  add_foreign_key "activity_resources", "activities"
+  add_foreign_key "activity_resources", "resources"
+  add_foreign_key "activity_resources", "tenants"
   add_foreign_key "agent_tokens", "tenants"
   add_foreign_key "agent_tokens", "users", column: "created_by_user_id"
   add_foreign_key "assemblies", "kit_revisions"
   add_foreign_key "assemblies", "tenants"
   add_foreign_key "audit_events", "tenants"
   add_foreign_key "audit_events", "users"
+  add_foreign_key "bid_items", "bid_revisions"
+  add_foreign_key "bid_items", "tenants"
+  add_foreign_key "bid_revisions", "bids"
+  add_foreign_key "bid_revisions", "kit_revisions"
+  add_foreign_key "bid_revisions", "tenants"
+  add_foreign_key "bid_summaries", "bid_revisions"
+  add_foreign_key "bid_summaries", "tenants"
+  add_foreign_key "bids", "tenants"
   add_foreign_key "burden_tables", "kit_revisions"
   add_foreign_key "burden_tables", "tenants"
   add_foreign_key "cost_codes", "kit_revisions"
@@ -278,11 +450,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
   add_foreign_key "kit_revisions", "users", column: "published_by_id"
   add_foreign_key "proposal_templates", "kit_revisions"
   add_foreign_key "proposal_templates", "tenants"
+  add_foreign_key "quotes", "bid_revisions"
+  add_foreign_key "quotes", "tenants"
   add_foreign_key "resources", "burden_tables"
   add_foreign_key "resources", "kit_revisions"
   add_foreign_key "resources", "tenants"
   add_foreign_key "sessions", "users"
   add_foreign_key "shift_calendars", "kit_revisions"
   add_foreign_key "shift_calendars", "tenants"
+  add_foreign_key "spread_allocations", "bid_items", column: "source_bid_item_id"
+  add_foreign_key "spread_allocations", "bid_revisions"
+  add_foreign_key "spread_allocations", "tenants"
   add_foreign_key "users", "tenants"
 end
