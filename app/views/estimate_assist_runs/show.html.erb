@@ -1,0 +1,50 @@
+<% content_for :title, "Assist · #{@run.run_type}" %>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold"><%= @run.run_type.humanize %></h1>
+    <p class="text-sm text-slate-600">
+      Status: <%= @run.status %>
+      · <%= link_to "#{@bid.name} rev #{@revision.revision_number}", bid_bid_revision_path(@bid, @revision) %>
+      · <%= link_to "All runs", bid_bid_revision_estimate_assist_runs_path(@bid, @revision) %>
+    </p>
+  </div>
+  <% if @run.completed? %>
+    <%= button_to "Dismiss suggestions", dismiss_estimate_assist_run_path(@run), method: :post, class: "rounded border border-slate-300 px-3 py-1.5 text-sm" %>
+  <% end %>
+</div>
+
+<% if @run.failed? %>
+  <p class="mb-4 text-red-700"><%= @run.error_message %></p>
+<% end %>
+
+<% if @run.suggestions.present? %>
+  <ul class="space-y-3">
+    <% @run.suggestions.each do |s| %>
+      <li class="rounded border border-slate-200 bg-white p-3 text-sm">
+        <div class="mb-1 flex gap-2">
+          <span class="rounded bg-slate-100 px-2 py-0.5 text-xs uppercase"><%= s["severity"] || "info" %></span>
+          <span class="font-medium"><%= s["code"] %></span>
+        </div>
+        <p><%= s["message"] %></p>
+        <% if s["kit_change_proposal_id"] %>
+          <p class="mt-2"><%= link_to "Open KitChangeProposal ##{s['kit_change_proposal_id']}", kit_change_proposal_path(s["kit_change_proposal_id"]) %></p>
+        <% end %>
+        <% if s["inclusions"] %>
+          <details class="mt-2">
+            <summary class="cursor-pointer font-medium">Inclusions / exclusions</summary>
+            <pre class="mt-2 overflow-auto text-xs"><%= JSON.pretty_generate(s.slice("inclusions", "exclusions", "clarifications")) %></pre>
+          </details>
+        <% end %>
+        <% if s["suggested_activities"] %>
+          <details class="mt-2">
+            <summary class="cursor-pointer font-medium">Suggested activities</summary>
+            <pre class="mt-2 overflow-auto text-xs"><%= JSON.pretty_generate(s["suggested_activities"]) %></pre>
+          </details>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-slate-500">No suggestions.</p>
+<% end %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_123800) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_231100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -276,6 +276,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_123800) do
     t.index ["tenant_id"], name: "index_crews_on_tenant_id"
   end
 
+  create_table "estimate_assist_runs", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.bigint "requested_by_id", null: false
+    t.string "run_type", null: false
+    t.string "status", default: "pending", null: false
+    t.jsonb "input", default: {}, null: false
+    t.jsonb "suggestions", default: [], null: false
+    t.text "error_message"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id"], name: "index_estimate_assist_runs_on_bid_revision_id"
+    t.index ["requested_by_id"], name: "index_estimate_assist_runs_on_requested_by_id"
+    t.index ["tenant_id", "bid_revision_id", "created_at"], name: "index_estimate_assist_runs_on_tenant_bid_created"
+    t.index ["tenant_id", "status"], name: "index_estimate_assist_runs_on_tenant_id_and_status"
+    t.index ["tenant_id"], name: "index_estimate_assist_runs_on_tenant_id"
+  end
+
   create_table "formula_rules", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.bigint "kit_revision_id", null: false
@@ -513,6 +533,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_123800) do
   add_foreign_key "crews", "kit_revisions"
   add_foreign_key "crews", "shift_calendars", column: "default_shift_calendar_id"
   add_foreign_key "crews", "tenants"
+  add_foreign_key "estimate_assist_runs", "bid_revisions"
+  add_foreign_key "estimate_assist_runs", "tenants"
+  add_foreign_key "estimate_assist_runs", "users", column: "requested_by_id"
   add_foreign_key "formula_rules", "kit_revisions"
   add_foreign_key "formula_rules", "tenants"
   add_foreign_key "kit_change_proposals", "kit_revisions", column: "base_kit_revision_id"
