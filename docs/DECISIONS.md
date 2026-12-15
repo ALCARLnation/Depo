@@ -4,6 +4,26 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-14 — M1: TenantScoped default_scope + login via tenant slug
+
+**Decision:** Enforce tenancy with an ActiveRecord `default_scope` on `TenantScoped` models keyed by `Current.tenant`, and require `tenant_slug` on sign-in (email unique per tenant).
+
+**Alternatives:** Postgres RLS only (deferred to M5); global unique emails; apartment gem.
+
+**Why:** Matches Architecture §6 “mandatory Current.tenant scoping” for M1 without waiting on RLS. Slug + email keeps multi-tenant login unambiguous.
+
+**Consequence:** Background jobs and seeds must set `Current.tenant` (or use `unscoped` / `unscoped_for_tenant`). Auth models (`User`, `Session`) are intentionally not default-scoped.
+
+---
+
+## 2026-12-14 — M1: DiffSet as JSONB ops on KitChangeProposal
+
+**Decision:** Store ordered typed domain ops in `kit_change_proposals.diff_set` (JSONB) and apply via `Kits::DiffSet::Applier`, cloning the base published kit into a new `KitRevision` on approve.
+
+**Why:** Matches “Domain Ops (not raw JSON patches)” and keeps published kits immutable. Inverse-op revert creates a child proposal/revision rather than mutating history.
+
+---
+
 ## 2026-12-14 — Future-proofing: rationale capture + opt-in Agent Connector
 
 **Decision:** Adopt the architect addendum (ARCHITECTURE §10): (1) bake decision-rationale columns into M1/M2 domain models; (2) add `Tenant.agent_connector_enabled` (default `false`) and `AgentToken` in M1; (3) ship the MCP `/api/v1/mcp` propose-only plugin in M5 — not earlier.

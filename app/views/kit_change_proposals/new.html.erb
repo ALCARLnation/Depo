@@ -1,0 +1,35 @@
+<% content_for :title, "New proposal" %>
+<h1 class="mb-4 text-2xl font-semibold">Open kit change proposal</h1>
+
+<% unless @base_kit %>
+  <p class="text-red-700">Publish a kit revision before opening proposals.</p>
+<% else %>
+  <%= form_with model: @proposal, url: kit_change_proposals_path do |form| %>
+    <%= form.hidden_field :base_kit_revision_id, value: @base_kit.id %>
+    <p class="mb-3 text-sm text-slate-600">Base: published kit v<%= @base_kit.version %></p>
+    <div class="mb-3">
+      <%= form.label :title %><br>
+      <%= form.text_field :title, required: true, class: "w-full" %>
+    </div>
+    <div class="mb-3">
+      <%= form.label :rationale, "Rationale (required)" %><br>
+      <%= form.text_area :rationale, required: true, rows: 4, class: "w-full" %>
+    </div>
+    <div class="mb-3">
+      <%= form.label :evidence_refs_json, "Evidence refs JSON array (optional)" %><br>
+      <%= form.text_area :evidence_refs_json, rows: 2, class: "w-full", value: "[]", name: "kit_change_proposal[evidence_refs_json]" %>
+    </div>
+    <div class="mb-3">
+      <%= form.label :diff_set_json, "DiffSet ops JSON" %><br>
+      <%= form.text_area :diff_set_json, rows: 10, class: "w-full font-mono text-sm", name: "kit_change_proposal[diff_set_json]", value: JSON.pretty_generate([
+        {
+          "op" => "update_resource_rate",
+          "code" => "EX-336",
+          "operating_rate" => "192.5000",
+          "before_operating_rate" => "185.0000"
+        }
+      ]) %>
+    </div>
+    <%= form.submit "Open proposal" %>
+  <% end %>
+<% end %>

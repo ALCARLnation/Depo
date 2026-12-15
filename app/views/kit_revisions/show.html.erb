@@ -1,0 +1,41 @@
+<% content_for :title, "Kit v#{@kit_revision.version}" %>
+<h1 class="mb-2 text-2xl font-semibold">Kit revision v<%= @kit_revision.version %></h1>
+<p class="mb-6 text-slate-600"><%= @kit_revision.label %> · <%= @kit_revision.status %></p>
+
+<div class="grid gap-6 md:grid-cols-2">
+  <section>
+    <h2 class="mb-2 font-medium">Cost codes</h2>
+    <ul class="text-sm">
+      <% @kit_revision.cost_codes.order(:code).each do |c| %>
+        <li><code><%= c.code %></code> — <%= c.description %> (<%= c.cost_class %>)</li>
+      <% end %>
+    </ul>
+  </section>
+  <section>
+    <h2 class="mb-2 font-medium">Resources</h2>
+    <ul class="text-sm">
+      <% @kit_revision.resources.order(:code).each do |r| %>
+        <li><code><%= r.code %></code> — <%= r.description %> @ <%= r.base_rate %> <%= r.unit %></li>
+      <% end %>
+    </ul>
+  </section>
+  <section>
+    <h2 class="mb-2 font-medium">Crews</h2>
+    <ul class="text-sm">
+      <% @kit_revision.crews.order(:code).each do |crew| %>
+        <li><code><%= crew.code %></code> — <%= crew.description %> (<%= crew.crew_members.count %> members)</li>
+      <% end %>
+    </ul>
+  </section>
+  <section>
+    <h2 class="mb-2 font-medium">Assemblies / formulas</h2>
+    <ul class="text-sm">
+      <% @kit_revision.assemblies.order(:code).each do |a| %>
+        <li><code><%= a.code %></code> — <%= a.description %></li>
+      <% end %>
+      <% @kit_revision.formula_rules.order(:code).each do |f| %>
+        <li><code><%= f.code %></code> [<%= f.rule_type %>] <%= f.expression %></li>
+      <% end %>
+    </ul>
+  </section>
+</div>

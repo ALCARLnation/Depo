@@ -1,0 +1,32 @@
+<% content_for :title, @proposal.title %>
+<h1 class="mb-2 text-2xl font-semibold"><%= @proposal.title %></h1>
+<p class="mb-2 text-slate-600">Status: <strong><%= @proposal.status %></strong> · Base kit v<%= @proposal.base_kit_revision.version %></p>
+<% if @proposal.resulting_kit_revision %>
+  <p class="mb-4">Resulting kit: <%= link_to "v#{@proposal.resulting_kit_revision.version}", @proposal.resulting_kit_revision %></p>
+<% end %>
+
+<section class="mb-6">
+  <h2 class="font-medium">Rationale</h2>
+  <p class="whitespace-pre-wrap"><%= @proposal.rationale %></p>
+  <% if @proposal.evidence_refs.present? %>
+    <p class="mt-2 text-sm text-slate-500">Evidence: <%= @proposal.evidence_refs.to_json %></p>
+  <% end %>
+</section>
+
+<section class="mb-6">
+  <h2 class="mb-2 font-medium">Domain-language diff</h2>
+  <ul class="list-disc space-y-1 pl-5 text-sm">
+    <% @proposal.preview_rows.each do |row| %>
+      <li><%= row %></li>
+    <% end %>
+  </ul>
+</section>
+
+<% if @proposal.open? && Current.user&.admin? %>
+  <div class="flex gap-3">
+    <%= button_to "Approve", approve_kit_change_proposal_path(@proposal), method: :post %>
+    <%= button_to "Reject", reject_kit_change_proposal_path(@proposal), method: :post %>
+  </div>
+<% elsif @proposal.status == "approved" && Current.user&.admin? %>
+  <%= button_to "Revert (inverse ops)", revert_kit_change_proposal_path(@proposal), method: :post %>
+<% end %>

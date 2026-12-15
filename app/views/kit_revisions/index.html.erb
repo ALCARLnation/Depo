@@ -1,0 +1,11 @@
+<% content_for :title, "Kit Revisions" %>
+<h1 class="mb-4 text-2xl font-semibold">Kit revisions</h1>
+<ul class="space-y-2">
+  <% @kit_revisions.each do |kit| %>
+    <li>
+      <%= link_to "v#{kit.version}", kit %>
+      — <%= kit.status %>
+      <% if kit.published_at %> · published <%= kit.published_at.to_date %><% end %>
+    </li>
+  <% end %>
+</ul>
