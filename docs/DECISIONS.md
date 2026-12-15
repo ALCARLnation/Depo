@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-14 — M0: Bump image_processing for bundler-audit
+
+**Decision:** Raise `image_processing` from `~> 1.2` to `>= 2.0.3`.
+
+**Why:** CI `scan_ruby` / `bin/bundler-audit` failed on GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc (critical). Rails scaffold default constraint could not reach the patched 2.x line.
+
+**Consequence:** Active Storage variant helpers still available; verify MiniMagick/Vips usage if/when variants are used in later milestones.
+
+---
+
 ## 2026-12-14 — M0: JS bundler for future Glide island
 
 **Decision:** Use **jsbundling-rails + esbuild** (Rails 8 `--javascript=esbuild`) for the Stimulus/JS pipeline in Milestone 0.
