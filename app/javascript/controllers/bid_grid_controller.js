@@ -1,0 +1,56 @@
+import { Controller } from "@hotwired/stimulus"
+import React from "react"
+import { createRoot } from "react-dom/client"
+import BidGridApp from "../grid/BidGridApp"
+
+// Glide Data Grid Stimulus island — mounts React DataEditor; all calc stays on the server.
+export default class extends Controller {
+  static targets = ["mount", "toolbar", "assemblySelect", "itemSelect", "status", "summaryBar"]
+  static values = {
+    url: String,
+    insertUrl: String,
+    csrf: String,
+    frozen: Boolean,
+    initial: Object
+  }
+
+  connect() {
+    this.root = createRoot(this.mountTarget)
+    this.root.render(
+      React.createElement(BidGridApp, {
+        initialPayload: this.initialValue,
+        gridUrl: this.urlValue,
+        insertUrl: this.insertUrlValue,
+        csrfToken: this.csrfValue,
+        frozen: this.frozenValue,
+        assemblySelect: this.hasAssemblySelectTarget ? this.assemblySelectTarget : null,
+        itemSelect: this.hasItemSelectTarget ? this.itemSelectTarget : null,
+        statusEl: this.hasStatusTarget ? this.statusTarget : null,
+        summaryBarEl: this.hasSummaryBarTarget ? this.summaryBarTarget : null,
+        onStatus: (msg) => {
+          if (this.hasStatusTarget) this.statusTarget.textContent = msg || ""
+        }
+      })
+    )
+  }
+
+  disconnect() {
+    if (this.root) {
+      this.root.unmount()
+      this.root = null
+    }
+  }
+
+  insertAssembly(event) {
+    event.preventDefault()
+    const assemblyId = this.assemblySelectTarget.value
+    const bidItemId = this.itemSelectTarget.value
+    if (!assemblyId || !bidItemId) {
+      if (this.hasStatusTarget) this.statusTarget.textContent = "Pick an assembly and bid item"
+      return
+    }
+    if (typeof window.__bidGridInsertAssembly === "function") {
+      window.__bidGridInsertAssembly(assemblyId, bidItemId)
+    }
+  }
+}

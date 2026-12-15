@@ -4,6 +4,11 @@
 <p class="mb-6 text-slate-600">Company kit and open change proposals for <%= @tenant.name %>.</p>
 
 <section class="mb-8">
+  <h2 class="mb-2 text-lg font-medium">Bids</h2>
+  <p><%= link_to "Open bid list / estimate grid", bids_path %></p>
+</section>
+
+<section class="mb-8">
   <h2 class="mb-2 text-lg font-medium">Published kit head</h2>
   <% if @published_kit %>
     <p>

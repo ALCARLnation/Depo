@@ -1,0 +1,48 @@
+<% content_for :title, "Bid summary · #{@bid.name}" %>
+
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-2xl font-semibold">Bid summary</h1>
+  <%= link_to "Back to grid", bid_bid_revision_path(@bid, @revision) %>
+</div>
+
+<p class="mb-6 text-slate-600"><%= @bid.name %> · Revision <%= @revision.revision_number %> (<%= @revision.status %>)</p>
+
+<% if @summary %>
+  <dl class="grid max-w-xl grid-cols-2 gap-x-6 gap-y-3 rounded border border-slate-200 bg-white p-6 text-sm">
+    <dt class="text-slate-500">Direct cost</dt>
+    <dd class="text-right font-mono"><%= @summary.direct_cost %></dd>
+    <dt class="text-slate-500">Indirect cost</dt>
+    <dd class="text-right font-mono"><%= @summary.indirect_cost %></dd>
+    <dt class="text-slate-500">Markup</dt>
+    <dd class="text-right font-mono"><%= @summary.markup_total %></dd>
+    <dt class="text-slate-500">Subtotal pre-bond</dt>
+    <dd class="text-right font-mono"><%= @summary.subtotal_pre_bond %></dd>
+    <dt class="text-slate-500">Bond</dt>
+    <dd class="text-right font-mono"><%= @summary.bond_cost %></dd>
+    <dt class="text-slate-500">Unbalanced adjustments</dt>
+    <dd class="text-right font-mono"><%= @summary.unbalanced_adjustments %></dd>
+    <dt class="border-t border-slate-200 pt-3 text-base font-medium">Total bid price</dt>
+    <dd class="border-t border-slate-200 pt-3 text-right font-mono text-base font-semibold"><%= @summary.total_bid_price %></dd>
+    <dt class="text-slate-500">Margin %</dt>
+    <dd class="text-right font-mono"><%= @summary.margin_pct %></dd>
+  </dl>
+
+  <% if @summary.strategy_notes.present? || @summary.unbalance_rationale.present? %>
+    <section class="mt-6 max-w-xl space-y-3 text-sm">
+      <% if @summary.strategy_notes.present? %>
+        <div>
+          <h2 class="font-medium">Strategy notes</h2>
+          <p class="whitespace-pre-wrap text-slate-700"><%= @summary.strategy_notes %></p>
+        </div>
+      <% end %>
+      <% if @summary.unbalance_rationale.present? %>
+        <div>
+          <h2 class="font-medium">Unbalance rationale</h2>
+          <p class="whitespace-pre-wrap text-slate-700"><%= @summary.unbalance_rationale %></p>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+<% else %>
+  <p class="text-slate-500">No summary yet. Add items and recalculate from the grid.</p>
+<% end %>

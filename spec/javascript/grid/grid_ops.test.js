@@ -1,0 +1,51 @@
+import { describe, it } from "node:test"
+import assert from "node:assert/strict"
+import {
+  buildVisibleRows,
+  fillDownPatches,
+  lineageColor,
+  pastePatches,
+  toggleCollapsed
+} from "../../../app/javascript/grid/grid_ops.js"
+
+describe("grid_ops", () => {
+  const rows = [
+    { id: "bid_item:1", parent_id: null, kind: "bid_item", record_id: 1, qty: "10.0000", editable: ["qty"] },
+    { id: "activity:1", parent_id: "bid_item:1", kind: "activity", record_id: 1, qty: "10.0000", editable: ["qty"] },
+    { id: "activity_resource:1", parent_id: "activity:1", kind: "activity_resource", record_id: 1, qty: "1.0000", editable: ["qty", "base_rate"], base_rate: "28.5000" },
+    { id: "bid_item:2", parent_id: null, kind: "bid_item", record_id: 2, qty: "5.0000", editable: ["qty"] }
+  ]
+
+  it("collapses children of a bid item", () => {
+    const visible = buildVisibleRows(rows, ["bid_item:1"])
+    assert.equal(visible.length, 2)
+    assert.equal(visible[0].id, "bid_item:1")
+    assert.equal(visible[1].id, "bid_item:2")
+  })
+
+  it("toggles collapsed ids", () => {
+    assert.deepEqual(toggleCollapsed([], "bid_item:1"), ["bid_item:1"])
+    assert.deepEqual(toggleCollapsed(["bid_item:1"], "bid_item:1"), [])
+  })
+
+  it("fill-down emits string patches only for editable cells", () => {
+    const visible = buildVisibleRows(rows, [])
+    const patches = fillDownPatches(visible, "qty", 0, [1, 2])
+    assert.equal(patches.length, 2)
+    assert.equal(patches[0].value, "10.0000")
+    assert.equal(typeof patches[0].value, "string")
+    assert.equal(patches[0].kind, "activity")
+  })
+
+  it("paste builds patches as strings", () => {
+    const visible = buildVisibleRows(rows, [])
+    const patches = pastePatches(visible, 2, ["qty", "base_rate"], [["2.0000", "30.0000"]])
+    assert.equal(patches.length, 2)
+    assert.equal(patches[1].field, "base_rate")
+    assert.equal(patches[1].value, "30.0000")
+  })
+
+  it("lineage colors are distinct", () => {
+    assert.notEqual(lineageColor("pinned_kit"), lineageColor("activity_override"))
+  })
+})

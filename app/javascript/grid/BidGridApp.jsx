@@ -1,0 +1,287 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react"
+import DataEditor, {
+  GridCellKind,
+  CompactSelection
+} from "@glideapps/glide-data-grid"
+import {
+  buildVisibleRows,
+  fillDownPatches,
+  formatSummaryBar,
+  lineageColor,
+  parentsWithChildren,
+  pastePatches,
+  toggleCollapsed
+} from "./grid_ops"
+
+const COLUMN_ORDER = [
+  "label",
+  "qty",
+  "unit",
+  "production_rate",
+  "base_rate",
+  "extended_cost",
+  "direct_cost",
+  "lineage",
+  "calc_mode"
+]
+
+function indentLabel(row, hasChildren, collapsed) {
+  const pad = "  ".repeat(row.depth || 0)
+  if (hasChildren) {
+    return `${pad}${collapsed ? "▸ " : "▾ "}${row.label}`
+  }
+  return `${pad}${row.label}`
+}
+
+export default function BidGridApp({
+  initialPayload,
+  gridUrl,
+  insertUrl,
+  csrfToken,
+  frozen,
+  assemblySelect,
+  itemSelect,
+  statusEl,
+  summaryBarEl,
+  onStatus
+}) {
+  const [payload, setPayload] = useState(initialPayload)
+  const [collapsed, setCollapsed] = useState([])
+  const [selection, setSelection] = useState({
+    columns: CompactSelection.empty(),
+    rows: CompactSelection.empty()
+  })
+
+  const rows = payload?.rows || []
+  const visible = useMemo(() => buildVisibleRows(rows, collapsed), [rows, collapsed])
+  const parentSet = useMemo(() => parentsWithChildren(rows), [rows])
+  const readOnly = frozen || payload?.frozen
+
+  useEffect(() => {
+    if (summaryBarEl) summaryBarEl.textContent = formatSummaryBar(payload?.summary)
+  }, [payload, summaryBarEl])
+
+  useEffect(() => {
+    if (!assemblySelect) return
+    const current = assemblySelect.value
+    assemblySelect.innerHTML = '<option value="">Select…</option>'
+    for (const asm of payload?.assemblies || []) {
+      const opt = document.createElement("option")
+      opt.value = String(asm.id)
+      opt.textContent = `${asm.code} — ${asm.description}`
+      assemblySelect.appendChild(opt)
+    }
+    assemblySelect.value = current
+  }, [payload, assemblySelect])
+
+  useEffect(() => {
+    if (!itemSelect) return
+    const current = itemSelect.value
+    itemSelect.innerHTML = '<option value="">Select…</option>'
+    for (const row of rows.filter((r) => r.kind === "bid_item")) {
+      const opt = document.createElement("option")
+      opt.value = String(row.record_id)
+      opt.textContent = row.label
+      itemSelect.appendChild(opt)
+    }
+    itemSelect.value = current
+  }, [rows, itemSelect])
+
+  const columns = useMemo(
+    () =>
+      (payload?.columns || []).map((c) => ({
+        id: c.id,
+        title: c.title,
+        width: c.width || 100
+      })),
+    [payload]
+  )
+
+  const getCellContent = useCallback(
+    ([col, rowIdx]) => {
+      const row = visible[rowIdx]
+      const colId = columns[col]?.id
+      if (!row || !colId) {
+        return { kind: GridCellKind.Text, data: "", displayData: "", allowOverlay: false }
+      }
+
+      if (colId === "label") {
+        const hasChildren = parentSet.has(row.id)
+        const isCollapsed = collapsed.includes(row.id)
+        return {
+          kind: GridCellKind.Text,
+          data: row.label,
+          displayData: indentLabel(row, hasChildren, isCollapsed),
+          allowOverlay: false,
+          readonly: true
+        }
+      }
+
+      if (colId === "lineage") {
+        const text = row.lineage || ""
+        return {
+          kind: GridCellKind.Text,
+          data: text,
+          displayData: text,
+          allowOverlay: false,
+          readonly: true,
+          themeOverride: text ? { textDark: lineageColor(text) } : undefined
+        }
+      }
+
+      const raw = row[colId]
+      const display = raw == null ? "" : String(raw)
+      const editable = !readOnly && Array.isArray(row.editable) && row.editable.includes(colId)
+
+      return {
+        kind: GridCellKind.Text,
+        data: display,
+        displayData: display,
+        allowOverlay: editable,
+        readonly: !editable
+      }
+    },
+    [visible, columns, parentSet, collapsed, readOnly]
+  )
+
+  const persistPatches = useCallback(
+    async (patches) => {
+      if (!patches.length || readOnly) return
+      onStatus?.("Saving…")
+      const res = await fetch(gridUrl, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": csrfToken
+        },
+        body: JSON.stringify({ patches })
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        onStatus?.(json.error || "Save failed")
+        return
+      }
+      setPayload(json)
+      onStatus?.("Saved · recalculated")
+    },
+    [gridUrl, csrfToken, readOnly, onStatus]
+  )
+
+  const onCellEdited = useCallback(
+    (cell, newValue) => {
+      const [col, rowIdx] = cell
+      const row = visible[rowIdx]
+      const colId = columns[col]?.id
+      if (!row || !colId || readOnly) return
+      if (!row.editable?.includes(colId)) return
+
+      const value = newValue.data == null ? "" : String(newValue.data)
+      persistPatches([{ kind: row.kind, id: row.record_id, field: colId, value }])
+    },
+    [visible, columns, readOnly, persistPatches]
+  )
+
+  const onCellClicked = useCallback(
+    (cell) => {
+      const [col, rowIdx] = cell
+      if (col !== 0) return
+      const row = visible[rowIdx]
+      if (!row || !parentSet.has(row.id)) return
+      setCollapsed((prev) => toggleCollapsed(prev, row.id))
+    },
+    [visible, parentSet]
+  )
+
+  const onPaste = useCallback(
+    (target, values) => {
+      if (readOnly) return false
+      const [col, rowIdx] = target
+      const colIds = COLUMN_ORDER.slice(col, col + (values[0]?.length || 0))
+      const mappedCols = colIds.map((_, i) => columns[col + i]?.id).filter(Boolean)
+      const patches = pastePatches(visible, rowIdx, mappedCols, values)
+      persistPatches(patches)
+      return false
+    },
+    [visible, columns, readOnly, persistPatches]
+  )
+
+  const onFillPattern = useCallback(
+    (event) => {
+      if (readOnly) return
+      const { patternSource, fillDestination } = event
+      if (!patternSource || !fillDestination) return
+
+      const srcCol = patternSource.x
+      const srcRow = patternSource.y
+      const colId = columns[srcCol]?.id
+      if (!colId) return
+
+      const dest = fillDestination
+      const targets = []
+      for (let r = dest.y; r < dest.y + dest.height; r++) {
+        if (r === srcRow) continue
+        targets.push(r)
+      }
+      const patches = fillDownPatches(visible, colId, srcRow, targets)
+      persistPatches(patches)
+    },
+    [visible, columns, readOnly, persistPatches]
+  )
+
+  // Expose insertAssembly for Stimulus
+  useEffect(() => {
+    window.__bidGridInsertAssembly = async (assemblyId, bidItemId) => {
+      if (readOnly) {
+        onStatus?.("Frozen — cannot insert")
+        return
+      }
+      onStatus?.("Inserting assembly…")
+      const res = await fetch(insertUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": csrfToken
+        },
+        body: JSON.stringify({ assembly_id: assemblyId, bid_item_id: bidItemId })
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        onStatus?.(json.error || "Insert failed")
+        return
+      }
+      setPayload(json)
+      onStatus?.("Assembly inserted")
+    }
+    return () => {
+      delete window.__bidGridInsertAssembly
+    }
+  }, [insertUrl, csrfToken, readOnly, onStatus])
+
+  if (!payload) {
+    return <div style={{ padding: 16 }}>Loading grid…</div>
+  }
+
+  return (
+    <DataEditor
+      getCellContent={getCellContent}
+      columns={columns}
+      rows={visible.length}
+      onCellEdited={onCellEdited}
+      onCellClicked={onCellClicked}
+      onPaste={onPaste}
+      onFillPattern={onFillPattern}
+      rowMarkers="number"
+      getCellsForSelection={true}
+      smoothScrollX
+      smoothScrollY
+      width="100%"
+      height="100%"
+      freezeColumns={1}
+      gridSelection={selection}
+      onGridSelectionChange={setSelection}
+      keybindings={{ search: true }}
+    />
+  )
+}

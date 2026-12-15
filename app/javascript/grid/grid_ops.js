@@ -1,0 +1,104 @@
+// Pure grid helpers — no money math; values remain strings.
+// Used by the BidGrid Stimulus island and node:test unit specs.
+
+export function buildVisibleRows(rows, collapsedIds) {
+  const collapsed = new Set(collapsedIds || [])
+  const hidden = new Set()
+
+  for (const row of rows) {
+    if (row.parent_id && hidden.has(row.parent_id)) {
+      hidden.add(row.id)
+      continue
+    }
+    if (row.parent_id && collapsed.has(row.parent_id)) {
+      hidden.add(row.id)
+    }
+  }
+
+  return rows.filter((row) => !hidden.has(row.id))
+}
+
+export function toggleCollapsed(collapsedIds, rowId) {
+  const set = new Set(collapsedIds || [])
+  if (set.has(rowId)) set.delete(rowId)
+  else set.add(rowId)
+  return Array.from(set)
+}
+
+export function parentsWithChildren(rows) {
+  const parents = new Set()
+  for (const row of rows) {
+    if (row.parent_id) parents.add(row.parent_id)
+  }
+  return parents
+}
+
+/** Fill-down: copy source cell string into a contiguous column range (exclusive of source). */
+export function fillDownPatches(visibleRows, columnId, sourceRowIndex, targetRowIndexes) {
+  const source = visibleRows[sourceRowIndex]
+  if (!source) return []
+
+  const value = source[columnId]
+  const patches = []
+
+  for (const idx of targetRowIndexes) {
+    const row = visibleRows[idx]
+    if (!row) continue
+    if (!Array.isArray(row.editable) || !row.editable.includes(columnId)) continue
+    patches.push({
+      kind: row.kind,
+      id: row.record_id,
+      field: columnId,
+      value: value == null ? "" : String(value)
+    })
+  }
+  return patches
+}
+
+/** Paste a rectangular string matrix starting at (rowIndex, colIds[0]). */
+export function pastePatches(visibleRows, startRowIndex, columnIds, matrix) {
+  const patches = []
+  for (let r = 0; r < matrix.length; r++) {
+    const row = visibleRows[startRowIndex + r]
+    if (!row) break
+    const cells = matrix[r]
+    for (let c = 0; c < columnIds.length && c < cells.length; c++) {
+      const field = columnIds[c]
+      if (field === "label" || field === "lineage" || field === "extended_cost" || field === "direct_cost") continue
+      if (!Array.isArray(row.editable) || !row.editable.includes(field)) continue
+      patches.push({
+        kind: row.kind,
+        id: row.record_id,
+        field,
+        value: String(cells[c] ?? "")
+      })
+    }
+  }
+  return patches
+}
+
+export function lineageColor(lineage) {
+  switch (lineage) {
+    case "pinned_kit":
+      return "#047857"
+    case "bid_override":
+      return "#0369a1"
+    case "activity_override":
+      return "#6d28d9"
+    case "system_default":
+      return "#64748b"
+    default:
+      return "#334155"
+  }
+}
+
+export function formatSummaryBar(summary) {
+  if (!summary) return "No summary yet"
+  return [
+    `Direct ${summary.direct_cost}`,
+    `Indirect ${summary.indirect_cost}`,
+    `Markup ${summary.markup_total}`,
+    `Bond ${summary.bond_cost}`,
+    `Total ${summary.total_bid_price}`
+  ].join(" · ")
+}

@@ -1,44 +1,46 @@
 # Build State
 
-**Current milestone:** 2 — Deterministic `Calc::Engine` & Bid Data Model (**complete — PR open**)  
-**Branch:** `feat/m2-calc-engine`  
-**Last updated:** 2026-12-14 19:20 America/Denver
+**Current milestone:** 3 — Spreadsheet-Speed Grid Island & Bid Workflow (**complete — PR open**)  
+**Branch:** `feat/m3-grid`  
+**Last updated:** 2026-12-14 21:45 America/Denver
 
 ## Completed
 
-### Milestone 0–1
+### Milestone 0–2
 - [x] M0 scaffold + golden fixtures — merged [#2](https://github.com/ALCARLnation/Depo/pull/2)
 - [x] M1 tenancy/auth/kit/DiffSet — merged [#7](https://github.com/ALCARLnation/Depo/pull/7)
+- [x] M2 Calc::Engine + bid data model + golden gate — merged [#8](https://github.com/ALCARLnation/Depo/pull/8)
 
-### Milestone 2
-- [x] `Bid`, `BidRevision`, `BidItem`, `Activity`, `ActivityResource`, `SpreadAllocation`, `BidSummary`
-- [x] Rationale columns: `Activity` / `ActivityResource` (`rationale_note`, `rationale_tags`); `BidSummary` (`strategy_notes`, `unbalance_rationale`)
-- [x] Minimal `Quote` + required `decision_reason` on reject (schema lock ahead of M4 QuotePackage UX)
-- [x] `Calc::Engine` — production duration, ST/OT split, burdened labor, equipment ownership+operating/standby, materials, pro-rata indirect spread, markup, algebraic tiered bond
-- [x] **Gate:** golden_estimates bit-for-bit via `GoldenEstimates::Importer` + engine (all 3 fixtures)
-- [x] Dentaku available for markup expression evaluation (`Calc::Markup`)
-- [x] No UI grid work (M3)
+### Milestone 3
+- [x] Glide Data Grid Stimulus island (`bid-grid` → React `DataEditor`)
+- [x] `Bids::GridController` JSON show + batch-patch + assembly insert
+- [x] Hierarchy expand/collapse, inline edit, keyboard nav (Glide), copy/paste, fill-down
+- [x] Rate-lineage color indicators (`pinned_kit` / `bid_override` / `activity_override` / `system_default`)
+- [x] CSV import (owner BidItems) + CSV export of estimate
+- [x] Bid Summary screen
+- [x] Immutable `BidRevision` freeze (`frozen_at` + submitted status; blocks calc/patches)
+- [x] Money/qty/rates as **strings** in grid JSON/JS — no Float / JS number math
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-48 examples, 0 failures
+59 examples, 0 failures
 
-Including:
-  Calc::Engine golden_estimates bit-for-bit gate
-    recalculates dot_culvert_storm_drain bit-for-bit
-    recalculates mass_earthwork_haul_spread bit-for-bit
-    recalculates curb_gutter_paving bit-for-bit
+$ yarn test:js
+5 tests, 0 failures (grid_ops: collapse, fill-down, paste, lineage)
+
+$ yarn build && yarn build:css
+# application.js + glide-data-grid.css + application.css
 ```
 
 ## Next atomic task
 
-**Milestone 3 — Spreadsheet-Speed Grid Island & Bid Workflow** (after M2 PR merges):
+**Milestone 4 — Quotes, Branded Proposals & User Workspace Evolution** (after M3 PR merges):
 
-- Glide Data Grid Stimulus island + `Bids::GridController` JSON batch-patch API
-- Hierarchical expand/collapse, keyboard nav, assembly insert, rate-lineage indicators
-- CSV import/export, Bid Summary screen, immutable `BidRevision` freeze
+- QuotePackage / Quote UX with PDF attachment + award/replace self-perform
+- HTML→PDF proposals from versioned ProposalTemplate
+- WorkspaceProfile inheritance + NL command bar → validated JSON Patches
 
 ## Blockers / retry log
 

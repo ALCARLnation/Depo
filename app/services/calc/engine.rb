@@ -21,7 +21,8 @@ module Calc
     end
 
     def recalculate!
-      raise "cannot recalculate frozen revision" if @revision.frozen_at.present?
+      raise Bids::FrozenError, "cannot recalculate frozen revision" if @revision.frozen_at.present?
+
 
       BidRevision.transaction do
         direct_activities = []

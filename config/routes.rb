@@ -13,6 +13,20 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :bids, only: %i[ index show new create ] do
+    resources :bid_revisions, only: %i[ show ] do
+      member do
+        get :summary
+        post :freeze
+        get :export
+        post :import
+      end
+      resource :grid, only: %i[ show update ], controller: "bids/grid" do
+        post :insert_assembly
+      end
+    end
+  end
+
   get "up" => "rails/health#show", as: :rails_health_check
 
   root "dashboard#show"

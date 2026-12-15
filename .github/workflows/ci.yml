@@ -68,6 +68,9 @@ jobs:
       - name: Run RSpec
         run: bundle exec rspec
 
+      - name: Run JS grid unit tests
+        run: yarn test:js
+
       - name: Verify golden estimate BigDecimal math
         run: ruby script/generate_golden_estimates.rb
       
