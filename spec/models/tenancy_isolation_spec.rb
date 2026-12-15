@@ -52,4 +52,3 @@ RSpec.describe "tenant isolation" do
     expect(Activity.all).to be_empty
   end
 end
-

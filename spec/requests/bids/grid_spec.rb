@@ -51,4 +51,3 @@ RSpec.describe "Bids::Grid", type: :request do
     expect(body["rows"].any? { |r| r["lineage"] == "pinned_kit" }).to eq(true)
   end
 end
-
