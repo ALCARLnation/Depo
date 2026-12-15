@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Bids grid contract" do
+  let(:tenant) { create_tenant! }
+  let(:admin) { create_user!(tenant: tenant, role: "admin") }
+  let(:kit) { as_tenant(tenant) { Seeds::DefaultCivilKit.seed!(tenant: tenant, published_by: admin) } }
+  let(:bid) { as_tenant(tenant) { Bids::Creator.call!(tenant: tenant, name: "Contract Bid", kit_revision: kit) } }
+  let(:revision) { as_tenant(tenant) { bid.bid_revisions.first } }
+
+  it "exposes equipment rates, effective rate, and rationale on resource rows" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0",
+        rationale_note: "tight trench", position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "85.0000", operating_rate: "55.0000", standby_rate: "40.0000",
+        use_standby: false, rate_source_lineage: "pinned_kit",
+        rationale_note: "kit rate", position: 0
+      )
+
+      payload = Bids::GridSerializer.call(revision)
+      row = payload[:rows].find { |r| r[:id] == "activity_resource:#{ar.id}" }
+      expect(row[:ownership_rate]).to eq("85.0000")
+      expect(row[:operating_rate]).to eq("55.0000")
+      expect(row[:standby_rate]).to eq("40.0000")
+      expect(row[:use_standby]).to eq(false)
+      expect(row[:base_rate]).to eq("140.0000") # ownership + operating
+      expect(row[:rationale_note]).to eq("kit rate")
+      expect(payload[:rows].find { |r| r[:kind] == "activity" }[:rationale_note]).to eq("tight trench")
+    end
+  end
+
+  it "marks lineage activity_override when any rate field is patched" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0", position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "85.0000", operating_rate: "55.0000", standby_rate: "40.0000",
+        rate_source_lineage: "pinned_kit", position: 0
+      )
+
+      Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [ { "kind" => "activity_resource", "id" => ar.id, "field" => "operating_rate", "value" => "60.0000" } ]
+      )
+      expect(ar.reload.rate_source_lineage).to eq("activity_override")
+      expect(ar.operating_rate).to eq(BigDecimal("60.0000"))
+    end
+  end
+end

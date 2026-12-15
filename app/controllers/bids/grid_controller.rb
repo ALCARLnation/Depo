@@ -12,8 +12,8 @@ module Bids
 
     # PATCH — batch cell patches then recalculate; returns refreshed grid JSON
     def update
-      patches = params.require(:patches)
-      payload = Bids::BatchPatch.call!(bid_revision: @revision, patches: patches.map { |p| p.permit!.to_h })
+      patches = Array(params.require(:patches)).map { |p| p.permit(:kind, :id, :field, :value).to_h }
+      payload = Bids::BatchPatch.call!(bid_revision: @revision, patches: patches)
       render json: payload
     rescue Bids::FrozenError => e
       render json: { error: e.message }, status: :locked

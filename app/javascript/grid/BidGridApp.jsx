@@ -19,10 +19,14 @@ const COLUMN_ORDER = [
   "unit",
   "production_rate",
   "base_rate",
+  "ownership_rate",
+  "operating_rate",
+  "standby_rate",
   "extended_cost",
   "direct_cost",
   "lineage",
-  "calc_mode"
+  "calc_mode",
+  "rationale_note"
 ]
 
 function indentLabel(row, hasChildren, collapsed) {

@@ -8,14 +8,20 @@ module Bids
   class BatchPatch
     ALLOWED = {
       "bid_item" => %w[qty description unit sold_unit_price],
-      "activity" => %w[qty description production_rate calc_mode],
-      "activity_resource" => %w[qty base_rate utilization_factor waste_pct ownership_rate operating_rate standby_rate]
+      "activity" => %w[qty description production_rate calc_mode rationale_note],
+      "activity_resource" => %w[
+        qty base_rate utilization_factor waste_pct
+        ownership_rate operating_rate standby_rate use_standby rationale_note
+      ]
     }.freeze
 
     NUMERIC_FIELDS = %w[
       qty production_rate base_rate utilization_factor waste_pct sold_unit_price
       ownership_rate operating_rate standby_rate
     ].freeze
+
+    RATE_FIELDS = %w[base_rate ownership_rate operating_rate standby_rate].freeze
+
 
     def self.call!(bid_revision:, patches:)
       new(bid_revision, patches).call!
@@ -52,7 +58,7 @@ module Bids
       record = find_record(kind, record_id)
       attrs = { field => coerce(field, value) }
 
-      if kind == "activity_resource" && field == "base_rate"
+      if kind == "activity_resource" && RATE_FIELDS.include?(field)
         attrs["rate_source_lineage"] = "activity_override"
       end
 
@@ -74,6 +80,7 @@ module Bids
     end
 
     def coerce(field, value)
+      return ActiveModel::Type::Boolean.new.cast(value) if field == "use_standby"
       return value unless NUMERIC_FIELDS.include?(field)
       return nil if value.nil? || value.to_s.strip.empty?
 

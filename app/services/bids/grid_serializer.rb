@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "bigdecimal"
+require "bigdecimal/util"
+
 module Bids
   # Serializes BidItem -> Activity -> ActivityResource hierarchy for the Glide grid island.
   # All money/qty/rate values are strings (never JS Number / Ruby Float).
@@ -10,16 +13,23 @@ module Bids
       { id: "unit", title: "Unit", width: 70 },
       { id: "production_rate", title: "Prod rate", width: 100 },
       { id: "base_rate", title: "Rate", width: 110 },
+      { id: "ownership_rate", title: "Own rate", width: 100 },
+      { id: "operating_rate", title: "Op rate", width: 100 },
+      { id: "standby_rate", title: "Standby", width: 100 },
       { id: "extended_cost", title: "Ext cost", width: 120 },
       { id: "direct_cost", title: "Direct", width: 120 },
       { id: "lineage", title: "Lineage", width: 130 },
-      { id: "calc_mode", title: "Mode", width: 110 }
+      { id: "calc_mode", title: "Mode", width: 110 },
+      { id: "rationale_note", title: "Rationale", width: 160 }
     ].freeze
 
     EDITABLE = {
       "bid_item" => %w[qty description unit sold_unit_price],
-      "activity" => %w[qty description production_rate calc_mode],
-      "activity_resource" => %w[qty base_rate utilization_factor waste_pct]
+      "activity" => %w[qty description production_rate calc_mode rationale_note],
+      "activity_resource" => %w[
+        qty base_rate utilization_factor waste_pct
+        ownership_rate operating_rate standby_rate use_standby rationale_note
+      ]
     }.freeze
 
     def self.call(bid_revision)
@@ -72,11 +82,16 @@ module Bids
         unit: item.unit,
         production_rate: nil,
         base_rate: nil,
+        ownership_rate: nil,
+        operating_rate: nil,
+        standby_rate: nil,
+        use_standby: nil,
         extended_cost: nil,
         direct_cost: decimal_s(item.direct_cost, 2),
         lineage: nil,
         calc_mode: item.item_type,
         sold_unit_price: item.sold_unit_price && decimal_s(item.sold_unit_price),
+        rationale_note: nil,
         editable: EDITABLE["bid_item"],
         collapsed_by_default: false
       }
@@ -95,10 +110,15 @@ module Bids
         unit: activity.unit,
         production_rate: activity.production_rate && decimal_s(activity.production_rate),
         base_rate: nil,
+        ownership_rate: nil,
+        operating_rate: nil,
+        standby_rate: nil,
+        use_standby: nil,
         extended_cost: nil,
         direct_cost: decimal_s(activity.direct_cost, 2),
         lineage: nil,
         calc_mode: activity.calc_mode,
+        rationale_note: activity.rationale_note,
         editable: EDITABLE["activity"],
         assembled_from_id: activity.assembled_from_id
       }
@@ -116,16 +136,33 @@ module Bids
         qty: decimal_s(ar.qty),
         unit: nil,
         production_rate: nil,
-        base_rate: decimal_s(ar.base_rate),
+        base_rate: decimal_s(effective_rate(ar)),
+        ownership_rate: decimal_s(ar.ownership_rate),
+        operating_rate: decimal_s(ar.operating_rate),
+        standby_rate: decimal_s(ar.standby_rate),
+        use_standby: ar.use_standby,
         extended_cost: decimal_s(ar.extended_cost, 2),
         direct_cost: nil,
         lineage: ar.rate_source_lineage,
         calc_mode: ar.resource_class,
         utilization_factor: decimal_s(ar.utilization_factor),
         waste_pct: decimal_s(ar.waste_pct),
+        rationale_note: ar.rationale_note,
         editable: EDITABLE["activity_resource"],
         bid_item_id: item.id
       }
+    end
+
+    def effective_rate(ar)
+      if ar.equipment?
+        if ar.use_standby
+          ar.standby_rate
+        else
+          BigDecimal(ar.ownership_rate.to_s) + BigDecimal(ar.operating_rate.to_s)
+        end
+      else
+        ar.base_rate
+      end
     end
 
     def summary_payload

@@ -8,7 +8,7 @@ RSpec.describe "Bids::Grid", type: :request do
   let(:admin) { create_user!(tenant: tenant, role: "admin", email: "admin-#{SecureRandom.hex(3)}@example.com") }
   let(:kit) { as_tenant(tenant) { Seeds::DefaultCivilKit.seed!(tenant: tenant, published_by: admin) } }
   let(:bid) { as_tenant(tenant) { Bids::Creator.call!(tenant: tenant, name: "Grid Bid", kit_revision: kit) } }
-  let(:revision) do
+  let!(:revision) do
     as_tenant(tenant) do
       rev = bid.bid_revisions.first
       rev.bid_items.create!(
@@ -18,6 +18,7 @@ RSpec.describe "Bids::Grid", type: :request do
       rev
     end
   end
+  let(:bid_item_id) { as_tenant(tenant) { revision.bid_items.first.id } }
 
   before { sign_in_as(user) }
 
@@ -30,9 +31,8 @@ RSpec.describe "Bids::Grid", type: :request do
   end
 
   it "batch-patches and returns recalculated rollups" do
-    item_id = revision.bid_items.first.id
     patch bid_bid_revision_grid_path(bid, revision),
-          params: { patches: [ { kind: "bid_item", id: item_id, field: "qty", value: "15.0000" } ] },
+          params: { patches: [ { kind: "bid_item", id: bid_item_id, field: "qty", value: "15.0000" } ] },
           as: :json
     expect(response).to have_http_status(:ok)
     body = JSON.parse(response.body)
@@ -41,9 +41,9 @@ RSpec.describe "Bids::Grid", type: :request do
   end
 
   it "inserts an assembly under a bid item" do
-    assembly = as_tenant(tenant) { kit.assemblies.find_by!(code: "ASM-CURB-6") }
+    assembly_id = as_tenant(tenant) { kit.assemblies.find_by!(code: "ASM-CURB-6").id }
     post insert_assembly_bid_bid_revision_grid_path(bid, revision),
-         params: { bid_item_id: revision.bid_items.first.id, assembly_id: assembly.id },
+         params: { bid_item_id: bid_item_id, assembly_id: assembly_id },
          as: :json
     expect(response).to have_http_status(:ok)
     body = JSON.parse(response.body)
@@ -51,3 +51,4 @@ RSpec.describe "Bids::Grid", type: :request do
     expect(body["rows"].any? { |r| r["lineage"] == "pinned_kit" }).to eq(true)
   end
 end
+

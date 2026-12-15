@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-14 — Audit: fail-closed TenantScoped + general N-tier bond
+
+**Decision:** (1) `TenantScoped` `default_scope` returns `none` when `Current.tenant` is nil (fail closed). (2) `Calc::Bond` uses a general closed-form piecewise solver for any ordered N-tier schedule; empty tiers return subtotal with zero bond.
+
+**Why:** Architect audit on M2 packet — open-tenant `all` was an isolation hazard; hardcoded three-tier bond blocked empty/custom schedules for new bids.
+
+**Consequence:** Specs/jobs must set `Current.tenant` or use `unscoped_for_tenant`. Golden three-tier fixtures remain bit-for-bit via the same algebra.
+
+---
+
 ## 2026-12-14 — M3: Glide Data Grid as React island inside Stimulus
 
 **Decision:** Mount `@glideapps/glide-data-grid` via a single Stimulus controller (`bid-grid`) that creates a React 18 root. Server owns all calc; grid JSON uses fixed-scale **decimal strings** only. Batch edits go to `Bids::GridController#update` → `Bids::BatchPatch` → `Calc::Engine`.
