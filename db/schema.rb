@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_231100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -350,6 +350,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_231100) do
     t.index ["tenant_id"], name: "index_kit_revisions_on_tenant_id"
   end
 
+  create_table "kit_upgrade_offers", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "bid_revision_id", null: false
+    t.bigint "from_kit_revision_id", null: false
+    t.bigint "to_kit_revision_id", null: false
+    t.bigint "offered_by_id", null: false
+    t.bigint "resolved_by_id"
+    t.string "status", default: "pending", null: false
+    t.jsonb "impact_preview", default: {}, null: false
+    t.datetime "resolved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bid_revision_id"], name: "index_kit_upgrade_offers_on_bid_revision_id"
+    t.index ["from_kit_revision_id"], name: "index_kit_upgrade_offers_on_from_kit_revision_id"
+    t.index ["offered_by_id"], name: "index_kit_upgrade_offers_on_offered_by_id"
+    t.index ["resolved_by_id"], name: "index_kit_upgrade_offers_on_resolved_by_id"
+    t.index ["tenant_id", "bid_revision_id", "status"], name: "index_kit_upgrade_offers_on_tenant_revision_status"
+    t.index ["tenant_id"], name: "index_kit_upgrade_offers_on_tenant_id"
+    t.index ["to_kit_revision_id"], name: "index_kit_upgrade_offers_on_to_kit_revision_id"
+  end
+
   create_table "proposal_artifacts", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.bigint "bid_revision_id", null: false
@@ -545,6 +566,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_231100) do
   add_foreign_key "kit_change_proposals", "users", column: "reviewed_by_id"
   add_foreign_key "kit_revisions", "tenants"
   add_foreign_key "kit_revisions", "users", column: "published_by_id"
+  add_foreign_key "kit_upgrade_offers", "bid_revisions"
+  add_foreign_key "kit_upgrade_offers", "kit_revisions", column: "from_kit_revision_id"
+  add_foreign_key "kit_upgrade_offers", "kit_revisions", column: "to_kit_revision_id"
+  add_foreign_key "kit_upgrade_offers", "tenants"
+  add_foreign_key "kit_upgrade_offers", "users", column: "offered_by_id"
+  add_foreign_key "kit_upgrade_offers", "users", column: "resolved_by_id"
   add_foreign_key "proposal_artifacts", "bid_revisions"
   add_foreign_key "proposal_artifacts", "proposal_templates"
   add_foreign_key "proposal_artifacts", "tenants"

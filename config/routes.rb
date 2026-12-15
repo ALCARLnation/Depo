@@ -38,12 +38,20 @@ Rails.application.routes.draw do
         end
       end
       resources :estimate_assist_runs, only: %i[ index create ]
+      resources :kit_upgrade_offers, only: %i[ create ]
     end
   end
 
   resources :estimate_assist_runs, only: %i[ show ] do
     member do
       post :dismiss
+    end
+  end
+
+  resources :kit_upgrade_offers, only: %i[ show ] do
+    member do
+      post :accept
+      post :decline
     end
   end
 

@@ -15,6 +15,7 @@ class BidRevision < ApplicationRecord
   has_many :quote_packages, dependent: :destroy
   has_many :proposal_artifacts, dependent: :destroy
   has_many :estimate_assist_runs, dependent: :destroy
+  has_many :kit_upgrade_offers, dependent: :destroy
 
   validates :revision_number, presence: true, uniqueness: { scope: :bid_id }
   validates :status, inclusion: { in: STATUSES }

@@ -1,6 +1,6 @@
 # Living Estimate — Local Demo
 
-Idempotent demo tenant for walkthroughs of the bid grid, DiffSet review, quotes, and proposals.
+Idempotent demo tenant for walkthroughs of the bid grid, DiffSet review, kit upgrade, quotes, assist, and proposals.
 
 ## Prerequisites
 
@@ -46,7 +46,17 @@ Sign-in form: `/session/new` (requires `tenant_slug` + email + password — alre
 - Tenant **Front Range Heavy Civil** (`demo-civil`)
 - Published Default Civil Kit (skipped if already published)
 - Draft bid from golden fixture `mass_earthwork_haul_spread` (10-hr OT shifts, indirect spreads) with `Calc::Engine.recalculate!`
-- Open `KitChangeProposal` for EX-336 operating rate (DiffSet review); plus a one-time approve→revert history proposal
+- Kit-matched activity resources tagged `pinned_kit` for upgrade rematerialization
+- Open `KitChangeProposal` for EX-336 (DiffSet review) + approve→revert history + a lasting published HEAD bump
+- Pending **Offer Kit Upgrade** with per-item dollar impact vs published HEAD
 - `QuotePackage` “Demo Haul Subquotes” with a received subcontractor quote linked to a direct bid item
 
-Exact URL paths are printed at the end of `demo:seed`.
+Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, kit upgrade) print at the end of `demo:seed`.
+
+## Suggested walkthrough
+
+1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
+2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
+3. Bid grid → Assist → run Outlier scan / Proposal prose.
+4. Quotes package → award / replace-self-perform toggle.
+5. Freeze revision → generate proposal PDF.

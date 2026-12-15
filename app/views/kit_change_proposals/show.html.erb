@@ -4,6 +4,13 @@
 <% if @proposal.resulting_kit_revision %>
   <p class="mb-4">Resulting kit: <%= link_to "v#{@proposal.resulting_kit_revision.version}", @proposal.resulting_kit_revision %></p>
 <% end %>
+<% head = KitRevision.published.order(version: :desc).first %>
+<% if @proposal.open? && head && head.id != @proposal.base_kit_revision_id %>
+  <p class="mb-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    Rebase warning: published kit HEAD is now v<%= head.version %>, but this proposal is based on
+    v<%= @proposal.base_kit_revision.version %>. Review carefully before approve — HEAD moved since open.
+  </p>
+<% end %>
 
 <section class="mb-6">
   <h2 class="font-medium">Rationale</h2>
