@@ -1,0 +1,215 @@
+# frozen_string_literal: true
+
+module Seeds
+  # Idempotent demo tenant for local walkthroughs. Does not alter Calc::Engine or golden fixtures.
+  class DemoWorkspace
+    TENANT_SLUG = "demo-civil"
+    TENANT_NAME = "Front Range Heavy Civil"
+    ADMIN_EMAIL = "admin@demo-civil.local"
+    ESTIMATOR_EMAIL = "estimator@demo-civil.local"
+    PASSWORD = "DemoPass123!"
+    GOLDEN_PATH = Rails.root.join("spec/fixtures/golden_estimates/mass_earthwork_haul_spread.yml")
+    OPEN_PROPOSAL_TITLE = "Demo: EX-336 operating rate bump"
+    HISTORY_PROPOSAL_TITLE = "Demo: EX-336 rate bump (approve+revert history)"
+    QUOTE_PACKAGE_NAME = "Demo Haul Subquotes"
+
+    Result = Struct.new(
+      :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote,
+      keyword_init: true
+    )
+
+    def self.call!(io: $stdout)
+      new(io).call!
+    end
+
+    def initialize(io)
+      @io = io
+    end
+
+    def call!
+      Current.reset
+      tenant = find_or_create_tenant!
+      Current.tenant = tenant
+
+      admin = find_or_create_user!(tenant, ADMIN_EMAIL, "Demo Owner", "owner")
+      estimator = find_or_create_user!(tenant, ESTIMATOR_EMAIL, "Demo Estimator", "estimator")
+
+      kit = ensure_published_kit!(tenant, admin)
+      bid, revision = ensure_golden_bid!(tenant, kit)
+      ensure_history_proposal!(tenant, admin, kit)
+      open_proposal = ensure_open_proposal!(tenant, estimator, kit)
+      package, quote = ensure_quote_package!(tenant, revision)
+
+      print_credentials!(tenant, admin, estimator, bid, revision, open_proposal, package)
+
+      Result.new(
+        tenant: tenant,
+        admin: admin,
+        estimator: estimator,
+        kit: kit,
+        bid: bid,
+        revision: revision,
+        open_proposal: open_proposal,
+        quote_package: package,
+        quote: quote
+      )
+    ensure
+      Current.reset
+    end
+
+    private
+
+    def find_or_create_tenant!
+      tenant = Tenant.find_or_initialize_by(slug: TENANT_SLUG)
+      tenant.name = TENANT_NAME
+      tenant.agent_connector_enabled = false if tenant.new_record?
+      tenant.save!
+      tenant
+    end
+
+    def find_or_create_user!(tenant, email, name, role)
+      user = User.unscoped.find_or_initialize_by(tenant_id: tenant.id, email_address: email)
+      user.assign_attributes(
+        name: name,
+        role: role,
+        password: PASSWORD,
+        password_confirmation: PASSWORD
+      )
+      user.save!
+      user
+    end
+
+    def ensure_published_kit!(tenant, publisher)
+      existing = KitRevision.unscoped_for_tenant(tenant).published.order(version: :desc).first
+      return existing if existing
+
+      @io.puts "Seeding Default Civil Kit…"
+      Seeds::DefaultCivilKit.seed!(tenant: tenant, published_by: publisher)
+    end
+
+    def ensure_golden_bid!(tenant, kit)
+      data = YAML.load_file(GOLDEN_PATH)
+      project_code = data.fetch("id")
+      bid = Bid.unscoped_for_tenant(tenant).find_by(project_code: project_code)
+
+      if bid.nil?
+        @io.puts "Importing golden estimate #{project_code}…"
+        revision = GoldenEstimates::Importer.import!(GOLDEN_PATH, tenant: tenant)
+        bid = revision.bid
+        revision.update!(kit_revision: kit) if revision.kit_revision_id.blank?
+        revision.recalculate!
+      else
+        revision = bid.bid_revisions.order(revision_number: :desc).first
+        revision.update!(kit_revision: kit) if revision.kit_revision_id.blank? && kit
+        if revision.draft? && !revision.frozen?
+          revision.recalculate!
+        end
+      end
+
+      [ bid, revision.reload ]
+    end
+
+    def ensure_history_proposal!(tenant, admin, kit)
+      history = KitChangeProposal.unscoped_for_tenant(tenant).find_by(title: HISTORY_PROPOSAL_TITLE)
+      return history if history
+
+      resource = kit.resources.find_by!(code: "EX-336")
+      proposal = KitChangeProposal.create!(
+        tenant: tenant,
+        base_kit_revision: kit,
+        author_type: "user",
+        author_user: admin,
+        title: HISTORY_PROPOSAL_TITLE,
+        rationale: "Demo seed: exercise approve then revert for DiffSet inverse ops.",
+        evidence_refs: [ { "source" => "demo_seed" } ],
+        diff_set: [
+          {
+            "op" => "update_resource_rate",
+            "code" => "EX-336",
+            "operating_rate" => "60.0000",
+            "before_operating_rate" => Bids::DecimalFormat.call(resource.operating_rate)
+          }
+        ]
+      )
+      proposal.approve!(by: admin)
+      proposal.revert!(by: admin)
+      @io.puts "Ran DiffSet approve + revert on '#{HISTORY_PROPOSAL_TITLE}'."
+      proposal.reload
+    end
+
+    def ensure_open_proposal!(tenant, author, kit)
+      open = KitChangeProposal.unscoped_for_tenant(tenant)
+        .where(status: "open", title: OPEN_PROPOSAL_TITLE).order(:id).first
+      return open if open
+
+      # Base on current published HEAD so DiffSet review is meaningful.
+      head = KitRevision.unscoped_for_tenant(tenant).published.order(version: :desc).first
+      resource = head.resources.find_by!(code: "EX-336")
+      KitChangeProposal.create!(
+        tenant: tenant,
+        base_kit_revision: head,
+        author_type: "user",
+        author_user: author,
+        title: OPEN_PROPOSAL_TITLE,
+        rationale: "Q3 invoice scan suggests excavator operating cost is understated for Front Range work.",
+        evidence_refs: [ { "source" => "demo_seed", "note" => "open for DiffSet UI" } ],
+        diff_set: [
+          {
+            "op" => "update_resource_rate",
+            "code" => "EX-336",
+            "operating_rate" => "192.5000",
+            "before_operating_rate" => Bids::DecimalFormat.call(resource.operating_rate)
+          }
+        ]
+      )
+    end
+
+    def ensure_quote_package!(tenant, revision)
+      package = QuotePackage.unscoped_for_tenant(tenant)
+        .find_or_create_by!(bid_revision: revision, name: QUOTE_PACKAGE_NAME) do |pkg|
+          pkg.tenant = tenant
+          pkg.scope_description = "Haul / trucking subcontract comparison for mass earthwork demo bid"
+        end
+
+      item = revision.bid_items.order(:position, :id).find { |i| i.direct? } || revision.bid_items.first
+      quote = package.quotes.unscoped_for_tenant(tenant).find_or_initialize_by(vendor_name: "Rocky Mountain Haul LLC")
+      quote.assign_attributes(
+        tenant: tenant,
+        bid_revision: revision,
+        quote_package: package,
+        amount: "78500.00",
+        status: "received",
+        replaces_self_perform: false,
+        notes: "Received trucking quote for haul fleet scope",
+        scope_links: [
+          {
+            "bid_item_id" => item&.id,
+            "owner_item_no" => item&.owner_item_no,
+            "description" => item&.description
+          }.compact
+        ]
+      )
+      quote.save!
+      [ package, quote ]
+    end
+
+    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package)
+      @io.puts ""
+      @io.puts "=" * 60
+      @io.puts "Demo workspace ready (idempotent)"
+      @io.puts "=" * 60
+      @io.puts "tenant_slug: #{tenant.slug}"
+      @io.puts "admin:       #{admin.email_address} / #{PASSWORD} (role=#{admin.role})"
+      @io.puts "estimator:   #{estimator.email_address} / #{PASSWORD} (role=#{estimator.role})"
+      @io.puts "bid:         ##{bid.id} #{bid.name} (project_code=#{bid.project_code})"
+      @io.puts "revision:    ##{revision.id} status=#{revision.status}"
+      @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
+      @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
+      @io.puts "proposal:    /kit_change_proposals/#{proposal.id}"
+      @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
+      @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts"
+      @io.puts "Sign-in:     /session/new  (enter tenant_slug + email + password)"
+      @io.puts "=" * 60
+    end
+  end
+end
