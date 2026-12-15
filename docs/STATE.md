@@ -1,8 +1,8 @@
 # Build State
 
-**Current milestone:** 0 — Repo Scaffold, Guardrails & Golden Fixtures (**complete**)  
+**Current milestone:** 0 — Repo Scaffold, Guardrails & Golden Fixtures (**complete**; awaiting merge of PR #2)  
 **Branch:** `feat/m0-scaffold`  
-**Last updated:** 2026-12-14 18:15 America/Denver
+**Last updated:** 2026-12-14 18:45 America/Denver
 
 ## Completed
 
@@ -14,7 +14,8 @@
 - [x] `spec/fixtures/golden_estimates/` ×3 (DOT culvert/storm, mass earthwork/haul, curb/gutter & paving)
 - [x] Minimal consistency specs (`spec/golden_estimates_consistency_spec.rb`)
 - [x] Independent BigDecimal verification via `ruby script/generate_golden_estimates.rb`
-- [x] CI: brakeman + bundler-audit + rubocop + Postgres RSpec/golden job; PR [#2](https://github.com/ALCARLnation/Depo/pull/2)
+- [x] CI: brakeman + bundler-audit + rubocop + Postgres RSpec/golden job; PR [#2](https://github.com/ALCARLnation/Depo/pull/2) green
+- [x] Architect addendum (§10): rationale columns + Agent Connector roadmap folded into ARCHITECTURE / DECISIONS / STATE (**docs only**)
 
 ## Test output
 
@@ -37,16 +38,45 @@ All golden estimates generated and verified.
 | Mass Earthwork + Haul | 290676.82 | 26900.00 | 38109.22 | 4320.07 | 360006.11 |
 | Curb/Gutter & Paving | 75926.53 | 11700.00 | 13143.98 | 1223.93 | 101994.44 |
 
+## Roadmap delta (architect addendum — columns / tables)
+
+Docs locked in ARCHITECTURE §7 + §10. **No migrations in this PR.**
+
+### Milestone 1 (when started)
+
+| Addition | Notes |
+|---|---|
+| `tenants.agent_connector_enabled` | boolean, default `false` |
+| `agent_tokens` | model/table: `tenant_id`, `created_by_user_id`, scopes, revocable |
+| `kit_change_proposals.rationale` | required text |
+| `kit_change_proposals.evidence_refs` | optional JSONB |
+
+Plus original M1 scope: `Tenant`, `User`, RBAC, `Current.tenant`, Audit, kit domain, Default Civil Kit seed, `DiffSet` UI.
+
+### Milestone 2
+
+| Addition | Notes |
+|---|---|
+| `activities.rationale_note`, `activities.rationale_tags` | optional text + JSONB |
+| `activity_resources.rationale_note`, `activity_resources.rationale_tags` | optional text + JSONB |
+| `bid_summaries.strategy_notes`, `bid_summaries.unbalance_rationale` | text |
+| `Quote.decision_reason` | **schema commitment**; physical column with `Quote` in **M4** |
+
+M0–M2 invariants unchanged: BigDecimal-only money, golden fixtures gate, single `Calc::Engine`.
+
+### Milestone 5
+
+| Addition | Notes |
+|---|---|
+| `/api/v1/mcp` | MCP JSON-RPC 2.0; Read + Propose-Only tools |
+| Admin toggle / `AgentToken` UI / Kill Switch | MFA `owner`/`admin` only |
+| Cross-tenant + propose-only security tests | with RLS / hardening suite |
+
 ## Next atomic task
 
-**Milestone 1 — Tenancy, Auth & The Living Kit Core**
+**Hold.** Do **not** start Milestone 1 until Alex confirms PR [#2](https://github.com/ALCARLnation/Depo/pull/2) is **merged**.
 
-- `Tenant`, `User`, RBAC, `Current.tenant`, Audit logging
-- `KitRevision`, `CostCode`, `Resource`, `BurdenTable`, `ShiftCalendar`, `Crew`, `Assembly`, `FormulaRule`, `ProposalTemplate`
-- Seed Default Civil Kit
-- `KitChangeProposal`, typed `DiffSet` domain ops, domain-language diff UI, approval, inverse-op Revert
-
-Do **not** start Milestone 1 until this M0 PR is accepted / sequenced by the coordinator.
+After merge go-ahead: open `feat/m1-tenancy-kit` and implement Tenancy/Auth/Kit core **including** `agent_connector_enabled`, `AgentToken`, and `KitChangeProposal` rationale/`evidence_refs`.
 
 ## Blockers / retry log
 

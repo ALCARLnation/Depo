@@ -4,6 +4,24 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-14 — Future-proofing: rationale capture + opt-in Agent Connector
+
+**Decision:** Adopt the architect addendum (ARCHITECTURE §10): (1) bake decision-rationale columns into M1/M2 domain models; (2) add `Tenant.agent_connector_enabled` (default `false`) and `AgentToken` in M1; (3) ship the MCP `/api/v1/mcp` propose-only plugin in M5 — not earlier.
+
+**Alternatives considered:** Build MCP in M1 (rejected — delays MVP core and trust); silent agent writes to kits/bids (rejected — violates “AI proposes; humans approve”); defer all rationale columns to M5 (rejected — harder to backfill judgment memory).
+
+**Why:** Capture tenant-private “why” alongside numbers from day one of the kit/bid schema, while keeping external agents behind an MFA-gated, disabled-by-default Kill Switch. Connector wraps domain services; never duplicates `Calc::Engine` or kit publish paths.
+
+**Consequence / invariants preserved:**
+- Docs-only change on M0 PR; **no schema/code until M1+**.
+- M0–M2 math gates unchanged (BigDecimal, golden fixtures, single Ruby calc engine).
+- External agents remain propose-only (`KitChangeProposal` / `EstimateAssistRun` / workspace patch preview).
+- `Quote.decision_reason` is locked in docs now; physical column ships with `Quote` in M4.
+
+**Source:** `docs/living-estimate-addendum-agent-connector.md` (Project store) → ARCHITECTURE §10.
+
+---
+
 ## 2026-12-14 — M0: Bump image_processing for bundler-audit
 
 **Decision:** Raise `image_processing` from `~> 1.2` to `>= 2.0.3`.

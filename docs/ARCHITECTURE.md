@@ -137,12 +137,18 @@ Tenant (Company)
 
 ### Milestone 1 — Tenancy, Auth & The Living Kit Core
 - Implement `Tenant`, `User`, RBAC, `Current.tenant`, and Audit logging.
+- Add `Tenant.agent_connector_enabled` (boolean, default `false`) and the `AgentToken` model/migration (scoped, revocable tokens tied to `tenant_id`, `created_by_user_id`, and permission scopes) so the security spine exists from day one — connector remains off; no MCP endpoint until Milestone 5.
 - Implement `KitRevision`, `CostCode`, `Resource`, `BurdenTable`, `ShiftCalendar`, `Crew`, `Assembly`, `FormulaRule`, `ProposalTemplate`.
 - Seed the **Default Civil Kit** (synthetic heavy-civil assemblies).
 - Implement `KitChangeProposal`, typed `DiffSet` domain ops, domain-language diff UI, approval, and inverse-op Revert.
+- On `KitChangeProposal`: require `rationale` (text) and optional `evidence_refs` (JSONB linking past bid IDs, vendor quotes, or field notes). All rationale data is tenant-scoped.
 
 ### Milestone 2 — Deterministic `Calc::Engine` & Bid Data Model
 - Implement `Bid`, `BidRevision`, `BidItem`, `Activity`, `ActivityResource`, `SpreadAllocation`, `BidSummary`.
+- Decision-rationale columns (tenant-scoped; non-blocking capture UX when rates are overridden >10%):
+  - `Activity` & `ActivityResource`: optional `rationale_note` (text), `rationale_tags` (JSONB array).
+  - `BidSummary`: `strategy_notes` (text), `unbalance_rationale` (text) for executive pins / unbalanced adjustments.
+  - Lock `Quote.decision_reason` (text; required when rejecting a lower quote) for the Quote model that ships in Milestone 4 — schema commitment only in M2 docs; no Quote table until M4.
 - Implement `Calc::Engine` (production math, ST/OT shift splits, equipment ownership+operating, rate lineage resolution, indirect spreads, Dentaku markup formulas, algebraic tiered bond solver, unbalanced bid tracking).
 - **Gate:** 100% pass rate on all `golden_estimates` fixtures bit-for-bit before touching the UI grid.
 
@@ -152,7 +158,7 @@ Tenant (Company)
 - Implement CSV import for owner BidItems, CSV export of estimate, Bid Summary screen, and immutable `BidRevision` freeze.
 
 ### Milestone 4 — Quotes, Branded Proposals & User Workspace Evolution
-- Implement `QuotePackage` and `Quote` entry with PDF attachment and "award quote / replace self-perform" toggle.
+- Implement `QuotePackage` and `Quote` entry with PDF attachment and "award quote / replace self-perform" toggle; include `Quote.decision_reason` (required when rejecting a lower quote — locked in §10).
 - Implement HTML->PDF Proposal generation from versioned `ProposalTemplate` + frozen `BidRevision`.
 - Implement `WorkspaceProfile` (`Company -> Division -> User` inheritance) + natural-language command bar that outputs validated JSON Patches to customize grid columns, conditional highlights, and saved views.
 
@@ -162,6 +168,7 @@ Tenant (Company)
   2. **Draft from Similar Jobs** (tenant-scoped retrieval + suggested activity/crew insertion).
   3. **AI Kit Proposal Generator** (analyzes rate updates/CSV price sheets and opens reviewable `KitChangeProposal`s).
   4. **Proposal Prose Drafter** (generates inclusions/exclusions from bid scope).
+- Ship the **opt-in Agent Connector** (`engines/agent_connector` or `app/services/agent_connector/`): MCP JSON-RPC 2.0 endpoint at `/api/v1/mcp`, Admin toggle for `Tenant.agent_connector_enabled`, `AgentToken` mint/revoke UI, one-click Kill Switch, Read + Propose-Only tools only (never silent writes to published kits, submitted bids, or live rates), and automated cross-tenant + propose-only security tests.
 - Add Postgres RLS policies, cross-tenant security test suite, and performance benchmark on a 10,000-line synthetic bid.
 
 ---
@@ -186,3 +193,51 @@ Tenant (Company)
 4. **Testing Requirement:** Every milestone must ship with passing automated tests (`bundle exec rspec` / `bin/rails test` + JS grid unit tests). `golden_estimates` must pass on every single commit.
 5. **Retry Cap:** If a test or build error persists after **3 targeted fix attempts**, stop, document the exact failure trace and root-cause hypothesis in `docs/STATE.md`, and flag for human/Architect review.
 6. **Start Now:** Create `docs/ARCHITECTURE.md`, `AGENTS.md`, `docs/STATE.md`, and `docs/DECISIONS.md`, then begin **Milestone 0**.
+
+---
+
+## 10. Addendum — Future-Proofing Layer (Opt-In Agent Connector & Decision Rationale)
+
+**Source:** Architect addendum `living-estimate-addendum-agent-connector.md` (2026-12-14).  
+**Constraint:** Do not break any existing Milestone 0–2 invariants (BigDecimal-only math, single `Calc::Engine`, AI proposes / humans approve, tenancy, golden fixtures).
+
+### 10.1 Strategic Context
+
+Because AI models and external autonomous agents are evolving rapidly—while construction contractors remain cautious about trust and security—**Living Estimate** must be built as a **future-ready System of Action** that:
+
+1. Captures the **"why" (estimator judgment & rationale)** alongside the numbers, creating a compounding, tenant-private memory no foundation model can replicate.
+2. Exposes an **opt-in, plugin-style Agent Connector (MCP / Agent API)** that is **disabled by default** per tenant. Contractors can turn it on whenever they are ready to connect external agents (Claude, Grok, Gemini, voice agents, or in-house bots) without any core rewrite.
+
+### 10.2 Feature Addition A: Decision-Rationale & Context Capture ("The Why")
+
+Bake lightweight, structured rationale capture into the Milestone 1 & 2 schema so every judgment call is preserved for future AI learning and bid-day audits:
+
+- **Schema additions:**
+  - `Activity` & `ActivityResource`: optional `rationale_note` (text) and `rationale_tags` (JSONB array, e.g. `["wet_soil", "tight_access", "night_work", "union_rule"]`) — triggered automatically when a user overrides a production rate or kit rate by >10% (non-blocking inline prompt).
+  - `Quote`: `decision_reason` (text, e.g. *"Excluded low bidder — missing traffic control & bonding"*) required when rejecting a lower quote in favor of a higher one.
+  - `BidSummary`: `strategy_notes` (text) and `unbalance_rationale` (text) on manual executive pins / unbalanced adjustments.
+  - `KitChangeProposal`: require `rationale` (text) and optional `evidence_refs` (JSONB linking to past bid IDs, vendor quotes, or field notes).
+- **Privacy & tenancy:** All rationale data is strictly tenant-scoped (`tenant_id`) and never leaves the tenant boundary.
+
+### 10.3 Feature Addition B: Opt-In External Agent Connector (MCP Plugin Architecture)
+
+Design the external agent interface as a **modular, feature-flagged Rails Engine / Plugin** (`engines/agent_connector` or `app/services/agent_connector/`) that wraps existing domain services—never duplicating business logic or math.
+
+**Core design rules (non-negotiable):**
+
+1. **Disabled by default (trust-first):**
+   - `Tenant.agent_connector_enabled` (boolean, default: `false`).
+   - Only `owner` or `admin` roles (with MFA) can toggle it on, generate scoped API/MCP tokens, or revoke access instantly with a single Kill Switch.
+2. **Propose-only sandbox (zero silent writes):**
+   - External agents connecting via MCP/JSON-RPC **never** write directly to published `KitRevision`s, submitted `BidRevision`s, or live rates.
+   - **Read tools:** `get_kit_summary`, `search_past_bids`, `get_bid_structure`, `run_calc_preview` (dry-run via `Calc::Engine`).
+   - **Write tools (propose-only):** `propose_kit_diff` (creates an `open` `KitChangeProposal`), `create_estimate_assist_suggestions` (creates a reviewable `EstimateAssistRun`), `propose_workspace_patch` (creates a previewable `WorkspaceProfile` JSON Patch).
+3. **Full accountability & audit trail:**
+   - Every external agent request authenticates with a scoped, revocable `AgentToken` (tied to `tenant_id`, `created_by_user_id`, and explicit permission scopes such as `read:bids`, `propose:kit`).
+   - Every tool call logs an immutable `AuditEvent` recording `agent_token_id`, `tool_name`, `payload_summary`, and `resulting_proposal_id`.
+4. **Protocol:** Clean **Model Context Protocol (MCP)** JSON-RPC 2.0 endpoint (`/api/v1/mcp`) backed by existing `DiffSet` domain ops and `Calc::Engine`. Keep the transport thin so new protocols can be added later without touching core services.
+
+### 10.4 Milestone Integration (Do Not Delay MVP Core)
+
+- **Milestones 1 & 2:** Rationale columns + `Tenant.agent_connector_enabled` + `AgentToken` model (security spine). No MCP HTTP surface yet.
+- **Milestone 5:** Ship `/api/v1/mcp`, Admin toggle/token UI, Kill Switch, and automated cross-tenant + propose-only security tests.
