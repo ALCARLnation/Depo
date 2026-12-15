@@ -10,10 +10,11 @@
 - [x] Derive `AGENTS.md` from Architecture §9 (+ stack/principles pointer)
 - [x] Create `docs/STATE.md` and `docs/DECISIONS.md`
 - [x] Rails 8.1 + Postgres 16 + Tailwind + Solid Queue + esbuild (jsbundling) + RSpec scaffold
+- [x] Ruby pinned to **3.3.14** (Brakeman CVE gate vs 3.3.6)
 - [x] `spec/fixtures/golden_estimates/` ×3 (DOT culvert/storm, mass earthwork/haul, curb/gutter & paving)
 - [x] Minimal consistency specs (`spec/golden_estimates_consistency_spec.rb`)
 - [x] Independent BigDecimal verification via `ruby script/generate_golden_estimates.rb`
-- [x] PR opened against default branch (`master`)
+- [x] CI: brakeman + bundler-audit + rubocop + Postgres RSpec/golden job; PR [#2](https://github.com/ALCARLnation/Depo/pull/2)
 
 ## Test output
 
@@ -57,3 +58,4 @@ _(none)_
 2. **Rails patch:** Generated **Rails 8.1.4.1** (still Rails 8 line; spec said Rails 8).
 3. **JS bundler:** **esbuild via jsbundling-rails** rather than Vite (allowed by “Vite/esbuild”; see `docs/DECISIONS.md`).
 4. **Default branch name:** Remote default is `master` (AGENTS.md says never commit to `main`; same rule applied to `master`).
+5. **Ruby:** Spec said 3.3+; pinned **3.3.14** so Brakeman CI passes (CVE on ≤3.3.13).
