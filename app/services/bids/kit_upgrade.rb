@@ -26,7 +26,7 @@ module Bids
     end
 
     def offer!(by:, to_kit: nil)
-      raise FrozenError, "cannot offer upgrade on frozen revision" if @revision.frozen?
+      raise Bids::FrozenError, "cannot offer upgrade on frozen revision" if @revision.frozen?
       raise ArgumentError, "revision has no pinned kit" if @revision.kit_revision_id.blank?
 
       from_kit = @revision.kit_revision
@@ -65,7 +65,7 @@ module Bids
 
     def accept!(offer:, by:)
       raise ArgumentError, "offer not pending" unless offer.pending?
-      raise FrozenError, "revision is frozen" if @revision.frozen?
+      raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
       raise ArgumentError, "offer/revision mismatch" unless offer.bid_revision_id == @revision.id
 
       BidRevision.transaction do

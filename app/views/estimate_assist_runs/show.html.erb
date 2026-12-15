@@ -20,11 +20,14 @@
 
 <% if @run.suggestions.present? %>
   <ul class="space-y-3">
-    <% @run.suggestions.each do |s| %>
+    <% @run.suggestions.each_with_index do |s, idx| %>
       <li class="rounded border border-slate-200 bg-white p-3 text-sm">
         <div class="mb-1 flex gap-2">
           <span class="rounded bg-slate-100 px-2 py-0.5 text-xs uppercase"><%= s["severity"] || "info" %></span>
           <span class="font-medium"><%= s["code"] %></span>
+          <% if s["applied_at"].present? %>
+            <span class="rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">applied</span>
+          <% end %>
         </div>
         <p><%= s["message"] %></p>
         <% if s["kit_change_proposal_id"] %>
@@ -38,9 +41,33 @@
         <% end %>
         <% if s["suggested_activities"] %>
           <details class="mt-2">
-            <summary class="cursor-pointer font-medium">Suggested activities</summary>
+            <summary class="cursor-pointer font-medium">Suggested activities (<%= Array(s["suggested_activities"]).size %>)</summary>
             <pre class="mt-2 overflow-auto text-xs"><%= JSON.pretty_generate(s["suggested_activities"]) %></pre>
           </details>
+        <% end %>
+
+        <% if @run.completed? && @run.run_type == "draft_from_similar" && s["code"] == "suggested_structure" && s["applied_at"].blank? && !@revision.frozen? %>
+          <div class="mt-3 border-t border-slate-100 pt-3">
+            <p class="mb-2 font-medium">Apply to bid</p>
+            <%= form_with url: apply_suggestion_estimate_assist_run_path(@run), method: :post, class: "flex flex-wrap items-end gap-2" do %>
+              <input type="hidden" name="suggestion_index" value="<%= idx %>" />
+              <div>
+                <label class="block text-xs text-slate-500">Target BidItem</label>
+                <select name="bid_item_id" class="rounded border border-slate-300 px-2 py-1">
+                  <option value="">Create new direct item</option>
+                  <% (@direct_items || @revision.bid_items.select(&:direct?)).each do |item| %>
+                    <option value="<%= item.id %>"><%= item.owner_item_no %> — <%= item.description %></option>
+                  <% end %>
+                </select>
+              </div>
+              <button type="submit" class="rounded bg-slate-800 px-3 py-1.5 text-white"
+                data-turbo-confirm="Insert suggested activities into the selected (or new) BidItem and recalculate?">
+                Apply structure
+              </button>
+            <% end %>
+          </div>
+        <% elsif s["applied_to_bid_item_id"].present? %>
+          <p class="mt-2 text-xs text-slate-500">Applied to BidItem #<%= s["applied_to_bid_item_id"] %> at <%= s["applied_at"] %></p>
         <% end %>
       </li>
     <% end %>

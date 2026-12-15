@@ -87,6 +87,4 @@ module Bids
       BigDecimal(value.to_s)
     end
   end
-
-  class FrozenError < StandardError; end
 end

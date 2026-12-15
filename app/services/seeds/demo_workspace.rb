@@ -36,6 +36,7 @@ module Seeds
       estimator = find_or_create_user!(tenant, ESTIMATOR_EMAIL, "Demo Estimator", "estimator")
 
       kit = ensure_published_kit!(tenant, admin)
+      ensure_past_similar_bid!(tenant, kit)
       bid, revision = ensure_golden_bid!(tenant, kit)
       retag_pinned_kit_lineage!(revision, kit)
       ensure_history_proposal!(tenant, admin, kit)
@@ -90,6 +91,35 @@ module Seeds
 
       @io.puts "Seeding Default Civil Kit…"
       Seeds::DefaultCivilKit.seed!(tenant: tenant, published_by: publisher)
+    end
+
+    # Compact prior job so draft_from_similar has tenant history to propose from.
+    def ensure_past_similar_bid!(tenant, kit)
+      past = Bid.unscoped_for_tenant(tenant).find_by(project_code: "demo-past-mass-ex")
+      return past if past
+
+      @io.puts "Seeding past similar bid for Assist apply demos…"
+      pin = KitRevision.unscoped_for_tenant(tenant).published.order(version: :asc).first || kit
+      bid = Bids::Creator.call!(
+        tenant: tenant,
+        name: "I-70 Frontage Mass Excavate (prior)",
+        project_code: "demo-past-mass-ex",
+        kit_revision: pin
+      )
+      revision = bid.bid_revisions.first
+      item = revision.bid_items.create!(
+        tenant: tenant,
+        owner_item_no: "100",
+        description: "Mass excavate and haul",
+        qty: "12000",
+        unit: "CY",
+        item_type: "direct",
+        position: 0
+      )
+      assembly = pin.assemblies.find_by(code: "ASM-MASS-EX")
+      Bids::AssemblyInserter.call!(bid_revision: revision, bid_item: item, assembly: assembly) if assembly
+      bid.update!(status: "awarded")
+      bid
     end
 
     def ensure_golden_bid!(tenant, kit)

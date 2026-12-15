@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Apply draft_from_similar into the grid
+
+**Decision:** Next slice after kit upgrade is **EstimateAssist apply** — insert a `draft_from_similar` suggestion onto a new or existing direct BidItem (copy activities/resources, recalculate), rather than MFA for the agent connector or prose-only polish.
+
+**Why:** Assist suggestions were review-only; demos could not close the “AI proposes → estimator accepts into estimate” loop. Highest demo/product surface among remaining in-scope options; no Calc::Engine / golden changes.
+
+**Consequence:** `EstimateAssist::ApplySimilar` prefers the live source BidItem when still in-tenant; marks the suggestion `applied_at` in the run JSON. Demo seed adds a past mass-ex bid so similarity search has history.
+
+---
+
 ## 2026-12-15 — Post-M5: Offer Kit Upgrade over other polish slices
 
 **Decision:** After M0–M5 merged, ship **Offer Kit Upgrade** (preview $/BidItem impact vs published kit HEAD → accept/decline) as the next slice instead of MFA, deeper EstimateAssist apply-actions, or further RLS role hardening.

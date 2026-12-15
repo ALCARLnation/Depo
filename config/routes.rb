@@ -45,6 +45,7 @@ Rails.application.routes.draw do
   resources :estimate_assist_runs, only: %i[ show ] do
     member do
       post :dismiss
+      post :apply_suggestion
     end
   end
 
