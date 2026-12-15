@@ -1,0 +1,35 @@
+<% content_for :title, "Dashboard" %>
+
+<h1 class="mb-2 text-2xl font-semibold">Estimator workspace</h1>
+<p class="mb-6 text-slate-600">Company kit and open change proposals for <%= @tenant.name %>.</p>
+
+<section class="mb-8">
+  <h2 class="mb-2 text-lg font-medium">Published kit head</h2>
+  <% if @published_kit %>
+    <p>
+      <%= link_to "v#{@published_kit.version} — #{@published_kit.label.presence || 'Default Civil Kit'}", kit_revision_path(@published_kit) %>
+      <span class="text-slate-500">(<%= @published_kit.cost_codes.count %> cost codes · <%= @published_kit.resources.count %> resources)</span>
+    </p>
+  <% else %>
+    <p class="text-slate-500">No published kit yet. Run seeds.</p>
+  <% end %>
+  <p class="mt-2 text-sm text-slate-500">
+    Agent connector: <strong><%= @tenant.agent_connector_enabled? ? "ENABLED" : "disabled (default)" %></strong>
+  </p>
+</section>
+
+<section>
+  <div class="mb-2 flex items-center justify-between">
+    <h2 class="text-lg font-medium">Open proposals</h2>
+    <%= link_to "New proposal", new_kit_change_proposal_path %>
+  </div>
+  <% if @open_proposals.any? %>
+    <ul class="space-y-2">
+      <% @open_proposals.each do |p| %>
+        <li><%= link_to p.title, p %> — <span class="text-slate-500"><%= p.status %></span></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-slate-500">No open proposals.</p>
+  <% end %>
+</section>

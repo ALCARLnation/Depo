@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+module TenantHelpers
+  def create_tenant!(slug: "acme-#{SecureRandom.hex(3)}", name: "Acme Civil")
+    Tenant.create!(name: name, slug: slug, agent_connector_enabled: false)
+  end
+
+  def create_user!(tenant:, role: "estimator", email: nil, name: "User")
+    User.unscoped.create!(
+      tenant: tenant,
+      name: name,
+      email_address: email || "#{role}-#{SecureRandom.hex(4)}@example.com",
+      password: "password123",
+      password_confirmation: "password123",
+      role: role
+    )
+  end
+
+  def as_tenant(tenant)
+    prev = Current.tenant
+    Current.tenant = tenant
+    yield
+  ensure
+    Current.tenant = prev
+  end
+
+  def sign_in_as(user)
+    post session_path, params: {
+      tenant_slug: user.tenant.slug,
+      email_address: user.email_address,
+      password: "password123"
+    }
+  end
+end
+
+RSpec.configure do |config|
+  config.include TenantHelpers
+  config.before do
+    Current.reset
+  end
+end

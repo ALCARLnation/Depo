@@ -1,0 +1,288 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_catalog.plpgsql"
+
+  create_table "agent_tokens", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "created_by_user_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "token_prefix", null: false
+    t.jsonb "scopes", default: [], null: false
+    t.datetime "revoked_at"
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_user_id"], name: "index_agent_tokens_on_created_by_user_id"
+    t.index ["tenant_id", "token_prefix"], name: "index_agent_tokens_on_tenant_id_and_token_prefix"
+    t.index ["tenant_id"], name: "index_agent_tokens_on_tenant_id"
+    t.index ["token_digest"], name: "index_agent_tokens_on_token_digest", unique: true
+  end
+
+  create_table "assemblies", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.string "code", null: false
+    t.string "description", null: false
+    t.jsonb "structure", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kit_revision_id", "code"], name: "index_assemblies_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_assemblies_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_assemblies_on_tenant_id"
+  end
+
+  create_table "audit_events", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "user_id"
+    t.bigint "agent_token_id"
+    t.string "action", null: false
+    t.string "auditable_type"
+    t.bigint "auditable_id"
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable_type_and_auditable_id"
+    t.index ["tenant_id", "created_at"], name: "index_audit_events_on_tenant_id_and_created_at"
+    t.index ["tenant_id"], name: "index_audit_events_on_tenant_id"
+    t.index ["user_id"], name: "index_audit_events_on_user_id"
+  end
+
+  create_table "burden_tables", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.string "code", null: false
+    t.string "description"
+    t.decimal "payroll_tax_pct", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "workers_comp_pct", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "union_fringe_per_hr", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "ot_multiplier", precision: 18, scale: 4, default: "1.5", null: false
+    t.decimal "dt_multiplier", precision: 18, scale: 4, default: "2.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kit_revision_id", "code"], name: "index_burden_tables_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_burden_tables_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_burden_tables_on_tenant_id"
+  end
+
+  create_table "cost_codes", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.string "code", null: false
+    t.string "description", null: false
+    t.string "cost_class", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kit_revision_id", "code"], name: "index_cost_codes_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_cost_codes_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_cost_codes_on_tenant_id"
+  end
+
+  create_table "crew_members", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "crew_id", null: false
+    t.bigint "resource_id", null: false
+    t.decimal "qty", precision: 18, scale: 4, default: "1.0", null: false
+    t.decimal "utilization_factor", precision: 18, scale: 4, default: "1.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["crew_id"], name: "index_crew_members_on_crew_id"
+    t.index ["resource_id"], name: "index_crew_members_on_resource_id"
+    t.index ["tenant_id"], name: "index_crew_members_on_tenant_id"
+  end
+
+  create_table "crews", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.bigint "default_shift_calendar_id"
+    t.string "code", null: false
+    t.string "description", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["default_shift_calendar_id"], name: "index_crews_on_default_shift_calendar_id"
+    t.index ["kit_revision_id", "code"], name: "index_crews_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_crews_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_crews_on_tenant_id"
+  end
+
+  create_table "formula_rules", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.string "code", null: false
+    t.string "rule_type", null: false
+    t.string "description"
+    t.text "expression", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kit_revision_id", "code"], name: "index_formula_rules_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_formula_rules_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_formula_rules_on_tenant_id"
+  end
+
+  create_table "kit_change_proposals", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "base_kit_revision_id", null: false
+    t.bigint "resulting_kit_revision_id"
+    t.string "author_type", default: "user", null: false
+    t.bigint "author_user_id"
+    t.string "status", default: "open", null: false
+    t.string "title", null: false
+    t.text "rationale", null: false
+    t.jsonb "evidence_refs", default: [], null: false
+    t.jsonb "diff_set", default: [], null: false
+    t.datetime "reviewed_at"
+    t.bigint "reviewed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_user_id"], name: "index_kit_change_proposals_on_author_user_id"
+    t.index ["base_kit_revision_id"], name: "index_kit_change_proposals_on_base_kit_revision_id"
+    t.index ["resulting_kit_revision_id"], name: "index_kit_change_proposals_on_resulting_kit_revision_id"
+    t.index ["reviewed_by_id"], name: "index_kit_change_proposals_on_reviewed_by_id"
+    t.index ["tenant_id", "status"], name: "index_kit_change_proposals_on_tenant_id_and_status"
+    t.index ["tenant_id"], name: "index_kit_change_proposals_on_tenant_id"
+  end
+
+  create_table "kit_revisions", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.integer "version", null: false
+    t.string "status", default: "draft", null: false
+    t.string "label"
+    t.jsonb "snapshot", default: {}, null: false
+    t.jsonb "ops_log", default: [], null: false
+    t.datetime "published_at"
+    t.bigint "published_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["published_by_id"], name: "index_kit_revisions_on_published_by_id"
+    t.index ["tenant_id", "status"], name: "index_kit_revisions_on_tenant_id_and_status"
+    t.index ["tenant_id", "version"], name: "index_kit_revisions_on_tenant_id_and_version", unique: true
+    t.index ["tenant_id"], name: "index_kit_revisions_on_tenant_id"
+  end
+
+  create_table "proposal_templates", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.string "code", null: false
+    t.string "name", null: false
+    t.integer "template_version", default: 1, null: false
+    t.text "body_html", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kit_revision_id", "code"], name: "index_proposal_templates_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_proposal_templates_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_proposal_templates_on_tenant_id"
+  end
+
+  create_table "resources", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.bigint "burden_table_id"
+    t.string "code", null: false
+    t.string "description", null: false
+    t.string "resource_class", null: false
+    t.string "unit", default: "HR", null: false
+    t.decimal "base_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "operating_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "ownership_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "standby_rate", precision: 18, scale: 4, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["burden_table_id"], name: "index_resources_on_burden_table_id"
+    t.index ["kit_revision_id", "code"], name: "index_resources_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_resources_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_resources_on_tenant_id"
+  end
+
+  create_table "sessions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "shift_calendars", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "kit_revision_id", null: false
+    t.string "code", null: false
+    t.string "description"
+    t.decimal "default_shift_hrs", precision: 18, scale: 4, default: "8.0", null: false
+    t.decimal "st_hrs_per_shift", precision: 18, scale: 4, default: "8.0", null: false
+    t.decimal "ot_hrs_per_shift", precision: 18, scale: 4, default: "0.0", null: false
+    t.integer "days_per_week", default: 5, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kit_revision_id", "code"], name: "index_shift_calendars_on_kit_revision_id_and_code", unique: true
+    t.index ["kit_revision_id"], name: "index_shift_calendars_on_kit_revision_id"
+    t.index ["tenant_id"], name: "index_shift_calendars_on_tenant_id"
+  end
+
+  create_table "tenants", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.boolean "agent_connector_enabled", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_tenants_on_slug", unique: true
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.string "name", null: false
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.string "role", default: "estimator", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tenant_id", "email_address"], name: "index_users_on_tenant_id_and_email_address", unique: true
+    t.index ["tenant_id"], name: "index_users_on_tenant_id"
+  end
+
+  add_foreign_key "agent_tokens", "tenants"
+  add_foreign_key "agent_tokens", "users", column: "created_by_user_id"
+  add_foreign_key "assemblies", "kit_revisions"
+  add_foreign_key "assemblies", "tenants"
+  add_foreign_key "audit_events", "tenants"
+  add_foreign_key "audit_events", "users"
+  add_foreign_key "burden_tables", "kit_revisions"
+  add_foreign_key "burden_tables", "tenants"
+  add_foreign_key "cost_codes", "kit_revisions"
+  add_foreign_key "cost_codes", "tenants"
+  add_foreign_key "crew_members", "crews"
+  add_foreign_key "crew_members", "resources"
+  add_foreign_key "crew_members", "tenants"
+  add_foreign_key "crews", "kit_revisions"
+  add_foreign_key "crews", "shift_calendars", column: "default_shift_calendar_id"
+  add_foreign_key "crews", "tenants"
+  add_foreign_key "formula_rules", "kit_revisions"
+  add_foreign_key "formula_rules", "tenants"
+  add_foreign_key "kit_change_proposals", "kit_revisions", column: "base_kit_revision_id"
+  add_foreign_key "kit_change_proposals", "kit_revisions", column: "resulting_kit_revision_id"
+  add_foreign_key "kit_change_proposals", "tenants"
+  add_foreign_key "kit_change_proposals", "users", column: "author_user_id"
+  add_foreign_key "kit_change_proposals", "users", column: "reviewed_by_id"
+  add_foreign_key "kit_revisions", "tenants"
+  add_foreign_key "kit_revisions", "users", column: "published_by_id"
+  add_foreign_key "proposal_templates", "kit_revisions"
+  add_foreign_key "proposal_templates", "tenants"
+  add_foreign_key "resources", "burden_tables"
+  add_foreign_key "resources", "kit_revisions"
+  add_foreign_key "resources", "tenants"
+  add_foreign_key "sessions", "users"
+  add_foreign_key "shift_calendars", "kit_revisions"
+  add_foreign_key "shift_calendars", "tenants"
+  add_foreign_key "users", "tenants"
+end
