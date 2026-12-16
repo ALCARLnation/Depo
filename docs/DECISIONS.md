@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Winning-budget CSV enrichment
+
+**Decision:** Next slice after Assist rate-sheet sample is enrich **`Bids::CsvExporter`** to Ops/PM parity with JSON (#46): `export_kind` / `winning_budget` meta, summary totals, and per-item `spread_allocation` / sold / balanced columns; rename frozen download to “Export winning budget CSV”.
+
+**Why:** Architecture §2 asks for frozen winning-budget CSV/**JSON**; JSON landed, CSV stayed a thin hierarchy dump. Completes the Ops escape hatch without Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO step 5 exports both formats; draft filenames stay `*-estimate.csv`.
+
+---
+
 ## 2026-12-15 — Post-M5: Assist sample rate-sheet CSV download
 
 **Decision:** Next slice after use_standby grid column is **Download sample rate sheet** on the Assist quote_parse form — serve existing `demo_rate_sheet.csv` (DZ-01/TRK-01) via `GET …/estimate_assist_runs/sample_rate_sheet`.
