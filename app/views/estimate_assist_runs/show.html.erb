@@ -33,6 +33,18 @@
         <% if s["kit_change_proposal_id"] %>
           <p class="mt-2"><%= link_to "Open KitChangeProposal ##{s['kit_change_proposal_id']}", kit_change_proposal_path(s["kit_change_proposal_id"]) %></p>
         <% end %>
+        <% if s["code"] == "expired_quote" && s["quote_package_id"].present? %>
+          <p class="mt-2">
+            <%= link_to "Open quote package",
+                  bid_bid_revision_quote_package_path(@bid, @revision, s["quote_package_id"]),
+                  class: "text-emerald-800 underline" %>
+            <% if s["quote_id"].present? %>
+              · <%= link_to "Open quote",
+                    bid_bid_revision_quote_package_quote_path(@bid, @revision, s["quote_package_id"], s["quote_id"]),
+                    class: "text-emerald-800 underline" %>
+            <% end %>
+          </p>
+        <% end %>
         <% if s["inclusions"] %>
           <details class="mt-2">
             <summary class="cursor-pointer font-medium">Inclusions / exclusions</summary>
