@@ -45,6 +45,18 @@
             <% end %>
           </p>
         <% end %>
+        <% if s["activity_id"].present? || s["bid_item_id"].present? %>
+          <p class="mt-2">
+            <%= link_to "Open in grid",
+                  bid_bid_revision_path(
+                    @bid,
+                    @revision,
+                    focus_activity_id: s["activity_id"].presence,
+                    focus_bid_item_id: s["bid_item_id"].presence
+                  ),
+                  class: "text-emerald-800 underline" %>
+          </p>
+        <% end %>
         <% if s["inclusions"] %>
           <details class="mt-2">
             <summary class="cursor-pointer font-medium">Inclusions / exclusions</summary>

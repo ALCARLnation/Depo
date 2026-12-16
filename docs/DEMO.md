@@ -61,6 +61,6 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 0b. On the grid, bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
-3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure) or **Outlier scan** (Apply mob/demob; follow **Open quote package** on expired Peak Range). Also try Proposal prose (already applied onto the summary).
+3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure) or **Outlier scan** (Apply mob/demob; **Open in grid** on production outliers; **Open quote package** on expired Peak Range). Also try Proposal prose (already applied onto the summary).
 4. Quotes package → open stub PDFs → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Open summary → review seeded strategy / unbalance notes (edit optional) → freeze → generate proposal PDF.

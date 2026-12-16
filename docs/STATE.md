@@ -1,23 +1,27 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Demo seed summary strategy notes (**in progress**)  
-**Branch:** `cursor/demo-seed-summary-notes-1eda`  
-**Last updated:** 2026-12-15 20:09 America/Denver
+**Current milestone:** Post-M5 polish — Assist outlier Open-in-grid (**in progress**)  
+**Branch:** `cursor/assist-outlier-grid-link-1eda`  
+**Last updated:** 2026-12-15 20:14 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through Assist expired_quote deep-link [#35](https://github.com/ALCARLnation/Depo/pull/35)
+- [x] Through demo BidSummary strategy notes [#36](https://github.com/ALCARLnation/Depo/pull/36)
 
 ### This slice
-- [x] Seed BidSummary strategy_notes / unbalance_rationale (blanks only)
-- [x] Spec + DEMO/DECISIONS
+- [x] Assist show links activity/bid_item suggestions → grid focus query params
+- [x] BidGridApp selects + scrolls focused row; grid_ops helpers + JS tests
+- [x] Request spec + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-115 examples, 0 failures
+116 examples, 0 failures
+
+$ yarn test:js
+9 pass
 
 $ bundle exec brakeman --no-pager
 0 security warnings

@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Assist outlier Open-in-grid deep-link
+
+**Decision:** Next slice after summary notes seed is **link `zero_dollar_item` / `production_outlier` Assist suggestions** to the bid grid via `focus_activity_id` / `focus_bid_item_id` query params (select + scroll).
+
+**Why:** Architecture Tier C asks for “linking directly to the offending rows.” Expired quotes already deep-link; demo outlier seed already surfaces production outliers with ids. Closes the Assist → grid jump without Calc/golden risk. WebAuthn still deferred.
+
+**Consequence:** Assist show renders “Open in grid”; BidGridApp focuses the matching visible row once on load.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed BidSummary strategy / unbalance notes
 
 **Decision:** Next slice after Assist expired_quote deep-link is **seed `strategy_notes` / `unbalance_rationale`** on the demo BidSummary so the summary walkthrough shows executive pins without typing.

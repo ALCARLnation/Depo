@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react"
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import DataEditor, {
   GridCellKind,
   CompactSelection
@@ -6,6 +6,8 @@ import DataEditor, {
 import {
   buildVisibleRows,
   fillDownPatches,
+  findFocusRowIndex,
+  focusParamsFromSearch,
   formatSummaryBar,
   lineageColor,
   parentsWithChildren,
@@ -56,6 +58,8 @@ export default function BidGridApp({
     columns: CompactSelection.empty(),
     rows: CompactSelection.empty()
   })
+  const editorRef = useRef(null)
+  const focusApplied = useRef(false)
 
   const rows = payload?.rows || []
   const visible = useMemo(() => buildVisibleRows(rows, collapsed), [rows, collapsed])
@@ -65,6 +69,32 @@ export default function BidGridApp({
   useEffect(() => {
     if (summaryBarEl) summaryBarEl.textContent = formatSummaryBar(payload?.summary)
   }, [payload, summaryBarEl])
+
+  // Assist deep-link: ?focus_activity_id= / ?focus_bid_item_id= selects + scrolls that row once.
+  useEffect(() => {
+    if (focusApplied.current || typeof window === "undefined") return
+    const focus = focusParamsFromSearch(window.location.search)
+    if (!focus) return
+    const idx = findFocusRowIndex(visible, focus)
+    if (idx < 0) return
+    focusApplied.current = true
+    setSelection({
+      columns: CompactSelection.empty(),
+      rows: CompactSelection.fromSingleSelection(idx),
+      current: {
+        cell: [0, idx],
+        range: { x: 0, y: idx, width: 1, height: 1 },
+        rangeStack: []
+      }
+    })
+    const scroll = () => editorRef.current?.scrollTo?.(0, idx)
+    requestAnimationFrame(scroll)
+    onStatus?.(
+      focus.activityId
+        ? `Focused activity #${focus.activityId} from Assist`
+        : `Focused bid item #${focus.bidItemId} from Assist`
+    )
+  }, [visible, onStatus])
 
   useEffect(() => {
     if (!assemblySelect) return
@@ -316,6 +346,7 @@ export default function BidGridApp({
 
   return (
     <DataEditor
+      ref={editorRef}
       getCellContent={getCellContent}
       columns={columns}
       rows={visible.length}
