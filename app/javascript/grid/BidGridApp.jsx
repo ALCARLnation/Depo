@@ -4,11 +4,13 @@ import DataEditor, {
   CompactSelection
 } from "@glideapps/glide-data-grid"
 import {
+  activityIdFromSelection,
   buildVisibleRows,
   fillDownPatches,
   findFocusRowIndex,
   focusParamsFromSearch,
   formatSummaryBar,
+  hotkeyMapsDuplicate,
   lineageColor,
   parentsWithChildren,
   pastePatches,
@@ -46,6 +48,7 @@ export default function BidGridApp({
   initialPayload,
   gridUrl,
   insertUrl,
+  duplicateUrl,
   csrfToken,
   frozen,
   assemblySelect,
@@ -311,6 +314,56 @@ export default function BidGridApp({
     },
     [visible, columns, readOnly, persistPatches]
   )
+
+  const duplicateSelectedActivity = useCallback(async () => {
+    if (readOnly) {
+      onStatus?.("Frozen — cannot duplicate")
+      return
+    }
+    if (!duplicateUrl) {
+      onStatus?.("Duplicate unavailable")
+      return
+    }
+    if (!hotkeyMapsDuplicate(payload?.hotkeys)) {
+      onStatus?.("Map Ctrl+D to duplicate in Workspace to enable")
+      return
+    }
+    const activityId = activityIdFromSelection(visible, selection)
+    if (!activityId) {
+      onStatus?.("Select an activity (or resource) row to duplicate")
+      return
+    }
+    onStatus?.("Duplicating activity…")
+    const res = await fetch(duplicateUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-CSRF-Token": csrfToken
+      },
+      body: JSON.stringify({ activity_id: activityId })
+    })
+    const json = await res.json()
+    if (!res.ok) {
+      onStatus?.(json.error || "Duplicate failed")
+      return
+    }
+    setPayload(json)
+    onStatus?.(`Duplicated activity #${activityId}`)
+  }, [readOnly, duplicateUrl, payload?.hotkeys, visible, selection, csrfToken, onStatus])
+
+  // Workspace hotkey: Ctrl/Cmd+D → duplicate when mapped
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const chord = event.ctrlKey || event.metaKey
+      if (!chord || String(event.key).toLowerCase() !== "d") return
+      if (!hotkeyMapsDuplicate(payload?.hotkeys)) return
+      event.preventDefault()
+      duplicateSelectedActivity()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [payload?.hotkeys, duplicateSelectedActivity])
 
   // Expose insertAssembly for Stimulus
   useEffect(() => {

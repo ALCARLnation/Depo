@@ -58,6 +58,7 @@
     controller: "bid-grid",
     bid_grid_url_value: bid_bid_revision_grid_path(@bid, @revision),
     bid_grid_insert_url_value: insert_assembly_bid_bid_revision_grid_path(@bid, @revision),
+    bid_grid_duplicate_url_value: duplicate_activity_bid_bid_revision_grid_path(@bid, @revision),
     bid_grid_csrf_value: form_authenticity_token,
     bid_grid_frozen_value: @revision.frozen?,
     bid_grid_initial_value: @grid_payload

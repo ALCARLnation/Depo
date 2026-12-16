@@ -22,10 +22,11 @@ module Seeds
       Front-load mobilization / early earthwork pay items to improve cash flow;
       stay within owner unbalanced-bid thresholds documented in addendum A.
     TEXT
+    DEMO_HOTKEYS = { "ctrl+d" => "duplicate" }.freeze
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
-      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :summary,
+      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :summary, :workspace_profile,
       keyword_init: true
     )
 
@@ -46,6 +47,7 @@ module Seeds
       estimator = find_or_create_user!(tenant, ESTIMATOR_EMAIL, "Demo Estimator", "estimator")
 
       kit = ensure_published_kit!(tenant, admin)
+      workspace_profile = ensure_estimator_hotkeys!(tenant, estimator)
       ensure_past_similar_bid!(tenant, kit)
       bid, revision = ensure_golden_bid!(tenant, kit)
       retag_pinned_kit_lineage!(revision, kit)
@@ -81,13 +83,33 @@ module Seeds
         prose_run: prose_run,
         similar_run: similar_run,
         outlier_run: outlier_run,
-        summary: summary
+        summary: summary,
+        workspace_profile: workspace_profile
       )
     ensure
       Current.reset
     end
 
     private
+
+    # Estimator WorkspaceProfile hotkeys so Ctrl+D → duplicate works without typing the command bar.
+    # Idempotent: fills blank hotkeys only.
+    def ensure_estimator_hotkeys!(tenant, estimator)
+      profile = WorkspaceProfile.unscoped_for_tenant(tenant).find_or_initialize_by(
+        scope: "user",
+        user_id: estimator.id
+      )
+      settings = (profile.settings || {}).deep_stringify_keys
+      hotkeys = settings["hotkeys"].is_a?(Hash) ? settings["hotkeys"].stringify_keys : {}
+      if hotkeys["ctrl+d"].blank?
+        settings["hotkeys"] = hotkeys.merge(DEMO_HOTKEYS)
+        profile.tenant = tenant
+        profile.settings = settings
+        profile.save!
+        @io.puts "Seeded estimator WorkspaceProfile hotkeys (ctrl+d → duplicate)."
+      end
+      profile.reload
+    end
 
     def find_or_create_tenant!
       tenant = Tenant.find_or_initialize_by(slug: TENANT_SLUG)
@@ -500,6 +522,7 @@ module Seeds
       @io.puts "bid:         ##{bid.id} #{bid.name} (project_code=#{bid.project_code})"
       @io.puts "revision:    ##{revision.id} status=#{revision.status} kit_v=#{revision.kit_revision&.version}"
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
+      @io.puts "workspace:   /workspace_profile (estimator: Ctrl+D → duplicate seeded)"
       @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
       @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
       if similar_run

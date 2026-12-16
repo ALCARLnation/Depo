@@ -9,6 +9,7 @@ export default class extends Controller {
   static values = {
     url: String,
     insertUrl: String,
+    duplicateUrl: String,
     csrf: String,
     frozen: Boolean,
     initial: Object
@@ -21,6 +22,7 @@ export default class extends Controller {
         initialPayload: this.initialValue,
         gridUrl: this.urlValue,
         insertUrl: this.insertUrlValue,
+        duplicateUrl: this.duplicateUrlValue,
         csrfToken: this.csrfValue,
         frozen: this.frozenValue,
         assemblySelect: this.hasAssemblySelectTarget ? this.assemblySelectTarget : null,

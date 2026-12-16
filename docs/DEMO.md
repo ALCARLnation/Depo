@@ -57,8 +57,8 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 
 ## Suggested walkthrough
 
-0. (Optional) Workspace → “Hide standby rate columns” and/or “highlight any activity where production is >15% off company kit default” → reopen the grid.
-0b. On the grid, bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override). Edit **Sold $/u** vs read-only **Balanced $/u** to change unbalance (demo already seeds one override).
+0. (Optional) Workspace → “Hide standby rate columns” and/or “highlight any activity where production is >15% off company kit default” → reopen the grid. Estimator already has **Ctrl+D → duplicate** seeded.
+0b. On the grid, select an activity → **Ctrl+D** duplicates it. Bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override). Edit **Sold $/u** vs read-only **Balanced $/u** to change unbalance (demo already seeds one override).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
 3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure) or **Outlier scan** (Apply mob/demob; **Open in grid** on production outliers / extreme_unbalanced; **Open quote package** on expired Peak Range). Also try Proposal prose (already applied onto the summary).

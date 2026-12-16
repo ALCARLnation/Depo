@@ -24,6 +24,7 @@ Rails.application.routes.draw do
       end
       resource :grid, only: %i[ show update ], controller: "bids/grid" do
         post :insert_assembly
+        post :duplicate_activity
       end
       resources :quote_packages, only: %i[ index show new create ] do
         resources :quotes, only: %i[ new create show ] do

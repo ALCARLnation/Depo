@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Grid hotkeys Ctrl+D → duplicate activity
+
+**Decision:** Next slice after extreme_unbalanced is **honor workspace `hotkeys`** — expose them on grid JSON, wire Ctrl/Cmd+D when mapped to `duplicate`, and add `Bids::ActivityDuplicator` (+ grid POST). Demo seeds estimator `ctrl+d → duplicate`.
+
+**Why:** Command bar already persisted hotkeys; Architecture Tier B example advertises Ctrl+D. Same prefs-not-honored pattern as hidden_columns/highlights. No Calc/golden changes. WebAuthn still deferred.
+
+**Consequence:** Select an activity (or resource) row → Ctrl+D duplicates it under the same BidItem and recalculates. Unmapped hotkeys are ignored (status hint).
+
+---
+
 ## 2026-12-15 — Post-M5: OutlierAuditor extreme_unbalanced flag
 
 **Decision:** Next slice after sold/balanced grid columns is **`extreme_unbalanced`** on OutlierAuditor when `|sold − balanced| / balanced > 10%` (same bar as rate-override rationale), with `bid_item_id` for Open-in-grid. Demo sold seed bumps to ~15% and runs before the outlier Assist seed.

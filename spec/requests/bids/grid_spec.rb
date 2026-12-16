@@ -111,4 +111,45 @@ RSpec.describe "Bids::Grid", type: :request do
     expect(body["rows"].any? { |r| r["kind"] == "activity" }).to eq(true)
     expect(body["rows"].any? { |r| r["lineage"] == "pinned_kit" }).to eq(true)
   end
+
+  it "duplicates an activity via the grid hotkey endpoint" do
+    activity_id = as_tenant(tenant) do
+      item = revision.bid_items.first
+      activity = item.activities.create!(
+        tenant: tenant, description: "Work", qty: "10.0000", unit: "EA",
+        calc_mode: "fixed_hours", duration_hours: "2.0", position: 0
+      )
+      activity.activity_resources.create!(
+        tenant: tenant, resource_code: "SUB-01", resource_class: "subcontract",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "40.0000",
+        rate_source_lineage: "bid_override", position: 0
+      )
+      revision.recalculate!
+      activity.id
+    end
+
+    post duplicate_activity_bid_bid_revision_grid_path(bid, revision),
+         params: { activity_id: activity_id },
+         as: :json
+    expect(response).to have_http_status(:ok)
+    body = JSON.parse(response.body)
+    expect(body["rows"].count { |r| r["kind"] == "activity" }).to be >= 2
+    expect(body["rows"].any? { |r| r["kind"] == "activity" && r["label"].to_s.include?("(copy)") }).to eq(true)
+  end
+
+  it "exposes workspace hotkeys in grid JSON" do
+    as_tenant(tenant) do
+      WorkspaceProfile.create!(
+        tenant: tenant,
+        scope: "user",
+        user_id: user.id,
+        settings: { "hotkeys" => { "ctrl+d" => "duplicate" } }
+      )
+    end
+
+    get bid_bid_revision_grid_path(bid, revision), as: :json
+    expect(response).to have_http_status(:ok)
+    body = JSON.parse(response.body)
+    expect(body["hotkeys"]["ctrl+d"]).to eq("duplicate")
+  end
 end

@@ -52,6 +52,7 @@ module Bids
         columns: visible_columns,
         hidden_columns: hidden_column_ids,
         conditional_highlights: conditional_highlights,
+        hotkeys: hotkeys,
         rows: rows,
         summary: summary_payload,
         assemblies: assemblies_payload
@@ -73,6 +74,13 @@ module Bids
       @conditional_highlights ||= Array(workspace_settings["conditional_highlights"]).map { |h|
         h.is_a?(Hash) ? h.stringify_keys : h
       }
+    end
+
+    def hotkeys
+      raw = workspace_settings["hotkeys"]
+      return {} unless raw.is_a?(Hash)
+
+      raw.stringify_keys.transform_values(&:to_s)
     end
 
     def workspace_settings
