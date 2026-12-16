@@ -71,6 +71,17 @@ module EstimateAssist
         )
       end
 
+      @revision.quotes.expired.find_each do |quote|
+        suggestions << suggestion(
+          severity: "high",
+          code: "expired_quote",
+          quote_id: quote.id,
+          quote_package_id: quote.quote_package_id,
+          message: "Sub quote from #{quote.vendor_name} expired on #{quote.valid_until} " \
+                   "(amount #{Bids::DecimalFormat.call(quote.amount, 2)})."
+        )
+      end
+
       suggestions
     end
 

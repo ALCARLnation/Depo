@@ -20,6 +20,17 @@ RSpec.describe Quote do
     end
   end
 
+  it "treats past valid_until received quotes as expired" do
+    as_tenant(tenant) do
+      quote = revision.quotes.create!(
+        vendor_name: "StaleCo", amount: "1000.00", status: "received", valid_until: Date.current - 2
+      )
+      expect(quote).to be_expired
+      quote.update!(status: "awarded")
+      expect(quote).not_to be_expired
+    end
+  end
+
   it "awards with replace-self-perform; switching to a higher quote requires a reason" do
     as_tenant(tenant) do
       pkg = revision.quote_packages.create!(tenant: tenant, name: "Pipe supply")

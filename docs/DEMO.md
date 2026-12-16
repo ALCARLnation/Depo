@@ -50,7 +50,7 @@ Sign-in form: `/session/new` (requires `tenant_slug` + email + password — alre
 - Open `KitChangeProposal` for EX-336 (DiffSet review) + approve→revert history + a lasting published HEAD bump
 - Pending **Offer Kit Upgrade** with per-item dollar impact vs published HEAD
 - Past similar bid **I-70 Frontage Mass Excavate** plus completed (not applied) Assist runs: **Draft from similar** and **Outlier scan** (missing mob/demob) so Apply actions are one click away
-- `QuotePackage` “Demo Haul Subquotes” with **two** received subcontractor quotes linked to a direct bid item (low: Peak Range Trucking; high: Rocky Mountain Haul) so award-above-low + `decision_reason` is demoable; each has a stub PDF download
+- `QuotePackage` “Demo Haul Subquotes” with **two** received subcontractor quotes linked to a direct bid item (low/expired: Peak Range Trucking; high/current: Rocky Mountain Haul) so award-above-low + `decision_reason` + expired-quote outlier is demoable; each has a stub PDF download
 
 Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, kit upgrade) print at the end of `demo:seed`.
 

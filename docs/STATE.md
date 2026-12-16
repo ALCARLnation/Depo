@@ -1,24 +1,25 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — >10% rate override rationale prompt (**in progress**)  
-**Branch:** `cursor/rate-override-rationale-1eda`  
-**Last updated:** 2026-12-15 19:54 America/Denver
+**Current milestone:** Post-M5 polish — Quote valid_until + expired outlier (**in progress**)  
+**Branch:** `cursor/quote-valid-until-1eda`  
+**Last updated:** 2026-12-15 19:58 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through workspace hidden_columns grid [#30](https://github.com/ALCARLnation/Depo/pull/30)
+- [x] Through rate override rationale [#31](https://github.com/ALCARLnation/Depo/pull/31)
 
 ### This slice
-- [x] BatchPatch emits `rationale_prompts` for >10% production/rate overrides
-- [x] Grid client non-blocking prompt → optional `rationale_note` patch
+- [x] `quotes.valid_until` migration + `Quote#expired?`
+- [x] OutlierAuditor `expired_quote` suggestions
+- [x] Package/show/new UI + demo seed Peak Range expired
 - [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-111 examples, 0 failures
+113 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -26,7 +27,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: WebAuthn, expired-quote flags.
+Open/merge PR. Candidates after: WebAuthn, conditional highlights in grid.
 
 ## Blockers / retry log
 

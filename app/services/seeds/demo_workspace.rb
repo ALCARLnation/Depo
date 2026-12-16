@@ -365,27 +365,32 @@ module Seeds
         vendor_name: "Rocky Mountain Haul LLC",
         amount: "78500.00",
         notes: "Preferred haul vendor (higher) — award-above-low needs a decision reason",
-        scope_links: scope_links
+        scope_links: scope_links,
+        valid_until: Date.current + 30
       )
 
       # Lower received quote so demos can exercise award-above-low without manual entry.
+      # Expired valid_until also feeds OutlierAuditor expired_quote.
       low_quote = upsert_demo_quote!(
         tenant: tenant,
         revision: revision,
         package: package,
         vendor_name: "Peak Range Trucking Co",
         amount: "72000.00",
-        notes: "Low bidder — missing traffic control & bonding (demo award-above-low)",
-        scope_links: scope_links
+        notes: "Low bidder — missing traffic control & bonding (demo award-above-low); quote expired",
+        scope_links: scope_links,
+        valid_until: Date.current - 7
       )
 
       [ package, quote, low_quote ]
     end
 
-    def upsert_demo_quote!(tenant:, revision:, package:, vendor_name:, amount:, notes:, scope_links:)
+    def upsert_demo_quote!(tenant:, revision:, package:, vendor_name:, amount:, notes:, scope_links:, valid_until: nil)
       quote = package.quotes.unscoped_for_tenant(tenant).find_or_initialize_by(vendor_name: vendor_name)
       # Leave awarded/rejected quotes alone so a walkthrough award survives re-seed.
-      unless quote.persisted? && quote.status.in?(%w[awarded rejected])
+      if quote.persisted? && quote.status.in?(%w[awarded rejected])
+        quote.update!(valid_until: valid_until) if valid_until.present? && quote.valid_until.blank?
+      else
         quote.assign_attributes(
           tenant: tenant,
           bid_revision: revision,
@@ -394,7 +399,8 @@ module Seeds
           status: "received",
           replaces_self_perform: false,
           notes: notes,
-          scope_links: scope_links
+          scope_links: scope_links,
+          valid_until: valid_until
         )
         quote.save!
       end
