@@ -17,6 +17,10 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.revision.bid_summary.reload.proposal_inclusions).to be_present
       expect(first.prose_run.reload).to be_completed
       expect(first.prose_run.suggestions.first["applied_at"]).to be_present
+      expect(first.similar_run.reload).to be_completed
+      expect(first.similar_run.run_type).to eq("draft_from_similar")
+      expect(first.similar_run.suggestions.any? { |s| s["code"] == "suggested_structure" }).to eq(true)
+      expect(first.similar_run.suggestions.none? { |s| s["applied_at"].present? }).to eq(true)
       expect(first.open_proposal).to be_open
       expect(first.quote.status).to eq("received")
       expect(first.quote.vendor_name).to eq("Rocky Mountain Haul LLC")
@@ -34,19 +38,23 @@ RSpec.describe Seeds::DemoWorkspace do
     bid_count = Bid.unscoped_for_tenant(first.tenant).count
     open_count = KitChangeProposal.unscoped_for_tenant(first.tenant).where(status: "open").count
     assist_count = EstimateAssistRun.unscoped_for_tenant(first.tenant).where(run_type: "proposal_prose").count
+    similar_count = EstimateAssistRun.unscoped_for_tenant(first.tenant).where(run_type: "draft_from_similar").count
     quote_count = Quote.unscoped_for_tenant(first.tenant).count
 
     second = described_class.call!(io: StringIO.new)
     expect(Bid.unscoped_for_tenant(second.tenant).count).to eq(bid_count)
     expect(KitChangeProposal.unscoped_for_tenant(second.tenant).where(status: "open").count).to eq(open_count)
     expect(EstimateAssistRun.unscoped_for_tenant(second.tenant).where(run_type: "proposal_prose").count).to eq(assist_count)
+    expect(EstimateAssistRun.unscoped_for_tenant(second.tenant).where(run_type: "draft_from_similar").count).to eq(similar_count)
     expect(Quote.unscoped_for_tenant(second.tenant).count).to eq(quote_count)
     expect(second.bid.id).to eq(first.bid.id)
     expect(second.prose_run.id).to eq(first.prose_run.id)
+    expect(second.similar_run.id).to eq(first.similar_run.id)
     expect(second.low_quote.id).to eq(first.low_quote.id)
     expect(io.string).to include("admin@demo-civil.local")
     expect(io.string).to include("DemoPass123!")
     expect(io.string).to include("Generate Proposal prefills")
     expect(io.string).to include("decision_reason")
+    expect(io.string).to include("Apply structure ready")
   end
 end

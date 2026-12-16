@@ -16,7 +16,7 @@ module Seeds
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
-      :kit_upgrade_offer, :prose_run,
+      :kit_upgrade_offer, :prose_run, :similar_run,
       keyword_init: true
     )
 
@@ -46,8 +46,11 @@ module Seeds
       package, quote, low_quote = ensure_quote_package!(tenant, revision)
       upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
       prose_run = ensure_assist_prose_applied!(revision, estimator)
+      similar_run = ensure_assist_similar_run!(revision, estimator)
 
-      print_credentials!(tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer, prose_run)
+      print_credentials!(
+        tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer, prose_run, similar_run
+      )
 
       Result.new(
         tenant: tenant,
@@ -61,7 +64,8 @@ module Seeds
         quote: quote,
         low_quote: low_quote,
         kit_upgrade_offer: upgrade_offer,
-        prose_run: prose_run
+        prose_run: prose_run,
+        similar_run: similar_run
       )
     ensure
       Current.reset
@@ -254,6 +258,33 @@ module Seeds
       )
     end
 
+    # Completed draft_from_similar run (suggestions only — do not apply onto golden revision).
+    def ensure_assist_similar_run!(revision, estimator)
+      existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
+        .where(bid_revision_id: revision.id, run_type: "draft_from_similar", status: "completed")
+        .order(:id)
+        .detect { |run| Array(run.suggestions).any? { |s| s["code"] == "suggested_structure" } }
+      return existing if existing
+
+      run = EstimateAssistRun.create!(
+        tenant: revision.tenant,
+        bid_revision: revision,
+        requested_by: estimator,
+        run_type: "draft_from_similar",
+        input: { "query" => "Mass excavate" },
+        status: "pending"
+      )
+      EstimateAssistRunJob.perform_now(run.id)
+      run.reload
+      raise "demo draft_from_similar assist failed: #{run.error_message}" unless run.completed?
+      unless Array(run.suggestions).any? { |s| s["code"] == "suggested_structure" }
+        raise "demo draft_from_similar produced no suggested_structure (past similar bid missing?)"
+      end
+
+      @io.puts "Seeded completed Assist draft_from_similar run ##{run.id} (Apply structure ready; not applied)."
+      run
+    end
+
     # Completed + applied proposal_prose run so Generate Proposal prefills in demos.
     def ensure_assist_prose_applied!(revision, estimator)
       existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
@@ -356,7 +387,7 @@ module Seeds
       end
     end
 
-    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run)
+    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil)
       @io.puts ""
       @io.puts "=" * 60
       @io.puts "Demo workspace ready (idempotent)"
@@ -369,6 +400,9 @@ module Seeds
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
       @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
       @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
+      if similar_run
+        @io.puts "assist_similar:/estimate_assist_runs/#{similar_run.id} (Apply structure ready — not applied)"
+      end
       if prose_run
         @io.puts "assist_prose:/estimate_assist_runs/#{prose_run.id} (applied → Generate Proposal prefills)"
       end
