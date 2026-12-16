@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: OutlierAuditor extreme_unbalanced flag
+
+**Decision:** Next slice after sold/balanced grid columns is **`extreme_unbalanced`** on OutlierAuditor when `|sold − balanced| / balanced > 10%` (same bar as rate-override rationale), with `bid_item_id` for Open-in-grid. Demo sold seed bumps to ~15% and runs before the outlier Assist seed.
+
+**Why:** Architecture Tier C lists extreme unbalanced spreads; sold prices are now editable/seeded so the flag is demoable. No Calc/golden changes. WebAuthn still deferred.
+
+**Consequence:** Assist outlier review shows extreme_unbalanced + Open in grid; re-seed refreshes the outlier run when the flag is missing.
+
+---
+
 ## 2026-12-15 — Post-M5: Sold / balanced unit price on bid grid
 
 **Decision:** Next slice after Assist Open-in-grid is **expose `sold_unit_price` (editable) and `balanced_unit_price` (read-only)** on the Glide bid grid, surface `unbalanced_adjustments` on the summary bar, and seed one demo sold override so unbalance is visible without typing.

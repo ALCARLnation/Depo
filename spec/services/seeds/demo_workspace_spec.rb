@@ -35,6 +35,7 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.outlier_run.run_type).to eq("outlier_scan")
       expect(first.outlier_run.suggestions.any? { |s| s["code"].in?(%w[missing_mob missing_demob]) }).to eq(true)
       expect(first.outlier_run.suggestions.any? { |s| s["code"] == "expired_quote" }).to eq(true)
+      expect(first.outlier_run.suggestions.any? { |s| s["code"] == "extreme_unbalanced" }).to eq(true)
       expect(first.outlier_run.suggestions.none? { |s| s["applied_at"].present? }).to eq(true)
       expect(first.open_proposal).to be_open
       expect(first.quote.status).to eq("received")

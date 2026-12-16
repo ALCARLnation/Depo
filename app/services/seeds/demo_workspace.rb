@@ -56,9 +56,10 @@ module Seeds
       upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
       prose_run = ensure_assist_prose_applied!(revision, estimator)
       similar_run = ensure_assist_similar_run!(revision, estimator)
-      outlier_run = ensure_assist_outlier_run!(revision, estimator)
       summary = ensure_summary_notes!(revision)
+      # Sold override before outlier seed so extreme_unbalanced is present on the Assist run.
       ensure_sold_unit_price_demo!(revision)
+      outlier_run = ensure_assist_outlier_run!(revision, estimator)
 
       print_credentials!(
         tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer,
@@ -273,17 +274,21 @@ module Seeds
       )
     end
 
-    # Completed outlier_scan run (mob/demob + expired_quote ready — do not apply onto golden revision).
+    # Completed outlier_scan run (mob/demob + expired_quote + extreme_unbalanced when applicable).
+    # Do not apply onto golden revision.
     def ensure_assist_outlier_run!(revision, estimator)
       expired_needed = Quote.unscoped_for_tenant(revision.tenant)
         .where(bid_revision_id: revision.id)
         .expired
         .exists?
+      unbalance_needed = revision.bid_items.any? { |i| EstimateAssist::OutlierAuditor.extreme_unbalance?(i) }
 
       existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
         .where(bid_revision_id: revision.id, run_type: "outlier_scan", status: "completed")
         .order(:id)
-        .detect { |run| outlier_seed_complete?(run, expired_needed: expired_needed) }
+        .detect { |run|
+          outlier_seed_complete?(run, expired_needed: expired_needed, unbalance_needed: unbalance_needed)
+        }
       return existing if existing
 
       run = EstimateAssistRun.create!(
@@ -297,20 +302,23 @@ module Seeds
       EstimateAssistRunJob.perform_now(run.id)
       run.reload
       raise "demo outlier_scan assist failed: #{run.error_message}" unless run.completed?
-      unless outlier_seed_complete?(run, expired_needed: expired_needed)
-        raise "demo outlier_scan missing expected suggestions (mob/demob#{' + expired_quote' if expired_needed})"
+      unless outlier_seed_complete?(run, expired_needed: expired_needed, unbalance_needed: unbalance_needed)
+        raise "demo outlier_scan missing expected suggestions " \
+              "(mob/demob#{' + expired_quote' if expired_needed}#{' + extreme_unbalanced' if unbalance_needed})"
       end
 
-      @io.puts "Seeded completed Assist outlier_scan run ##{run.id} (Apply mob/demob ready; expired_quote flagged; not applied)."
+      @io.puts "Seeded completed Assist outlier_scan run ##{run.id} " \
+               "(Apply mob/demob ready; expired_quote / extreme_unbalanced when applicable; not applied)."
       run
     end
 
-    def outlier_seed_complete?(run, expired_needed:)
+    def outlier_seed_complete?(run, expired_needed:, unbalance_needed:)
       codes = Array(run.suggestions).map { |s| s["code"] }
       return false unless codes.intersect?(%w[missing_mob missing_demob])
-      return true unless expired_needed
+      return false if expired_needed && !codes.include?("expired_quote")
+      return false if unbalance_needed && !codes.include?("extreme_unbalanced")
 
-      codes.include?("expired_quote")
+      true
     end
 
     # Completed draft_from_similar run (suggestions only — do not apply onto golden revision).
@@ -340,19 +348,21 @@ module Seeds
       run
     end
 
-    # One sold_unit_price override so grid/summary show unbalanced_adjustments ≠ 0 without typing.
-    # Idempotent: only when sold_unit_price blank on the chosen item. Does not touch golden fixtures.
+    # One sold_unit_price override (~15% above balanced) so grid unbalance + extreme_unbalanced Assist fire.
+    # Idempotent: skip if any direct item already has sold_unit_price (estimator edits survive re-seed).
+    # Does not touch golden fixtures.
     def ensure_sold_unit_price_demo!(revision)
       revision.recalculate! if revision.bid_summary.nil?
-      item = revision.bid_items.where(item_type: "direct").order(:position, :id).detect { |i|
-        i.balanced_unit_price.present? && i.sold_unit_price.blank? && i.qty.to_d.positive?
-      }
+      directs = revision.bid_items.where(item_type: "direct").order(:position, :id).to_a
+      return nil if directs.any? { |i| i.sold_unit_price.present? }
+
+      item = directs.detect { |i| i.balanced_unit_price.present? && i.qty.to_d.positive? }
       return nil if item.nil?
 
-      sold = (item.balanced_unit_price.to_d + BigDecimal("0.2500")).round(4)
+      sold = (item.balanced_unit_price.to_d * BigDecimal("1.15")).round(4)
       item.update!(sold_unit_price: sold)
       revision.recalculate!
-      @io.puts "Seeded sold_unit_price override on BidItem ##{item.id} (unbalance demo)."
+      @io.puts "Seeded sold_unit_price override on BidItem ##{item.id} (~15% above balanced; unbalance demo)."
       item.reload
     end
 
