@@ -17,6 +17,7 @@ Rails.application.routes.draw do
     resources :bid_revisions, only: %i[ show ] do
       member do
         get :summary
+        patch :update_summary
         post :freeze
         get :export
         post :import

@@ -1,23 +1,23 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Apply outlier mob/demob (**in progress**)  
-**Branch:** `cursor/assist-apply-outlier-1eda`  
-**Last updated:** 2026-12-15 19:25 America/Denver
+**Current milestone:** Post-M5 polish — BidSummary strategy notes (**in progress**)  
+**Branch:** `cursor/summary-strategy-notes-1eda`  
+**Last updated:** 2026-12-15 19:30 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through demo-seed ApplyProse [#21](https://github.com/ALCARLnation/Depo/pull/21)
+- [x] Through ApplyOutlier [#22](https://github.com/ALCARLnation/Depo/pull/22)
 
 ### This slice
-- [x] `EstimateAssist::ApplyOutlier` for missing_mob / missing_demob
-- [x] Assist UI apply buttons + specs
+- [x] Edit `strategy_notes` / `unbalance_rationale` on summary
+- [x] Freeze blocks edits; notes survive recalculate
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-100 examples, 0 failures
+102 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -25,7 +25,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: WebAuthn, quote UX polish.
+Open/merge PR. Candidates after: WebAuthn, freeze→proposal one-click.
 
 ## Blockers / retry log
 
