@@ -1,23 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Demo seed outlier_scan Assist run (**in progress**)  
-**Branch:** `cursor/demo-seed-outlier-assist-1eda`  
-**Last updated:** 2026-12-15 19:48 America/Denver
+**Current milestone:** Post-M5 polish — Workspace hidden_columns in bid grid (**in progress**)  
+**Branch:** `cursor/workspace-grid-hidden-cols-1eda`  
+**Last updated:** 2026-12-15 19:51 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through demo seed draft_from_similar [#28](https://github.com/ALCARLnation/Depo/pull/28)
+- [x] Through demo seed outlier_scan [#29](https://github.com/ALCARLnation/Depo/pull/29)
 
 ### This slice
-- [x] Seed completed `outlier_scan` Assist run (missing_mob/demob; not applied)
-- [x] Specs + DEMO walkthrough note
+- [x] GridSerializer filters columns via WorkspaceProfiles::Resolver
+- [x] Never hide `label`; expose `hidden_columns` in grid JSON
+- [x] Request + contract specs; DEMO note
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-107 examples, 0 failures
+109 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -25,7 +26,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: WebAuthn, expired-quote flags, or other in-scope polish.
+Open/merge PR. Candidates after: >10% override rationale prompt, WebAuthn, expired-quote flags.
 
 ## Blockers / retry log
 

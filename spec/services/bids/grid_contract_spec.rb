@@ -37,6 +37,25 @@ RSpec.describe "Bids grid contract" do
       expect(row[:base_rate]).to eq("140.0000") # ownership + operating
       expect(row[:rationale_note]).to eq("kit rate")
       expect(payload[:rows].find { |r| r[:kind] == "activity" }[:rationale_note]).to eq("tight trench")
+      expect(payload[:columns].map { |c| c[:id] }).to include("standby_rate")
+      expect(payload[:hidden_columns]).to eq([])
+    end
+  end
+
+  it "filters columns using the resolved workspace hidden_columns" do
+    as_tenant(tenant) do
+      WorkspaceProfile.create!(
+        tenant: tenant,
+        scope: "user",
+        user_id: admin.id,
+        settings: { "hidden_columns" => [ "standby_rate", "label" ] }
+      )
+
+      payload = Bids::GridSerializer.call(revision, user: admin, tenant: tenant)
+      ids = payload[:columns].map { |c| c[:id] }
+      expect(ids).to include("label")
+      expect(ids).not_to include("standby_rate")
+      expect(payload[:hidden_columns]).to eq([ "standby_rate" ])
     end
   end
 

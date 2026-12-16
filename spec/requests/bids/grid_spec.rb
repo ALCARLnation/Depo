@@ -28,6 +28,27 @@ RSpec.describe "Bids::Grid", type: :request do
     body = JSON.parse(response.body)
     expect(body["rows"].first["qty"]).to eq("10.0000")
     expect(body["columns"]).to be_present
+    expect(body["columns"].map { |c| c["id"] }).to include("standby_rate")
+    expect(body["hidden_columns"]).to eq([])
+  end
+
+  it "omits workspace-hidden columns such as standby_rate" do
+    as_tenant(tenant) do
+      WorkspaceProfile.create!(
+        tenant: tenant,
+        scope: "user",
+        user_id: user.id,
+        settings: { "hidden_columns" => [ "standby_rate" ] }
+      )
+    end
+
+    get bid_bid_revision_grid_path(bid, revision), as: :json
+    expect(response).to have_http_status(:ok)
+    body = JSON.parse(response.body)
+    ids = body["columns"].map { |c| c["id"] }
+    expect(ids).not_to include("standby_rate")
+    expect(ids).to include("label", "operating_rate")
+    expect(body["hidden_columns"]).to include("standby_rate")
   end
 
   it "batch-patches and returns recalculated rollups" do

@@ -32,12 +32,14 @@ module Bids
       ]
     }.freeze
 
-    def self.call(bid_revision)
-      new(bid_revision).as_json
+    def self.call(bid_revision, user: Current.user, tenant: Current.tenant)
+      new(bid_revision, user: user, tenant: tenant).as_json
     end
 
-    def initialize(bid_revision)
+    def initialize(bid_revision, user: Current.user, tenant: Current.tenant)
       @revision = bid_revision
+      @user = user
+      @tenant = tenant || bid_revision.tenant
     end
 
     def as_json
@@ -45,7 +47,8 @@ module Bids
         revision_id: @revision.id,
         frozen: @revision.frozen?,
         status: @revision.status,
-        columns: COLUMNS,
+        columns: visible_columns,
+        hidden_columns: hidden_column_ids,
         rows: rows,
         summary: summary_payload,
         assemblies: assemblies_payload
@@ -53,6 +56,20 @@ module Bids
     end
 
     private
+
+    def visible_columns
+      hidden = hidden_column_ids
+      COLUMNS.reject { |col| col[:id] != "label" && hidden.include?(col[:id]) }
+    end
+
+    def hidden_column_ids
+      @hidden_column_ids ||= begin
+        return [] if @user.nil? || @tenant.nil?
+
+        settings = WorkspaceProfiles::Resolver.call(tenant: @tenant, user: @user).fetch("settings")
+        Array(settings["hidden_columns"]).map(&:to_s).uniq - [ "label" ]
+      end
+    end
 
     def rows
       out = []
