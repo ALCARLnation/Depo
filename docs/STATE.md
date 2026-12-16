@@ -1,18 +1,16 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Quote valid_until + expired outlier (**in progress**)  
-**Branch:** `cursor/quote-valid-until-1eda`  
-**Last updated:** 2026-12-15 19:58 America/Denver
+**Current milestone:** Post-M5 polish — Demo outlier seed includes expired_quote (**in progress**)  
+**Branch:** `cursor/demo-seed-expired-outlier-1eda`  
+**Last updated:** 2026-12-15 20:00 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through rate override rationale [#31](https://github.com/ALCARLnation/Depo/pull/31)
+- [x] Through quote valid_until [#32](https://github.com/ALCARLnation/Depo/pull/32)
 
 ### This slice
-- [x] `quotes.valid_until` migration + `Quote#expired?`
-- [x] OutlierAuditor `expired_quote` suggestions
-- [x] Package/show/new UI + demo seed Peak Range expired
+- [x] Outlier seed requires expired_quote when expired quotes exist
 - [x] Specs + DEMO/DECISIONS
 
 ## Test output
