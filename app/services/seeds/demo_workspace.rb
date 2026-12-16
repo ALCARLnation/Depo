@@ -13,10 +13,19 @@ module Seeds
     HISTORY_PROPOSAL_TITLE = "Demo: EX-336 rate bump (approve+revert history)"
     HEAD_BUMP_TITLE = "Demo: EX-336 published HEAD bump (for kit upgrade)"
     QUOTE_PACKAGE_NAME = "Demo Haul Subquotes"
+    DEMO_STRATEGY_NOTES = <<~TEXT.strip
+      Win with curb alternate + competitive haul package.
+      Prefer Rocky Mountain Haul despite higher price (bonding + traffic control covered).
+      Keep production close to kit defaults; flag outliers before freeze.
+    TEXT
+    DEMO_UNBALANCE_RATIONALE = <<~TEXT.strip
+      Front-load mobilization / early earthwork pay items to improve cash flow;
+      stay within owner unbalanced-bid thresholds documented in addendum A.
+    TEXT
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
-      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run,
+      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :summary,
       keyword_init: true
     )
 
@@ -48,6 +57,7 @@ module Seeds
       prose_run = ensure_assist_prose_applied!(revision, estimator)
       similar_run = ensure_assist_similar_run!(revision, estimator)
       outlier_run = ensure_assist_outlier_run!(revision, estimator)
+      summary = ensure_summary_notes!(revision)
 
       print_credentials!(
         tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer,
@@ -68,7 +78,8 @@ module Seeds
         kit_upgrade_offer: upgrade_offer,
         prose_run: prose_run,
         similar_run: similar_run,
-        outlier_run: outlier_run
+        outlier_run: outlier_run,
+        summary: summary
       )
     ensure
       Current.reset
@@ -326,6 +337,21 @@ module Seeds
 
       @io.puts "Seeded completed Assist draft_from_similar run ##{run.id} (Apply structure ready; not applied)."
       run
+    end
+
+    # Executive pins on BidSummary so summary walkthrough shows strategy/unbalance without typing.
+    # Idempotent: fills blanks only (estimator edits survive re-seed). Survives recalculate.
+    def ensure_summary_notes!(revision)
+      revision.recalculate! if revision.bid_summary.nil?
+      summary = revision.bid_summary || revision.create_bid_summary!(tenant: revision.tenant)
+      attrs = {}
+      attrs[:strategy_notes] = DEMO_STRATEGY_NOTES if summary.strategy_notes.blank?
+      attrs[:unbalance_rationale] = DEMO_UNBALANCE_RATIONALE if summary.unbalance_rationale.blank?
+      if attrs.any?
+        summary.update!(attrs)
+        @io.puts "Seeded BidSummary strategy_notes / unbalance_rationale for summary demos."
+      end
+      summary.reload
     end
 
     # Completed + applied proposal_prose run so Generate Proposal prefills in demos.

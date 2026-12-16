@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed BidSummary strategy / unbalance notes
+
+**Decision:** Next slice after Assist expired_quote deep-link is **seed `strategy_notes` / `unbalance_rationale`** on the demo BidSummary so the summary walkthrough shows executive pins without typing.
+
+**Why:** Editing UI already landed; demos still opened a blank notes form. Highest remaining demo polish without Calc/golden or WebAuthn risk. Fill blanks only so estimator edits survive re-seed.
+
+**Consequence:** `demo:seed` prints when notes are seeded; summary page shows strategy + unbalance copy out of the box. WebAuthn still deferred.
+
+---
+
 ## 2026-12-15 — Post-M5: Assist expired_quote deep-link to quote package
 
 **Decision:** Next slice after production highlights is **link `expired_quote` Assist suggestions** to the QuotePackage (and quote show when `quote_id` present).
