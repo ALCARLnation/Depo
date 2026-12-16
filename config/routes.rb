@@ -20,6 +20,7 @@ Rails.application.routes.draw do
         patch :update_summary
         post :freeze
         get :export
+        get :export_json
         post :import
       end
       resource :grid, only: %i[ show update ], controller: "bids/grid" do

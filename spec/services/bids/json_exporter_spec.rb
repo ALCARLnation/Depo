@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Bids::JsonExporter do
+  let(:tenant) { create_tenant! }
+  let(:admin) { create_user!(tenant: tenant, role: "admin") }
+  let(:kit) { as_tenant(tenant) { Seeds::DefaultCivilKit.seed!(tenant: tenant, published_by: admin) } }
+  let(:bid) { as_tenant(tenant) { Bids::Creator.call!(tenant: tenant, name: "JSON Bid", kit_revision: kit) } }
+  let(:revision) { as_tenant(tenant) { bid.bid_revisions.first } }
+
+  before do
+    as_tenant(tenant) do
+      revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "10", description: "Excavate", qty: "100.0000",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      revision.recalculate!
+    end
+  end
+
+  it "exports estimate_snapshot JSON with string decimals while draft" do
+    as_tenant(tenant) do
+      payload = described_class.call(revision)
+      expect(payload["format"]).to eq(described_class::FORMAT)
+      expect(payload["export_kind"]).to eq("estimate_snapshot")
+      expect(payload["winning_budget"]).to eq(false)
+      expect(payload["summary"]["total_bid_price"]).to match(/\A-?\d+\.\d{2}\z/)
+      expect(payload["items"]).to be_an(Array)
+      expect(payload["items"].first["qty"]).to match(/\A-?\d+\.\d{4}\z/)
+      expect(JSON.parse(described_class.to_json(revision))).to eq(payload)
+    end
+  end
+
+  it "marks winning_budget after freeze" do
+    as_tenant(tenant) do
+      revision.freeze!(by: admin)
+      payload = described_class.call(revision.reload)
+      expect(payload["export_kind"]).to eq("winning_budget")
+      expect(payload["winning_budget"]).to eq(true)
+      expect(payload["revision"]["frozen"]).to eq(true)
+      expect(payload["revision"]["frozen_at"]).to be_present
+    end
+  end
+end

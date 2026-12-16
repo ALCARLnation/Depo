@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Frozen winning-budget JSON export stub
+
+**Decision:** Next slice after DiffSet partial approve is **`Bids::JsonExporter`** + `GET …/export_json` — Architecture Ops/PM “frozen winning budget CSV/JSON export stub.” Draft exports as `estimate_snapshot`; frozen exports as `winning_budget`. String decimals only.
+
+**Why:** CSV export already existed; JSON was the missing half of the escape hatch. Clean demo after freeze→proposal without Calc/golden or WebAuthn risk.
+
+**Consequence:** Revision show links “Export JSON snapshot” / “Export winning budget JSON”; audit `bid_revision.json_exported`.
+
+---
+
 ## 2026-12-15 — Post-M5: DiffSet partial op approval
 
 **Decision:** Next slice after command-bar rollback is **partial DiffSet approval** — multi-op proposals show per-op checkboxes; approving a subset publishes only those ops, records skipped ops in `evidence_refs`, and narrows `diff_set` so Revert matches what published.

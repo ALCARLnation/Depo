@@ -56,6 +56,19 @@ class BidRevisionsController < ApplicationController
               type: "text/csv"
   end
 
+  def export_json
+    @revision.recalculate! unless @revision.frozen? || @revision.bid_summary
+    payload = Bids::JsonExporter.to_json(@revision)
+    AuditEvent.record!(
+      action: "bid_revision.json_exported",
+      auditable: @revision,
+      payload: { winning_budget: @revision.frozen? }
+    )
+    send_data payload,
+              filename: "bid-#{@bid.id}-rev-#{@revision.revision_number}-budget.json",
+              type: "application/json"
+  end
+
   def import
     raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
     raise ArgumentError, "CSV file required" if params[:csv].blank?
