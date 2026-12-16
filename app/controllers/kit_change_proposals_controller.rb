@@ -42,8 +42,18 @@ class KitChangeProposalsController < ApplicationController
   end
 
   def approve
-    @proposal.approve!(by: Current.user)
-    redirect_to @proposal, notice: "Proposal approved; new kit revision published."
+    # When the DiffSet form posts op_indices, honor the selection (empty => error).
+    # Legacy/simple approve posts without op_indices => all ops.
+    indices = params.key?(:op_indices) ? Array(params[:op_indices]) : nil
+    @proposal.approve!(by: Current.user, op_indices: indices)
+    @proposal.reload
+    partial = Array(@proposal.evidence_refs).any? { |r| r.is_a?(Hash) && r["source"] == "partial_approve" }
+    notice = if partial
+      "Proposal partially approved (#{@proposal.diff_set.size} op(s)); new kit revision published."
+    else
+      "Proposal approved; new kit revision published."
+    end
+    redirect_to @proposal, notice: notice
   rescue StandardError => e
     redirect_to @proposal, alert: e.message
   end
