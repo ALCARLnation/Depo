@@ -20,6 +20,8 @@ const COLUMN_ORDER = [
   "label",
   "qty",
   "unit",
+  "sold_unit_price",
+  "balanced_unit_price",
   "production_rate",
   "base_rate",
   "ownership_rate",

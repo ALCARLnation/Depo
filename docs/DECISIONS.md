@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Sold / balanced unit price on bid grid
+
+**Decision:** Next slice after Assist Open-in-grid is **expose `sold_unit_price` (editable) and `balanced_unit_price` (read-only)** on the Glide bid grid, surface `unbalanced_adjustments` on the summary bar, and seed one demo sold override so unbalance is visible without typing.
+
+**Why:** BatchPatch/Calc already track sold vs balanced; grid omitted the columns — same “backend ready, UI dead end” class as hidden_columns. Unlocks Architecture bid-balancing demos next to seeded strategy/unbalance notes. No Calc formula or golden expected-value changes.
+
+**Consequence:** Estimators can unbalance from the grid; demo seed sets one `sold_unit_price` when blank. WebAuthn still deferred.
+
+---
+
 ## 2026-12-15 — Post-M5: Assist outlier Open-in-grid deep-link
 
 **Decision:** Next slice after summary notes seed is **link `zero_dollar_item` / `production_outlier` Assist suggestions** to the bid grid via `focus_activity_id` / `focus_bid_item_id` query params (select + scroll).

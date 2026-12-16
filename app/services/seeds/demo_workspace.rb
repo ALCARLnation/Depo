@@ -58,6 +58,7 @@ module Seeds
       similar_run = ensure_assist_similar_run!(revision, estimator)
       outlier_run = ensure_assist_outlier_run!(revision, estimator)
       summary = ensure_summary_notes!(revision)
+      ensure_sold_unit_price_demo!(revision)
 
       print_credentials!(
         tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer,
@@ -337,6 +338,22 @@ module Seeds
 
       @io.puts "Seeded completed Assist draft_from_similar run ##{run.id} (Apply structure ready; not applied)."
       run
+    end
+
+    # One sold_unit_price override so grid/summary show unbalanced_adjustments ≠ 0 without typing.
+    # Idempotent: only when sold_unit_price blank on the chosen item. Does not touch golden fixtures.
+    def ensure_sold_unit_price_demo!(revision)
+      revision.recalculate! if revision.bid_summary.nil?
+      item = revision.bid_items.where(item_type: "direct").order(:position, :id).detect { |i|
+        i.balanced_unit_price.present? && i.sold_unit_price.blank? && i.qty.to_d.positive?
+      }
+      return nil if item.nil?
+
+      sold = (item.balanced_unit_price.to_d + BigDecimal("0.2500")).round(4)
+      item.update!(sold_unit_price: sold)
+      revision.recalculate!
+      @io.puts "Seeded sold_unit_price override on BidItem ##{item.id} (unbalance demo)."
+      item.reload
     end
 
     # Executive pins on BidSummary so summary walkthrough shows strategy/unbalance without typing.

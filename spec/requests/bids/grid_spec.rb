@@ -61,6 +61,46 @@ RSpec.describe "Bids::Grid", type: :request do
     expect(body["summary"]).to be_a(Hash)
   end
 
+  it "batch-patches sold_unit_price and exposes balanced / unbalance in grid JSON" do
+    as_tenant(tenant) do
+      item = revision.bid_items.first
+      activity = item.activities.create!(
+        tenant: tenant, description: "Work", qty: "10.0000", unit: "EA",
+        calc_mode: "fixed_hours", duration_hours: "2.0", position: 0
+      )
+      activity.activity_resources.create!(
+        tenant: tenant, resource_code: "LB-01", resource_class: "labor",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "40.0000",
+        ownership_rate: "0", operating_rate: "0", standby_rate: "0",
+        rate_source_lineage: "bid_override", position: 0
+      )
+      revision.recalculate!
+    end
+
+    item = as_tenant(tenant) { revision.bid_items.first.reload }
+    balanced = item.balanced_unit_price
+    expect(balanced).to be_present
+    sold = (balanced + BigDecimal("0.5000")).round(4)
+
+    patch bid_bid_revision_grid_path(bid, revision),
+          params: {
+            patches: [ {
+              kind: "bid_item",
+              id: item.id,
+              field: "sold_unit_price",
+              value: Bids::DecimalFormat.call(sold)
+            } ]
+          },
+          as: :json
+    expect(response).to have_http_status(:ok)
+    body = JSON.parse(response.body)
+    row = body["rows"].find { |r| r["id"] == "bid_item:#{item.id}" }
+    expect(row["sold_unit_price"]).to eq(Bids::DecimalFormat.call(sold))
+    expect(row["balanced_unit_price"]).to be_present
+    expect(body["columns"].map { |c| c["id"] }).to include("sold_unit_price", "balanced_unit_price")
+    expect(BigDecimal(body["summary"]["unbalanced_adjustments"])).to be > 0
+  end
+
   it "inserts an assembly under a bid item" do
     assembly_id = as_tenant(tenant) { kit.assemblies.find_by!(code: "ASM-CURB-6").id }
     post insert_assembly_bid_bid_revision_grid_path(bid, revision),

@@ -11,6 +11,8 @@ module Bids
       { id: "label", title: "Item / Activity / Resource", width: 320 },
       { id: "qty", title: "Qty", width: 100 },
       { id: "unit", title: "Unit", width: 70 },
+      { id: "sold_unit_price", title: "Sold $/u", width: 100 },
+      { id: "balanced_unit_price", title: "Balanced $/u", width: 110 },
       { id: "production_rate", title: "Prod rate", width: 100 },
       { id: "base_rate", title: "Rate", width: 110 },
       { id: "ownership_rate", title: "Own rate", width: 100 },
@@ -118,6 +120,7 @@ module Bids
         lineage: nil,
         calc_mode: item.item_type,
         sold_unit_price: item.sold_unit_price && decimal_s(item.sold_unit_price),
+        balanced_unit_price: item.balanced_unit_price && decimal_s(item.balanced_unit_price),
         rationale_note: nil,
         editable: EDITABLE["bid_item"],
         collapsed_by_default: false
@@ -145,6 +148,8 @@ module Bids
         direct_cost: decimal_s(activity.direct_cost, 2),
         lineage: nil,
         calc_mode: activity.calc_mode,
+        sold_unit_price: nil,
+        balanced_unit_price: nil,
         rationale_note: activity.rationale_note,
         editable: EDITABLE["activity"],
         assembled_from_id: activity.assembled_from_id,
@@ -197,6 +202,8 @@ module Bids
         direct_cost: nil,
         lineage: ar.rate_source_lineage,
         calc_mode: ar.resource_class,
+        sold_unit_price: nil,
+        balanced_unit_price: nil,
         utilization_factor: decimal_s(ar.utilization_factor),
         waste_pct: decimal_s(ar.waste_pct),
         rationale_note: ar.rationale_note,
@@ -226,6 +233,7 @@ module Bids
         indirect_cost: decimal_s(s.indirect_cost, 2),
         markup_total: decimal_s(s.markup_total, 2),
         bond_cost: decimal_s(s.bond_cost, 2),
+        unbalanced_adjustments: decimal_s(s.unbalanced_adjustments, 2),
         total_bid_price: decimal_s(s.total_bid_price, 2),
         margin_pct: s.margin_pct && decimal_s(s.margin_pct)
       }

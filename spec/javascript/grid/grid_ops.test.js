@@ -5,6 +5,7 @@ import {
   fillDownPatches,
   findFocusRowIndex,
   focusParamsFromSearch,
+  formatSummaryBar,
   lineageColor,
   pastePatches,
   productionHighlightTheme,
@@ -88,5 +89,18 @@ describe("grid_ops", () => {
       bidItemId: "3"
     })
     assert.equal(focusParamsFromSearch(""), null)
+  })
+
+  it("includes unbalanced adjustments in the summary bar when present", () => {
+    const text = formatSummaryBar({
+      direct_cost: "1.00",
+      indirect_cost: "2.00",
+      markup_total: "3.00",
+      bond_cost: "4.00",
+      unbalanced_adjustments: "5.00",
+      total_bid_price: "10.00"
+    })
+    assert.match(text, /Unbal 5\.00/)
+    assert.match(text, /Total 10\.00/)
   })
 })

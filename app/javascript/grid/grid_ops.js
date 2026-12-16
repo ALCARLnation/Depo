@@ -114,13 +114,17 @@ export function productionHighlightTheme(highlights, row, colId) {
 
 export function formatSummaryBar(summary) {
   if (!summary) return "No summary yet"
-  return [
+  const parts = [
     `Direct ${summary.direct_cost}`,
     `Indirect ${summary.indirect_cost}`,
     `Markup ${summary.markup_total}`,
-    `Bond ${summary.bond_cost}`,
-    `Total ${summary.total_bid_price}`
-  ].join(" · ")
+    `Bond ${summary.bond_cost}`
+  ]
+  if (summary.unbalanced_adjustments != null && summary.unbalanced_adjustments !== "") {
+    parts.push(`Unbal ${summary.unbalanced_adjustments}`)
+  }
+  parts.push(`Total ${summary.total_bid_price}`)
+  return parts.join(" · ")
 }
 
 /** Index in visible rows for Assist deep-links (activity preferred over bid item). */
