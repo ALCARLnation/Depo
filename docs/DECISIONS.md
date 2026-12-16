@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Non-blocking >10% rate override rationale prompt
+
+**Decision:** Next slice after workspace grid columns is **non-blocking rationale capture** when grid patches change `production_rate` or resource rate fields by **>10%** vs the prior value — Architecture §10.2 lock.
+
+**Why:** Columns/`rationale_note` already exist; demos and audits had no prompt when estimators overrode rates. Server emits `rationale_prompts` on BatchPatch; client optionally collects a note. Edit always persists (non-blocking). No Calc/golden changes.
+
+**Consequence:** Empty cancel leaves the override saved without a note. Prompt skipped when prior value is zero/blank or rationale already present.
+
+---
+
 ## 2026-12-15 — Post-M5: Honor workspace hidden_columns in bid grid
 
 **Decision:** Next slice after Assist demo seeds is **wire `WorkspaceProfiles::Resolver` `hidden_columns` into `Bids::GridSerializer`** so command-bar prefs (e.g. Hide standby) actually change the Glide grid.

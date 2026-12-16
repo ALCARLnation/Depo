@@ -21,7 +21,8 @@ module Bids
     ].freeze
 
     RATE_FIELDS = %w[base_rate ownership_rate operating_rate standby_rate].freeze
-
+    RATIONALE_WATCH_FIELDS = (%w[production_rate] + RATE_FIELDS).freeze
+    OVERRIDE_THRESHOLD = BigDecimal("0.10")
 
     def self.call!(bid_revision:, patches:)
       new(bid_revision, patches).call!
@@ -30,6 +31,7 @@ module Bids
     def initialize(bid_revision, patches)
       @revision = bid_revision
       @patches = Array(patches)
+      @rationale_prompts = []
     end
 
     def call!
@@ -40,7 +42,7 @@ module Bids
         @revision.recalculate!
       end
 
-      GridSerializer.call(@revision.reload)
+      GridSerializer.call(@revision.reload).merge(rationale_prompts: @rationale_prompts)
     end
 
     private
@@ -56,13 +58,42 @@ module Bids
       raise ArgumentError, "field #{field} not editable on #{kind}" unless allowed.include?(field)
 
       record = find_record(kind, record_id)
-      attrs = { field => coerce(field, value) }
+      before = record.public_send(field) if RATIONALE_WATCH_FIELDS.include?(field) && record.respond_to?(field)
+      coerced = coerce(field, value)
+      attrs = { field => coerced }
 
       if kind == "activity_resource" && RATE_FIELDS.include?(field)
         attrs["rate_source_lineage"] = "activity_override"
       end
 
       record.update!(attrs)
+      maybe_queue_rationale_prompt!(kind: kind, record: record, field: field, before: before, after: coerced)
+    end
+
+    def maybe_queue_rationale_prompt!(kind:, record:, field:, before:, after:)
+      return unless RATIONALE_WATCH_FIELDS.include?(field)
+      return unless kind.in?(%w[activity activity_resource])
+      return if record.respond_to?(:rationale_note) && record.rationale_note.present?
+      return unless significant_override?(before, after)
+
+      @rationale_prompts << {
+        kind: kind,
+        id: record.id,
+        field: field,
+        before: before && Bids::DecimalFormat.call(before),
+        after: after && Bids::DecimalFormat.call(after),
+        message: "Rate override >10% on #{field} (#{Bids::DecimalFormat.call(before)} → #{Bids::DecimalFormat.call(after)}). Optional rationale?"
+      }
+    end
+
+    def significant_override?(before, after)
+      return false if before.nil? || after.nil?
+
+      old_d = BigDecimal(before.to_s)
+      new_d = BigDecimal(after.to_s)
+      return false if old_d.zero?
+
+      ((new_d - old_d).abs / old_d.abs) > OVERRIDE_THRESHOLD
     end
 
     def find_record(kind, id)
