@@ -3,6 +3,33 @@
 <h1 class="mb-2 text-2xl font-semibold">Estimator workspace</h1>
 <p class="mb-6 text-slate-600">Company kit and open change proposals for <%= @tenant.name %>.</p>
 
+<% if @walkthrough_steps.any? %>
+  <section class="mb-8 rounded-lg border border-slate-200 bg-white p-4">
+    <h2 class="mb-1 text-lg font-medium">Demo walkthrough</h2>
+    <p class="mb-4 text-sm text-slate-600">
+      Seeded deep-links for <code class="text-slate-800">demo-civil</code> (same order as
+      <code class="text-slate-800">docs/DEMO.md</code>).
+      Re-run <code class="text-slate-800">bin/rails demo:seed</code> if a link is missing.
+    </p>
+    <ol class="space-y-3">
+      <% @walkthrough_steps.each do |step| %>
+        <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span class="w-8 shrink-0 font-mono text-sm text-slate-500"><%= step.number %>.</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <%= link_to step.title, step.path, class: "font-medium text-slate-900 underline-offset-2 hover:underline" %>
+              <% if step.badge.present? %>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-600"><%= step.badge %></span>
+              <% end %>
+            </div>
+            <p class="text-sm text-slate-600"><%= step.hint %></p>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+<% end %>
+
 <section class="mb-8">
   <h2 class="mb-2 text-lg font-medium">Bids</h2>
   <p><%= link_to "Open bid list / estimate grid", bids_path %></p>

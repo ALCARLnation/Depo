@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Dashboard demo walkthrough hub
+
+**Decision:** Next slice after zero_dollar Assist seed is a **Demo walkthrough** section on the Dashboard for `demo-civil` — numbered deep-links matching `docs/DEMO.md` (workspace, grid, kit upgrade, DiffSet, Assist, quotes, summary, Audit for admins, viewer hint).
+
+**Why:** Seed prints URLs to stdout; demos still hunted paths after sign-in. Hub ranks above WebAuthn as pure demo polish with no Calc/golden risk. Hidden for non-demo tenants.
+
+**Consequence:** `Demo::WalkthroughHub` + root Dashboard; `demo:seed` prints `dashboard: /`.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed zero_dollar Assist item
 
 **Decision:** Next slice after Util/Waste grid columns is seed a **$0 direct BidItem** (`DEMO-Z$`) with an activity (no resources) so OutlierAuditor flags `zero_dollar_item` and Open-in-grid is one-click. Position first so pro_rata spread remainder stays on haul directs.
