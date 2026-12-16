@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed quote_parse Assist (multi-op KitChangeProposal)
+
+**Decision:** Next slice after unbalance rationale prompt is **seed a completed `quote_parse` Assist run** from `demo_rate_sheet.csv` (DZ-01 + TRK-01 operating rates) that opens a **multi-op** `KitChangeProposal` and leaves it `open` (do not approve).
+
+**Why:** Last Assist `run_type` with working UI/service but no demo seed or specs; CSV upload was a demo dead end. Non-EX-336 codes keep the single-op DiffSet proposal distinct and soft-unlock a later partial-approve slice. No Calc/golden or WebAuthn risk.
+
+**Consequence:** `demo:seed` prints Assist + multi-op proposal links; re-seed is idempotent when the proposal stays open.
+
+---
+
 ## 2026-12-15 — Post-M5: Unbalance rationale prompt on sold >10% off balanced
 
 **Decision:** Next slice after workspace prefs seed is **non-blocking `BidSummary.unbalance_rationale` capture** when grid patches set `sold_unit_price` more than **10%** off `balanced_unit_price` (same bar as rate overrides / extreme_unbalanced), if summary rationale is blank. BatchPatch accepts `bid_summary` / `unbalance_rationale` follow-up patches.

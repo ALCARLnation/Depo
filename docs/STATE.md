@@ -1,24 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Unbalance rationale prompt on sold >10% off balanced (**in progress**)  
-**Branch:** `cursor/unbalance-rationale-prompt-1eda`  
-**Last updated:** 2026-12-15 20:35 America/Denver
+**Current milestone:** Post-M5 polish — Demo seed quote_parse Assist (**in progress**)  
+**Branch:** `cursor/demo-seed-quote-parse-1eda`  
+**Last updated:** 2026-12-15 20:40 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through demo workspace hide+highlight prefs [#41](https://github.com/ALCARLnation/Depo/pull/41)
+- [x] Through unbalance rationale prompt [#42](https://github.com/ALCARLnation/Depo/pull/42)
 
 ### This slice
-- [x] BatchPatch queues bid_summary unbalance_rationale prompt when sold >10% off balanced
-- [x] Grid follow-up patches write BidSummary.unbalance_rationale
-- [x] Specs + DEMO/DECISIONS
+- [x] Seed completed quote_parse Assist → open multi-op KitChangeProposal (DZ-01 + TRK-01)
+- [x] Fixture CSV + QuoteParse + demo seed specs
+- [x] DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-126 examples, 0 failures
+128 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -26,7 +26,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Watch CI on [#42](https://github.com/ALCARLnation/Depo/pull/42); squash-merge when green. WebAuthn deferred.
+Watch CI; squash-merge when green. WebAuthn deferred.
 
 ## Blockers / retry log
 
