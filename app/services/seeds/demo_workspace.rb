@@ -16,6 +16,7 @@ module Seeds
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :kit_upgrade_offer,
+      :prose_run,
       keyword_init: true
     )
 
@@ -44,8 +45,9 @@ module Seeds
       open_proposal = ensure_open_proposal!(tenant, estimator, kit)
       package, quote = ensure_quote_package!(tenant, revision)
       upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
+      prose_run = ensure_assist_prose_applied!(revision, estimator)
 
-      print_credentials!(tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer)
+      print_credentials!(tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer, prose_run)
 
       Result.new(
         tenant: tenant,
@@ -57,7 +59,8 @@ module Seeds
         open_proposal: open_proposal,
         quote_package: package,
         quote: quote,
-        kit_upgrade_offer: upgrade_offer
+        kit_upgrade_offer: upgrade_offer,
+        prose_run: prose_run
       )
     ensure
       Current.reset
@@ -250,6 +253,32 @@ module Seeds
       )
     end
 
+    # Completed + applied proposal_prose run so Generate Proposal prefills in demos.
+    def ensure_assist_prose_applied!(revision, estimator)
+      existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
+        .where(bid_revision_id: revision.id, run_type: "proposal_prose", status: "completed")
+        .order(:id)
+        .detect { |run| Array(run.suggestions).any? { |s| s["applied_at"].present? } }
+      return existing if existing
+
+      revision.recalculate! if revision.bid_summary.nil?
+      run = EstimateAssistRun.create!(
+        tenant: revision.tenant,
+        bid_revision: revision,
+        requested_by: estimator,
+        run_type: "proposal_prose",
+        input: {},
+        status: "pending"
+      )
+      EstimateAssistRunJob.perform_now(run.id)
+      run.reload
+      raise "demo proposal_prose assist failed: #{run.error_message}" unless run.completed?
+
+      EstimateAssist::ApplyProse.call!(run: run, suggestion_index: 0, by: estimator)
+      @io.puts "Applied Assist proposal prose onto bid summary (run ##{run.id})."
+      run.reload
+    end
+
     def ensure_quote_package!(tenant, revision)
       package = QuotePackage.unscoped_for_tenant(tenant)
         .find_or_create_by!(bid_revision: revision, name: QUOTE_PACKAGE_NAME) do |pkg|
@@ -279,7 +308,7 @@ module Seeds
       [ package, quote ]
     end
 
-    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer)
+    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run)
       @io.puts ""
       @io.puts "=" * 60
       @io.puts "Demo workspace ready (idempotent)"
@@ -292,9 +321,12 @@ module Seeds
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
       @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
       @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
+      if prose_run
+        @io.puts "assist_prose:/estimate_assist_runs/#{prose_run.id} (applied → Generate Proposal prefills)"
+      end
       @io.puts "proposal:    /kit_change_proposals/#{proposal.id}"
       @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
-      @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts"
+      @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts/new (freeze first)"
       if upgrade_offer
         @io.puts "kit_upgrade: /kit_upgrade_offers/#{upgrade_offer.id}"
       end

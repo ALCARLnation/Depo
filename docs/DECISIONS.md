@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed applies Assist proposal prose
+
+**Decision:** After MFA landed, next slice is **demo seed ApplyProse** — seed a completed `proposal_prose` Assist run and apply it onto the demo bid summary so Generate Proposal prefills out of the box.
+
+**Why:** Highest demo value among remaining in-scope options: the prose→PDF loop was shipped but required manual Assist clicks. Seed keeps goldens untouched and stays idempotent.
+
+**Consequence:** `Seeds::DemoWorkspace` prints the applied Assist run URL; re-seed does not duplicate prose runs.
+
+---
+
 ## 2026-12-15 — Post-M5: TOTP MFA for Agent Connector admin actions
 
 **Decision:** Ship **ROTP TOTP MFA** for admin Agent Connector enable + token mint (session re-confirm, 10-minute TTL). Kill Switch and token revoke stay MFA-free for emergency cutover. WebAuthn deferred.

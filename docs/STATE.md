@@ -1,24 +1,23 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Admin MFA for Agent Connector (**in progress**)  
-**Branch:** `cursor/admin-mfa-connector-1eda`  
-**Last updated:** 2026-12-15 19:15 America/Denver
+**Current milestone:** Post-M5 polish — Demo seed ApplyProse (**in progress**)  
+**Branch:** `cursor/demo-seed-apply-prose-1eda`  
+**Last updated:** 2026-12-15 19:20 America/Denver
 
 ## Completed
 
-### Prior on master
-- [x] Through ApplySimilar [#18](https://github.com/ALCARLnation/Depo/pull/18)
-- [x] Apply prose [#19](https://github.com/ALCARLnation/Depo/pull/19)
+### On master
+- [x] Through Apply prose [#19](https://github.com/ALCARLnation/Depo/pull/19), MFA [#20](https://github.com/ALCARLnation/Depo/pull/20)
 
 ### This slice
-- [x] `users.otp_secret` / `otp_enabled_at` + `rotp`
-- [x] MFA enroll + challenge; gate enable/mint; Kill Switch MFA-free
+- [x] Demo seed runs + applies `proposal_prose` onto BidSummary (idempotent)
+- [x] Spec + DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-95 examples, 0 failures (pre-rebase; re-run after rebase onto #19)
+98 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -26,8 +25,8 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Merge #20 when CI green. Then next demo-usable in-scope slice from master.
+Open/merge PR. Candidates after: outlier apply (e.g. insert mob), quote award UX polish, WebAuthn.
 
 ## Blockers / retry log
 
-_(none — PR create unblocked)_
+_(none)_
