@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo outlier seed includes expired_quote
+
+**Decision:** After `valid_until` landed, refresh **demo `outlier_scan` seed** so a completed run includes `expired_quote` when Peak Range is expired (not only missing_mob/demob).
+
+**Why:** #32 added expiry + auditor flag, but idempotent outlier seed returned the pre-#32 run without `expired_quote`. Demos of Assist risk would miss the new story until a manual re-run.
+
+**Consequence:** Seed treats a completed outlier run as sufficient only when it has mob/demob **and** (if expired quotes exist) `expired_quote`. May create a second run once for existing demo tenants; still does not auto-apply.
+
+---
+
 ## 2026-12-15 — Post-M5: Quote valid_until + expired outlier flag
 
 **Decision:** Next slice after rate-override rationale is **`Quote.valid_until`** (date) plus OutlierAuditor **`expired_quote`** suggestions for received/invited quotes past that date — Architecture §4 Tier C / Pre-Bid Risk.

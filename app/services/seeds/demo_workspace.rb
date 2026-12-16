@@ -261,12 +261,17 @@ module Seeds
       )
     end
 
-    # Completed outlier_scan run (missing_mob/demob ready — do not apply onto golden revision).
+    # Completed outlier_scan run (mob/demob + expired_quote ready — do not apply onto golden revision).
     def ensure_assist_outlier_run!(revision, estimator)
+      expired_needed = Quote.unscoped_for_tenant(revision.tenant)
+        .where(bid_revision_id: revision.id)
+        .expired
+        .exists?
+
       existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
         .where(bid_revision_id: revision.id, run_type: "outlier_scan", status: "completed")
         .order(:id)
-        .detect { |run| Array(run.suggestions).any? { |s| s["code"].in?(%w[missing_mob missing_demob]) } }
+        .detect { |run| outlier_seed_complete?(run, expired_needed: expired_needed) }
       return existing if existing
 
       run = EstimateAssistRun.create!(
@@ -280,12 +285,20 @@ module Seeds
       EstimateAssistRunJob.perform_now(run.id)
       run.reload
       raise "demo outlier_scan assist failed: #{run.error_message}" unless run.completed?
-      unless Array(run.suggestions).any? { |s| s["code"].in?(%w[missing_mob missing_demob]) }
-        raise "demo outlier_scan produced no missing_mob/demob (golden items already named mob?)"
+      unless outlier_seed_complete?(run, expired_needed: expired_needed)
+        raise "demo outlier_scan missing expected suggestions (mob/demob#{' + expired_quote' if expired_needed})"
       end
 
-      @io.puts "Seeded completed Assist outlier_scan run ##{run.id} (Apply mob/demob ready; not applied)."
+      @io.puts "Seeded completed Assist outlier_scan run ##{run.id} (Apply mob/demob ready; expired_quote flagged; not applied)."
       run
+    end
+
+    def outlier_seed_complete?(run, expired_needed:)
+      codes = Array(run.suggestions).map { |s| s["code"] }
+      return false unless codes.intersect?(%w[missing_mob missing_demob])
+      return true unless expired_needed
+
+      codes.include?("expired_quote")
     end
 
     # Completed draft_from_similar run (suggestions only — do not apply onto golden revision).
