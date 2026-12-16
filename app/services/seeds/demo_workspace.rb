@@ -23,6 +23,10 @@ module Seeds
       stay within owner unbalanced-bid thresholds documented in addendum A.
     TEXT
     DEMO_HOTKEYS = { "ctrl+d" => "duplicate" }.freeze
+    DEMO_HIDDEN_COLUMNS = [ "standby_rate" ].freeze
+    DEMO_CONDITIONAL_HIGHLIGHTS = [
+      { "field" => "production_rate", "op" => "pct_off_kit", "threshold" => "15" }
+    ].freeze
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
@@ -47,7 +51,7 @@ module Seeds
       estimator = find_or_create_user!(tenant, ESTIMATOR_EMAIL, "Demo Estimator", "estimator")
 
       kit = ensure_published_kit!(tenant, admin)
-      workspace_profile = ensure_estimator_hotkeys!(tenant, estimator)
+      workspace_profile = ensure_estimator_workspace_prefs!(tenant, estimator)
       ensure_past_similar_bid!(tenant, kit)
       bid, revision = ensure_golden_bid!(tenant, kit)
       retag_pinned_kit_lineage!(revision, kit)
@@ -92,21 +96,36 @@ module Seeds
 
     private
 
-    # Estimator WorkspaceProfile hotkeys so Ctrl+D → duplicate works without typing the command bar.
-    # Idempotent: fills blank hotkeys only.
-    def ensure_estimator_hotkeys!(tenant, estimator)
+    # Estimator WorkspaceProfile prefs so DEMO step 0 works without typing the command bar:
+    # Ctrl+D → duplicate, hide standby, highlight production >15% off kit.
+    # Idempotent: fills blank keys only (estimator edits survive re-seed).
+    def ensure_estimator_workspace_prefs!(tenant, estimator)
       profile = WorkspaceProfile.unscoped_for_tenant(tenant).find_or_initialize_by(
         scope: "user",
         user_id: estimator.id
       )
       settings = (profile.settings || {}).deep_stringify_keys
+      changed = false
+
       hotkeys = settings["hotkeys"].is_a?(Hash) ? settings["hotkeys"].stringify_keys : {}
       if hotkeys["ctrl+d"].blank?
         settings["hotkeys"] = hotkeys.merge(DEMO_HOTKEYS)
+        changed = true
+      end
+      if Array(settings["hidden_columns"]).blank?
+        settings["hidden_columns"] = DEMO_HIDDEN_COLUMNS
+        changed = true
+      end
+      if Array(settings["conditional_highlights"]).blank?
+        settings["conditional_highlights"] = DEMO_CONDITIONAL_HIGHLIGHTS
+        changed = true
+      end
+
+      if changed || profile.new_record?
         profile.tenant = tenant
         profile.settings = settings
         profile.save!
-        @io.puts "Seeded estimator WorkspaceProfile hotkeys (ctrl+d → duplicate)."
+        @io.puts "Seeded estimator WorkspaceProfile (ctrl+d → duplicate; hide standby; prod >15% off kit)."
       end
       profile.reload
     end
@@ -522,7 +541,7 @@ module Seeds
       @io.puts "bid:         ##{bid.id} #{bid.name} (project_code=#{bid.project_code})"
       @io.puts "revision:    ##{revision.id} status=#{revision.status} kit_v=#{revision.kit_revision&.version}"
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
-      @io.puts "workspace:   /workspace_profile (estimator: Ctrl+D → duplicate seeded)"
+      @io.puts "workspace:   /workspace_profile (estimator: Ctrl+D, hide standby, prod highlights seeded)"
       @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
       @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
       if similar_run

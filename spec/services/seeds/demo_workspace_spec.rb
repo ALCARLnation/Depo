@@ -21,8 +21,12 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(sold_item).to be_present
       expect(first.revision.bid_summary.unbalanced_adjustments.to_d).to be > 0
       expect(first.workspace_profile.settings["hotkeys"]["ctrl+d"]).to eq("duplicate")
+      expect(first.workspace_profile.settings["hidden_columns"]).to include("standby_rate")
+      expect(first.workspace_profile.settings["conditional_highlights"].first["op"]).to eq("pct_off_kit")
       grid = Bids::GridSerializer.call(first.revision, user: first.estimator, tenant: first.tenant)
       expect(grid[:hotkeys]["ctrl+d"]).to eq("duplicate")
+      expect(grid[:hidden_columns]).to include("standby_rate")
+      expect(grid[:conditional_highlights].first["threshold"]).to eq("15")
       # Notes survive recalculate (cost-only update).
       first.revision.recalculate!
       expect(first.revision.bid_summary.reload.strategy_notes).to include("curb alternate")
