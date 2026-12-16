@@ -10,7 +10,12 @@ RSpec.describe Demo::WalkthroughHub do
     end
 
     it "returns empty when demo-civil has no golden bid yet" do
-      tenant = create_tenant!(slug: Seeds::DemoWorkspace::TENANT_SLUG, name: "Empty Demo")
+      # db:prepare may already seed demo-civil (db/seeds.rb); do not require a fresh create.
+      tenant = Tenant.find_by(slug: Seeds::DemoWorkspace::TENANT_SLUG) ||
+        create_tenant!(slug: Seeds::DemoWorkspace::TENANT_SLUG, name: "Empty Demo")
+      expect(
+        Bid.unscoped_for_tenant(tenant).exists?(project_code: Demo::WalkthroughHub::GOLDEN_PROJECT_CODE)
+      ).to eq(false)
       expect(described_class.steps_for(tenant: tenant)).to eq([])
     end
 

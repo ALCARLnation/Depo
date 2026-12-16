@@ -1,8 +1,8 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Dashboard walkthrough hub (**in progress**)  
+**Current milestone:** Post-M5 polish — Dashboard walkthrough hub (**CI fix**)  
 **Branch:** `cursor/dashboard-walkthrough-hub-1eda`  
-**Last updated:** 2026-12-15 21:30 America/Denver
+**Last updated:** 2026-12-15 21:33 America/Denver
 
 ## Completed
 
@@ -12,20 +12,18 @@
 ### This slice
 - [x] `Demo::WalkthroughHub` + Dashboard section for demo-civil
 - [x] Specs + DEMO/DECISIONS
+- [x] Fix empty-hub spec vs `db:prepare` seeding `demo-civil`
 
 ## Test output
 
 ```text
-$ bundle exec rspec
-156 examples, 0 failures
-
-$ bundle exec brakeman --no-pager
-0 security warnings
+$ bundle exec rspec (hub specs after db:seed)
+6 examples, 0 failures
 ```
 
 ## Next atomic task
 
-Watch CI; squash-merge when green. WebAuthn deferred. Re-scout next demo polish.
+Re-watch CI; squash-merge when green. WebAuthn deferred. Re-scout next demo polish.
 
 ## Blockers / retry log
 
