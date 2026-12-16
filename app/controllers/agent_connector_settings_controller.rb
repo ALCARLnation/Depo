@@ -46,4 +46,3 @@ class AgentConnectorSettingsController < ApplicationController
     redirect_to agent_connector_settings_path, notice: "Token revoked."
   end
 end
-
