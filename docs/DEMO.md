@@ -38,12 +38,13 @@ Local URL: [http://127.0.0.1:3000](http://127.0.0.1:3000)
 | Company slug | `demo-civil` |
 | Admin | `admin@demo-civil.local` / `DemoPass123!` (role `owner`) |
 | Estimator | `estimator@demo-civil.local` / `DemoPass123!` (role `estimator`) |
+| Executive (viewer) | `viewer@demo-civil.local` / `DemoPass123!` (role `viewer`, read-only) |
 
 Sign-in form: `/session/new` (requires `tenant_slug` + email + password — already wired).
 
 ## What gets seeded
 
-- Tenant **Front Range Heavy Civil** (`demo-civil`)
+- Tenant **Front Range Heavy Civil** (`demo-civil`) with **owner**, **estimator**, and **viewer** (Executive) logins
 - Published Default Civil Kit (skipped if already published)
 - Draft bid from golden fixture `mass_earthwork_haul_spread` (10-hr OT shifts, indirect spreads) with `Calc::Engine.recalculate!`
 - Kit-matched activity resources tagged `pinned_kit` for upgrade rematerialization
@@ -66,4 +67,4 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 4. Quotes package → open stub PDFs → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Open summary → review **Indirect spread allocations** (pro_rata_cost sources + per-direct Direct / Spread / Rolled base; also read-only **Spread** on the grid) → strategy / unbalance notes (edit optional) → freeze → **Export winning budget JSON** (includes `spread_method` + allocations) → generate proposal PDF.
 6. Sign in as **admin** → **Audit** nav → filter freezes / DiffSet approvals / JSON exports (immutable trail).
-7. **Bids** list shows latest revision **total** + **margin** for executive scan (open any bid → grid/summary as usual).
+7. Sign in as **viewer** (`viewer@demo-civil.local`) → **Bids** list shows latest revision **total** + **margin** (read-only); open grid/summary; grid patches / Import / Freeze are blocked. Audit stays admin-only.

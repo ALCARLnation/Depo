@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Seed Executive viewer login
+
+**Decision:** Next slice after sample owner BidItems CSV is seed **`viewer@demo-civil.local`** (role `viewer`) in `Seeds::DemoWorkspace` so the Architecture Executive/Auditor persona can walk read-only bids + margin summaries without an estimator account.
+
+**Why:** Roles already included `viewer`; writers gate mutations; DEMO only listed admin + estimator. Completes the Executive wedge after #48 margins / #47 Audit (Audit remains admin-only). No Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO credentials + step 7; re-seed is idempotent.
+
+---
+
 ## 2026-12-15 — Post-M5: Sample owner BidItems CSV download
 
 **Decision:** Next slice after Bid Summary spreads is a **Download sample CSV** next to Import owner BidItems — static fixture `demo_owner_bid_items.csv` (alternate curb/striping rows) served via `GET …/sample_owner_items`.

@@ -10,6 +10,8 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(first.tenant.slug).to eq("demo-civil")
     expect(first.admin.email_address).to eq("admin@demo-civil.local")
     expect(first.estimator.role).to eq("estimator")
+    expect(first.viewer.email_address).to eq("viewer@demo-civil.local")
+    expect(first.viewer.role).to eq("viewer")
 
     as_tenant(first.tenant) do
       expect(first.revision.bid_items.count).to be > 0
@@ -96,8 +98,10 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(second.summary.strategy_notes).to eq(first.summary.strategy_notes)
     expect(second.workspace_profile.id).to eq(first.workspace_profile.id)
     expect(io.string).to include("admin@demo-civil.local")
+    expect(io.string).to include("viewer@demo-civil.local")
     expect(io.string).to include("DemoPass123!")
     expect(io.string).to include("Generate Proposal prefills")
+    expect(second.viewer.id).to eq(first.viewer.id)
     expect(io.string).to include("decision_reason")
     expect(io.string).to include("Apply structure ready")
     expect(io.string).to include("Apply mob/demob ready")
