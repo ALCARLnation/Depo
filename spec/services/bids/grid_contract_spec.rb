@@ -226,4 +226,87 @@ RSpec.describe "Bids grid contract" do
       expect(noted[:rationale_prompts]).to eq([])
     end
   end
+
+  it "prompts for BidSummary unbalance_rationale when sold_unit_price is >10% off balanced" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "20", description: "Haul", qty: "100.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      item.activities.create!(
+        tenant: tenant, description: "Haul", qty: "100.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "10.0", position: 0
+      ).activity_resources.create!(
+        tenant: tenant, resource_code: "TRK-1", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "40.0000", operating_rate: "60.0000", standby_rate: "20.0000",
+        rate_source_lineage: "pinned_kit", position: 0
+      )
+      revision.recalculate!
+      item.reload
+      balanced = item.balanced_unit_price
+      expect(balanced).to be_present
+      sold = (balanced.to_d * BigDecimal("1.15")).round(4)
+
+      payload = Bids::BatchPatch.call!(
+        bid_revision: revision.reload,
+        patches: [ { "kind" => "bid_item", "id" => item.id, "field" => "sold_unit_price", "value" => sold.to_s } ]
+      )
+      prompts = payload[:rationale_prompts]
+      expect(prompts.size).to eq(1)
+      prompt = prompts.first
+      expect(prompt[:kind]).to eq("bid_summary")
+      expect(prompt[:field]).to eq("unbalance_rationale")
+      expect(prompt[:id]).to eq(revision.bid_summary.id)
+      expect(prompt[:message]).to match(/unbalance rationale/i)
+
+      captured = Bids::BatchPatch.call!(
+        bid_revision: revision.reload,
+        patches: [ {
+          "kind" => "bid_summary",
+          "id" => revision.bid_summary.id,
+          "field" => "unbalance_rationale",
+          "value" => "Front-load mobilization"
+        } ]
+      )
+      expect(revision.bid_summary.reload.unbalance_rationale).to include("Front-load")
+      expect(captured[:rationale_prompts]).to eq([])
+    end
+  end
+
+  it "skips unbalance rationale_prompt within 10% or when unbalance_rationale already present" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "21", description: "Fill", qty: "50.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      item.activities.create!(
+        tenant: tenant, description: "Place", qty: "50.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0", position: 0
+      ).activity_resources.create!(
+        tenant: tenant, resource_code: "DOZ-1", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "50.0000", operating_rate: "40.0000", standby_rate: "20.0000",
+        rate_source_lineage: "pinned_kit", position: 0
+      )
+      revision.recalculate!
+      item.reload
+      balanced = item.balanced_unit_price
+      mild = (balanced.to_d * BigDecimal("1.05")).round(4)
+      extreme = (balanced.to_d * BigDecimal("1.20")).round(4)
+
+      mild_payload = Bids::BatchPatch.call!(
+        bid_revision: revision.reload,
+        patches: [ { "kind" => "bid_item", "id" => item.id, "field" => "sold_unit_price", "value" => mild.to_s } ]
+      )
+      expect(mild_payload[:rationale_prompts]).to eq([])
+
+      revision.bid_summary.update!(unbalance_rationale: "already noted")
+      noted = Bids::BatchPatch.call!(
+        bid_revision: revision.reload,
+        patches: [ { "kind" => "bid_item", "id" => item.id, "field" => "sold_unit_price", "value" => extreme.to_s } ]
+      )
+      expect(noted[:rationale_prompts]).to eq([])
+    end
+  end
 end
