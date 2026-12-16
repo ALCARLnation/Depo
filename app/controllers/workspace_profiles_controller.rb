@@ -2,11 +2,13 @@
 
 class WorkspaceProfilesController < ApplicationController
   def show
+    @division_key = params[:division_key].presence
     @resolved = WorkspaceProfiles::Resolver.call(
       tenant: Current.tenant,
       user: Current.user,
-      division_key: params[:division_key]
+      division_key: @division_key
     )
+    @layers = Array(@resolved["layers"])
     @user_profile = WorkspaceProfile.find_or_initialize_by(
       tenant: Current.tenant,
       scope: "user",

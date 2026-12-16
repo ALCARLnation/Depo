@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Seed Company/Division WorkspaceProfile layers
+
+**Decision:** Next slice after duration_hours is seed **company** + **highway division** WorkspaceProfiles alongside the estimator user layer — company owns `hidden_columns` (standby), division owns `conditional_highlights` (prod >10% off kit), user keeps `hotkeys` (Ctrl+D). Workspace show lists active layers and links `?division_key=highway`.
+
+**Why:** Architecture already defines Company → Division → User; demo only seeded user, so inheritance was invisible. Highest demo polish after Duration hrs without Calc/golden/WebAuthn. Division highlights stay off the default grid until the highway link is used.
+
+**Consequence:** DEMO step 0; re-seed fills blank keys only (estimator edits survive). Legacy user profiles that still hold hide/highlight keys remain valid overlays.
+
+---
+
 ## 2026-12-15 — Post-M5: Editable duration_hours grid column
 
 **Decision:** Next slice after hub DiffSet dual-link is expose **`duration_hours` (Duration hrs)** as an editable activity column. Calc `fixed_hours` already reads it; BatchPatch/COLUMNS/grid did not.

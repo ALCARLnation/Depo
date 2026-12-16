@@ -28,15 +28,17 @@ module Seeds
     TEXT
     DEMO_HOTKEYS = { "ctrl+d" => "duplicate" }.freeze
     DEMO_HIDDEN_COLUMNS = [ "standby_rate" ].freeze
-    DEMO_CONDITIONAL_HIGHLIGHTS = [
-      { "field" => "production_rate", "op" => "pct_off_kit", "threshold" => "15" }
+    DEMO_DIVISION_KEY = "highway".freeze
+    DEMO_DIVISION_HIGHLIGHTS = [
+      { "field" => "production_rate", "op" => "pct_off_kit", "threshold" => "10" }
     ].freeze
     ZERO_DOLLAR_ITEM_NO = "DEMO-Z$".freeze
     ZERO_DOLLAR_DESCRIPTION = "Placeholder scope (zero-dollar Assist demo)".freeze
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :viewer, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
-      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :quote_parse_run, :summary, :workspace_profile,
+      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :quote_parse_run, :summary,
+      :workspace_profile, :company_workspace_profile, :division_workspace_profile,
       keyword_init: true
     )
 
@@ -58,6 +60,8 @@ module Seeds
       viewer = find_or_create_user!(tenant, VIEWER_EMAIL, "Demo Executive", "viewer")
 
       kit = ensure_published_kit!(tenant, admin)
+      company_workspace = ensure_company_workspace_prefs!(tenant)
+      division_workspace = ensure_division_workspace_prefs!(tenant)
       workspace_profile = ensure_estimator_workspace_prefs!(tenant, estimator)
       ensure_past_similar_bid!(tenant, kit)
       bid, revision = ensure_golden_bid!(tenant, kit)
@@ -103,7 +107,9 @@ module Seeds
         outlier_run: outlier_run,
         quote_parse_run: quote_parse_run,
         summary: summary,
-        workspace_profile: workspace_profile
+        workspace_profile: workspace_profile,
+        company_workspace_profile: company_workspace,
+        division_workspace_profile: division_workspace
       )
     ensure
       Current.reset
@@ -111,8 +117,51 @@ module Seeds
 
     private
 
-    # Estimator WorkspaceProfile prefs so DEMO step 0 works without typing the command bar:
-    # Ctrl+D → duplicate, hide standby, highlight production >15% off kit.
+    # Company layer: hide standby for everyone (user/division leave this key blank so company shows).
+    def ensure_company_workspace_prefs!(tenant)
+      profile = WorkspaceProfile.unscoped_for_tenant(tenant).find_or_initialize_by(
+        scope: "company",
+        division_key: nil,
+        user_id: nil
+      )
+      settings = (profile.settings || {}).deep_stringify_keys
+      changed = false
+      if Array(settings["hidden_columns"]).blank?
+        settings["hidden_columns"] = DEMO_HIDDEN_COLUMNS
+        changed = true
+      end
+      if changed || profile.new_record?
+        profile.tenant = tenant
+        profile.settings = settings
+        profile.save!
+        @io.puts "Seeded company WorkspaceProfile (hide standby_rate)."
+      end
+      profile.reload
+    end
+
+    # Division layer (highway): prod highlights >10% off kit — visible with ?division_key=highway.
+    def ensure_division_workspace_prefs!(tenant)
+      profile = WorkspaceProfile.unscoped_for_tenant(tenant).find_or_initialize_by(
+        scope: "division",
+        division_key: DEMO_DIVISION_KEY,
+        user_id: nil
+      )
+      settings = (profile.settings || {}).deep_stringify_keys
+      changed = false
+      if Array(settings["conditional_highlights"]).blank?
+        settings["conditional_highlights"] = DEMO_DIVISION_HIGHLIGHTS
+        changed = true
+      end
+      if changed || profile.new_record?
+        profile.tenant = tenant
+        profile.settings = settings
+        profile.save!
+        @io.puts "Seeded division WorkspaceProfile '#{DEMO_DIVISION_KEY}' (prod >10% off kit)."
+      end
+      profile.reload
+    end
+
+    # Estimator user layer: Ctrl+D → duplicate only (company owns hide-standby; division owns highlights).
     # Idempotent: fills blank keys only (estimator edits survive re-seed).
     def ensure_estimator_workspace_prefs!(tenant, estimator)
       profile = WorkspaceProfile.unscoped_for_tenant(tenant).find_or_initialize_by(
@@ -127,20 +176,12 @@ module Seeds
         settings["hotkeys"] = hotkeys.merge(DEMO_HOTKEYS)
         changed = true
       end
-      if Array(settings["hidden_columns"]).blank?
-        settings["hidden_columns"] = DEMO_HIDDEN_COLUMNS
-        changed = true
-      end
-      if Array(settings["conditional_highlights"]).blank?
-        settings["conditional_highlights"] = DEMO_CONDITIONAL_HIGHLIGHTS
-        changed = true
-      end
 
       if changed || profile.new_record?
         profile.tenant = tenant
         profile.settings = settings
         profile.save!
-        @io.puts "Seeded estimator WorkspaceProfile (ctrl+d → duplicate; hide standby; prod >15% off kit)."
+        @io.puts "Seeded estimator WorkspaceProfile (ctrl+d → duplicate)."
       end
       profile.reload
     end
@@ -699,7 +740,8 @@ module Seeds
       @io.puts "bid:         ##{bid.id} #{bid.name} (project_code=#{bid.project_code})"
       @io.puts "revision:    ##{revision.id} status=#{revision.status} kit_v=#{revision.kit_revision&.version}"
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
-      @io.puts "workspace:   /workspace_profile (estimator: Ctrl+D, hide standby, prod highlights seeded)"
+      @io.puts "workspace:   /workspace_profile (company hide standby + user Ctrl+D; " \
+               "?division_key=#{DEMO_DIVISION_KEY} adds prod highlights)"
       @io.puts "summary:     /bids/#{bid.id}/bid_revisions/#{revision.id}/summary"
       @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
       if similar_run
