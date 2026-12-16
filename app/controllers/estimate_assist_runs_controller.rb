@@ -2,13 +2,14 @@
 
 class EstimateAssistRunsController < ApplicationController
   before_action :set_bid_context, only: %i[ index create ]
-  before_action :set_run, only: %i[ show dismiss ]
+  before_action :set_run, only: %i[ show dismiss apply_suggestion ]
 
   def index
     @runs = @revision.estimate_assist_runs.order(created_at: :desc)
   end
 
   def show
+    @direct_items = @revision.bid_items.select(&:direct?)
   end
 
   def create
@@ -31,6 +32,19 @@ class EstimateAssistRunsController < ApplicationController
   def dismiss
     @run.dismiss!(by: Current.user)
     redirect_to estimate_assist_run_path(@run), notice: "Suggestions dismissed."
+  end
+
+  def apply_suggestion
+    item = EstimateAssist::ApplySimilar.call!(
+      run: @run,
+      suggestion_index: params.require(:suggestion_index),
+      bid_item_id: params[:bid_item_id].presence,
+      by: Current.user
+    )
+    redirect_to estimate_assist_run_path(@run),
+                notice: "Applied suggestion onto item #{item.owner_item_no} — grid recalculated."
+  rescue StandardError => e
+    redirect_to estimate_assist_run_path(@run), alert: e.message
   end
 
   private

@@ -33,8 +33,15 @@ module EstimateAssist
               "description" => a.description,
               "calc_mode" => a.calc_mode,
               "unit" => a.unit,
+              "production_rate" => a.production_rate && Bids::DecimalFormat.call(a.production_rate),
+              "production_unit" => a.production_unit,
+              "shift_calendar_key" => a.shift_calendar_key,
               "resources" => a.activity_resources.map { |ar|
-                { "resource_code" => ar.resource_code, "qty" => Bids::DecimalFormat.call(ar.qty) }
+                {
+                  "resource_code" => ar.resource_code,
+                  "qty" => Bids::DecimalFormat.call(ar.qty),
+                  "resource_class" => ar.resource_class
+                }
               }
             }
           }
