@@ -1,11 +1,13 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import {
+  activityIdFromSelection,
   buildVisibleRows,
   fillDownPatches,
   findFocusRowIndex,
   focusParamsFromSearch,
   formatSummaryBar,
+  hotkeyMapsDuplicate,
   lineageColor,
   pastePatches,
   productionHighlightTheme,
@@ -102,5 +104,20 @@ describe("grid_ops", () => {
     })
     assert.match(text, /Unbal 5\.00/)
     assert.match(text, /Total 10\.00/)
+  })
+
+  it("resolves activity id from selection and detects duplicate hotkey maps", () => {
+    const visible = buildVisibleRows(rows, [])
+    assert.equal(
+      activityIdFromSelection(visible, { current: { cell: [0, 1] } }),
+      1
+    )
+    assert.equal(
+      activityIdFromSelection(visible, { current: { cell: [0, 2] } }),
+      1
+    )
+    assert.equal(activityIdFromSelection(visible, { current: { cell: [0, 0] } }), null)
+    assert.equal(hotkeyMapsDuplicate({ "ctrl+d": "duplicate" }), true)
+    assert.equal(hotkeyMapsDuplicate({}), false)
   })
 })

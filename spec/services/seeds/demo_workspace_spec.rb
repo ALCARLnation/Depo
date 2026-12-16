@@ -20,6 +20,9 @@ RSpec.describe Seeds::DemoWorkspace do
       sold_item = first.revision.bid_items.where(item_type: "direct").detect { |i| i.sold_unit_price.present? }
       expect(sold_item).to be_present
       expect(first.revision.bid_summary.unbalanced_adjustments.to_d).to be > 0
+      expect(first.workspace_profile.settings["hotkeys"]["ctrl+d"]).to eq("duplicate")
+      grid = Bids::GridSerializer.call(first.revision, user: first.estimator, tenant: first.tenant)
+      expect(grid[:hotkeys]["ctrl+d"]).to eq("duplicate")
       # Notes survive recalculate (cost-only update).
       first.revision.recalculate!
       expect(first.revision.bid_summary.reload.strategy_notes).to include("curb alternate")
@@ -75,6 +78,7 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(second.low_quote.id).to eq(first.low_quote.id)
     expect(second.summary.id).to eq(first.summary.id)
     expect(second.summary.strategy_notes).to eq(first.summary.strategy_notes)
+    expect(second.workspace_profile.id).to eq(first.workspace_profile.id)
     expect(io.string).to include("admin@demo-civil.local")
     expect(io.string).to include("DemoPass123!")
     expect(io.string).to include("Generate Proposal prefills")
@@ -82,5 +86,6 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(io.string).to include("Apply structure ready")
     expect(io.string).to include("Apply mob/demob ready")
     expect(io.string).to include("strategy_notes")
+    expect(io.string).to include("ctrl+d")
   end
 end

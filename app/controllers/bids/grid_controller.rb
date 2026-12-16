@@ -3,7 +3,7 @@
 module Bids
   class GridController < ApplicationController
     before_action :set_revision
-    before_action :require_writer!, only: %i[ update insert_assembly ]
+    before_action :require_writer!, only: %i[ update insert_assembly duplicate_activity ]
 
     # GET — full grid JSON (rows as strings for money/qty/rates)
     def show
@@ -34,6 +34,24 @@ module Bids
         action: "bid_revision.assembly_inserted",
         auditable: @revision,
         payload: { assembly_id: assembly.id, bid_item_id: item.id }
+      )
+      render json: payload
+    rescue Bids::FrozenError => e
+      render json: { error: e.message }, status: :locked
+    rescue ArgumentError, ActiveRecord::RecordNotFound => e
+      render json: { error: e.message }, status: :unprocessable_entity
+    end
+
+    # POST — duplicate an activity (+ resources) for workspace hotkey Ctrl+D
+    def duplicate_activity
+      payload = Bids::ActivityDuplicator.call!(
+        bid_revision: @revision,
+        activity_id: params.require(:activity_id)
+      )
+      AuditEvent.record!(
+        action: "bid_revision.activity_duplicated",
+        auditable: @revision,
+        payload: { activity_id: params[:activity_id] }
       )
       render json: payload
     rescue Bids::FrozenError => e

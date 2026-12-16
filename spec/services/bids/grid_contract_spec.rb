@@ -92,6 +92,21 @@ RSpec.describe "Bids grid contract" do
     end
   end
 
+  it "exposes resolved workspace hotkeys" do
+    as_tenant(tenant) do
+      WorkspaceProfile.create!(
+        tenant: tenant,
+        scope: "user",
+        user_id: admin.id,
+        settings: { "hotkeys" => { "ctrl+d" => "duplicate" } }
+      )
+
+      payload = Bids::GridSerializer.call(revision, user: admin, tenant: tenant)
+      expect(payload[:hotkeys]).to eq({ "ctrl+d" => "duplicate" })
+    end
+  end
+
+
   it "exposes kit_production_rate and conditional_highlights for assembled activities" do
     as_tenant(tenant) do
       item = revision.bid_items.create!(

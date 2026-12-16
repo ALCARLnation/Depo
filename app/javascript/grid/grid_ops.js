@@ -157,3 +157,30 @@ export function focusParamsFromSearch(search) {
   if (!activityId && !bidItemId) return null
   return { activityId, bidItemId }
 }
+
+/** Activity id for hotkey duplicate from the primary selected visible row. */
+export function activityIdFromSelection(visibleRows, selection) {
+  if (!Array.isArray(visibleRows) || !selection) return null
+  let rowIdx = -1
+  if (selection.current && Number.isFinite(selection.current.cell?.[1])) {
+    rowIdx = selection.current.cell[1]
+  } else if (selection.rows && typeof selection.rows.first === "function") {
+    rowIdx = selection.rows.first()
+  }
+  if (rowIdx == null || rowIdx < 0) return null
+  const row = visibleRows[rowIdx]
+  if (!row) return null
+  if (row.kind === "activity") return row.record_id
+  if (row.kind === "activity_resource" && typeof row.parent_id === "string") {
+    const m = row.parent_id.match(/^activity:(\d+)$/)
+    return m ? Number(m[1]) : null
+  }
+  return null
+}
+
+/** True when workspace hotkeys map ctrl+d (or cmd+d) to duplicate. */
+export function hotkeyMapsDuplicate(hotkeys) {
+  if (!hotkeys || typeof hotkeys !== "object") return false
+  const action = hotkeys["ctrl+d"] || hotkeys["cmd+d"] || hotkeys["meta+d"]
+  return String(action || "").toLowerCase() === "duplicate"
+}
