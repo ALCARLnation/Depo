@@ -92,6 +92,26 @@ export function lineageColor(lineage) {
   }
 }
 
+/** True when activity production_rate is more than threshold% off kit_production_rate. */
+export function productionOffKit(row, thresholdPct) {
+  if (!row || row.kind !== "activity") return false
+  const rate = Number(row.production_rate)
+  const kit = Number(row.kit_production_rate)
+  const threshold = Number(thresholdPct)
+  if (!Number.isFinite(rate) || !Number.isFinite(kit) || kit === 0) return false
+  if (!Number.isFinite(threshold)) return false
+  return Math.abs(rate - kit) / Math.abs(kit) > threshold / 100
+}
+
+export function productionHighlightTheme(highlights, row, colId) {
+  if (colId !== "production_rate" || !Array.isArray(highlights)) return undefined
+  const rule = highlights.find(
+    (h) => h && h.field === "production_rate" && h.op === "pct_off_kit"
+  )
+  if (!rule || !productionOffKit(row, rule.threshold)) return undefined
+  return { bgCell: "#FEF3C7", textDark: "#92400E" }
+}
+
 export function formatSummaryBar(summary) {
   if (!summary) return "No summary yet"
   return [

@@ -56,7 +56,7 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 
 ## Suggested walkthrough
 
-0. (Optional) Workspace → command “Hide standby rate columns” → reopen the bid grid; Standby column is gone.
+0. (Optional) Workspace → “Hide standby rate columns” and/or “highlight any activity where production is >15% off company kit default” → reopen the grid.
 0b. On the grid, bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.

@@ -5,6 +5,8 @@ import {
   fillDownPatches,
   lineageColor,
   pastePatches,
+  productionHighlightTheme,
+  productionOffKit,
   toggleCollapsed
 } from "../../../app/javascript/grid/grid_ops.js"
 
@@ -47,5 +49,26 @@ describe("grid_ops", () => {
 
   it("lineage colors are distinct", () => {
     assert.notEqual(lineageColor("pinned_kit"), lineageColor("activity_override"))
+  })
+
+  it("detects production rates more than threshold percent off kit", () => {
+    const row = { kind: "activity", production_rate: "120.0000", kit_production_rate: "100.0000" }
+    assert.equal(productionOffKit(row, 15), true)
+    assert.equal(productionOffKit(row, 25), false)
+    assert.equal(productionOffKit({ kind: "bid_item", production_rate: "120" }, 15), false)
+  })
+
+  it("returns amber theme for pct_off_kit production highlights", () => {
+    const row = { kind: "activity", production_rate: "130.0000", kit_production_rate: "100.0000" }
+    const theme = productionHighlightTheme(
+      [{ field: "production_rate", op: "pct_off_kit", threshold: "15" }],
+      row,
+      "production_rate"
+    )
+    assert.equal(theme.bgCell, "#FEF3C7")
+    assert.equal(
+      productionHighlightTheme([], row, "production_rate"),
+      undefined
+    )
   })
 })
