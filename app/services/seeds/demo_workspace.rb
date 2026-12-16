@@ -16,7 +16,7 @@ module Seeds
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
-      :kit_upgrade_offer, :prose_run, :similar_run,
+      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run,
       keyword_init: true
     )
 
@@ -47,9 +47,11 @@ module Seeds
       upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
       prose_run = ensure_assist_prose_applied!(revision, estimator)
       similar_run = ensure_assist_similar_run!(revision, estimator)
+      outlier_run = ensure_assist_outlier_run!(revision, estimator)
 
       print_credentials!(
-        tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer, prose_run, similar_run
+        tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer,
+        prose_run, similar_run, outlier_run
       )
 
       Result.new(
@@ -65,7 +67,8 @@ module Seeds
         low_quote: low_quote,
         kit_upgrade_offer: upgrade_offer,
         prose_run: prose_run,
-        similar_run: similar_run
+        similar_run: similar_run,
+        outlier_run: outlier_run
       )
     ensure
       Current.reset
@@ -258,6 +261,33 @@ module Seeds
       )
     end
 
+    # Completed outlier_scan run (missing_mob/demob ready — do not apply onto golden revision).
+    def ensure_assist_outlier_run!(revision, estimator)
+      existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
+        .where(bid_revision_id: revision.id, run_type: "outlier_scan", status: "completed")
+        .order(:id)
+        .detect { |run| Array(run.suggestions).any? { |s| s["code"].in?(%w[missing_mob missing_demob]) } }
+      return existing if existing
+
+      run = EstimateAssistRun.create!(
+        tenant: revision.tenant,
+        bid_revision: revision,
+        requested_by: estimator,
+        run_type: "outlier_scan",
+        input: {},
+        status: "pending"
+      )
+      EstimateAssistRunJob.perform_now(run.id)
+      run.reload
+      raise "demo outlier_scan assist failed: #{run.error_message}" unless run.completed?
+      unless Array(run.suggestions).any? { |s| s["code"].in?(%w[missing_mob missing_demob]) }
+        raise "demo outlier_scan produced no missing_mob/demob (golden items already named mob?)"
+      end
+
+      @io.puts "Seeded completed Assist outlier_scan run ##{run.id} (Apply mob/demob ready; not applied)."
+      run
+    end
+
     # Completed draft_from_similar run (suggestions only — do not apply onto golden revision).
     def ensure_assist_similar_run!(revision, estimator)
       existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
@@ -387,7 +417,7 @@ module Seeds
       end
     end
 
-    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil)
+    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil, outlier_run = nil)
       @io.puts ""
       @io.puts "=" * 60
       @io.puts "Demo workspace ready (idempotent)"
@@ -402,6 +432,9 @@ module Seeds
       @io.puts "assist:      /bids/#{bid.id}/bid_revisions/#{revision.id}/estimate_assist_runs"
       if similar_run
         @io.puts "assist_similar:/estimate_assist_runs/#{similar_run.id} (Apply structure ready — not applied)"
+      end
+      if outlier_run
+        @io.puts "assist_outlier:/estimate_assist_runs/#{outlier_run.id} (Apply mob/demob ready — not applied)"
       end
       if prose_run
         @io.puts "assist_prose:/estimate_assist_runs/#{prose_run.id} (applied → Generate Proposal prefills)"

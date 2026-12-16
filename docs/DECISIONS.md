@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed completed outlier_scan Assist run
+
+**Decision:** Next slice after draft_from_similar seed is **seed a completed `outlier_scan` Assist run** with `missing_mob` / `missing_demob` suggestions ready (**do not** auto-apply — that would mutate the golden revision).
+
+**Why:** Golden mass-earthwork demo has no mob/demob text, so ApplyOutlier is demoable after one click once a run exists. Same seed pattern as similar/prose without calc risk. WebAuthn still deferred.
+
+**Consequence:** Seed prints the outlier Assist URL; Apply mob/demob stays estimator-driven. Idempotent by completed outlier run containing those codes.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed completed draft_from_similar Assist run
 
 **Decision:** Next slice after quote PDF seed is **seed a completed `draft_from_similar` Assist run** (suggestions ready; **do not** auto-apply structure onto the golden revision).
