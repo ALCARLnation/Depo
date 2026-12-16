@@ -3,6 +3,8 @@ import assert from "node:assert/strict"
 import {
   buildVisibleRows,
   fillDownPatches,
+  findFocusRowIndex,
+  focusParamsFromSearch,
   lineageColor,
   pastePatches,
   productionHighlightTheme,
@@ -70,5 +72,21 @@ describe("grid_ops", () => {
       productionHighlightTheme([], row, "production_rate"),
       undefined
     )
+  })
+
+  it("finds Assist focus rows by activity then bid item", () => {
+    const visible = buildVisibleRows(rows, [])
+    assert.equal(findFocusRowIndex(visible, { activityId: "1" }), 1)
+    assert.equal(findFocusRowIndex(visible, { bidItemId: "2" }), 3)
+    assert.equal(findFocusRowIndex(visible, { activityId: "99", bidItemId: "1" }), 0)
+    assert.equal(findFocusRowIndex(visible, {}), -1)
+  })
+
+  it("parses focus_* query params", () => {
+    assert.deepEqual(focusParamsFromSearch("?focus_activity_id=12&focus_bid_item_id=3"), {
+      activityId: "12",
+      bidItemId: "3"
+    })
+    assert.equal(focusParamsFromSearch(""), null)
   })
 })

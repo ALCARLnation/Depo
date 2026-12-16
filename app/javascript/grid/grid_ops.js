@@ -122,3 +122,34 @@ export function formatSummaryBar(summary) {
     `Total ${summary.total_bid_price}`
   ].join(" · ")
 }
+
+/** Index in visible rows for Assist deep-links (activity preferred over bid item). */
+export function findFocusRowIndex(visibleRows, { activityId, bidItemId } = {}) {
+  if (!Array.isArray(visibleRows) || !visibleRows.length) return -1
+  const activityKey = activityId == null || activityId === "" ? null : String(activityId)
+  const itemKey = bidItemId == null || bidItemId === "" ? null : String(bidItemId)
+
+  if (activityKey) {
+    const idx = visibleRows.findIndex(
+      (row) => row.kind === "activity" && String(row.record_id) === activityKey
+    )
+    if (idx >= 0) return idx
+  }
+
+  if (itemKey) {
+    return visibleRows.findIndex(
+      (row) => row.kind === "bid_item" && String(row.record_id) === itemKey
+    )
+  }
+
+  return -1
+}
+
+/** Read focus_* query params from a location search string. */
+export function focusParamsFromSearch(search) {
+  const params = new URLSearchParams(search || "")
+  const activityId = params.get("focus_activity_id")
+  const bidItemId = params.get("focus_bid_item_id")
+  if (!activityId && !bidItemId) return null
+  return { activityId, bidItemId }
+}
