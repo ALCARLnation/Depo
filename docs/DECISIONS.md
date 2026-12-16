@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Assist sample rate-sheet CSV download
+
+**Decision:** Next slice after use_standby grid column is **Download sample rate sheet** on the Assist quote_parse form — serve existing `demo_rate_sheet.csv` (DZ-01/TRK-01) via `GET …/estimate_assist_runs/sample_rate_sheet`.
+
+**Why:** Same dead end as owner BidItems before #51: fixture + seed exist, but live CSV upload still required hand-crafting headers. Completes the quote_parse walkthrough without Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO step 3; demos can re-run Parse without hunting the fixture path.
+
+---
+
 ## 2026-12-15 — Post-M5: Editable use_standby grid column
 
 **Decision:** Next slice after Executive viewer seed is expose **`use_standby` as an editable boolean column** on equipment resource rows (Architecture §3 standby path). BatchPatch + serializer already supported it; COLUMNS / BidGridApp did not.

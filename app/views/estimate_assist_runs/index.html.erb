@@ -24,7 +24,13 @@
       <input type="file" name="csv" accept=".csv,text/csv" required />
       <button type="submit" class="rounded bg-slate-800 px-3 py-1.5 text-white">Parse &amp; open proposal</button>
     <% end %>
-    <p class="mt-1 text-xs text-slate-500">CSV headers: code, operating_rate</p>
+    <p class="mt-1 text-xs text-slate-500">
+      CSV headers: code, operating_rate ·
+      <%= link_to "Download sample rate sheet",
+            sample_rate_sheet_bid_bid_revision_estimate_assist_runs_path(@bid, @revision),
+            class: "underline" %>
+      (DZ-01 / TRK-01 — same fixture as the seeded Quote parse run)
+    </p>
   </div>
 </section>
 

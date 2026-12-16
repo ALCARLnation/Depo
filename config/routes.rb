@@ -43,7 +43,11 @@ Rails.application.routes.draw do
           get :download
         end
       end
-      resources :estimate_assist_runs, only: %i[ index create ]
+      resources :estimate_assist_runs, only: %i[ index create ] do
+        collection do
+          get :sample_rate_sheet
+        end
+      end
       resources :kit_upgrade_offers, only: %i[ create ]
     end
   end
