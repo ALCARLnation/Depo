@@ -30,6 +30,8 @@ module Seeds
     DEMO_CONDITIONAL_HIGHLIGHTS = [
       { "field" => "production_rate", "op" => "pct_off_kit", "threshold" => "15" }
     ].freeze
+    ZERO_DOLLAR_ITEM_NO = "DEMO-Z$".freeze
+    ZERO_DOLLAR_DESCRIPTION = "Placeholder scope (zero-dollar Assist demo)".freeze
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :viewer, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
@@ -69,6 +71,8 @@ module Seeds
       summary = ensure_summary_notes!(revision)
       # Sold override before outlier seed so extreme_unbalanced is present on the Assist run.
       ensure_sold_unit_price_demo!(revision)
+      # $0 direct + activity before outlier seed so zero_dollar_item Open-in-grid is demoable.
+      ensure_zero_dollar_demo_item!(revision)
       outlier_run = ensure_assist_outlier_run!(revision, estimator)
       quote_parse_run = ensure_assist_quote_parse_run!(revision, estimator)
 
@@ -322,7 +326,51 @@ module Seeds
       )
     end
 
-    # Completed outlier_scan run (mob/demob + expired_quote + extreme_unbalanced when applicable).
+    # Direct BidItem with activity but $0 direct_cost so OutlierAuditor flags zero_dollar_item.
+    # Position first (not last) so pro_rata_cost remainder stays on haul directs — no golden-total churn.
+    # Idempotent by owner_item_no. Does not touch golden fixtures.
+    def ensure_zero_dollar_demo_item!(revision)
+      existing = revision.bid_items.find_by(owner_item_no: ZERO_DOLLAR_ITEM_NO)
+      if existing
+        if existing.direct? && existing.activities.any? && existing.direct_cost.to_d.zero?
+          return existing
+        end
+      end
+
+      item = existing || revision.bid_items.new(
+        tenant: revision.tenant,
+        owner_item_no: ZERO_DOLLAR_ITEM_NO
+      )
+      item.assign_attributes(
+        description: ZERO_DOLLAR_DESCRIPTION,
+        qty: "1.0000",
+        unit: "LS",
+        item_type: "direct",
+        position: -1,
+        direct_cost: "0"
+      )
+      item.save!
+      if item.activities.none?
+        item.activities.create!(
+          tenant: revision.tenant,
+          description: "Scope TBD — needs crew/structure",
+          qty: "1.0000",
+          unit: "LS",
+          calc_mode: "fixed_hours",
+          duration_hours: "0",
+          position: 0
+        )
+      end
+      # No resources → stays $0 after recalculate; first position avoids absorbing spread remainder.
+      revision.recalculate! unless revision.frozen?
+      item.reload
+      raise "demo zero-dollar item still has cost" unless item.direct_cost.to_d.zero?
+
+      @io.puts "Seeded zero-dollar BidItem #{ZERO_DOLLAR_ITEM_NO} (Assist zero_dollar_item Open-in-grid)."
+      item
+    end
+
+    # Completed outlier_scan run (mob/demob + zero_dollar + expired_quote + extreme_unbalanced when applicable).
     # Do not apply onto golden revision.
     def ensure_assist_outlier_run!(revision, estimator)
       expired_needed = Quote.unscoped_for_tenant(revision.tenant)
@@ -330,12 +378,20 @@ module Seeds
         .expired
         .exists?
       unbalance_needed = revision.bid_items.any? { |i| EstimateAssist::OutlierAuditor.extreme_unbalance?(i) }
+      zero_dollar_needed = revision.bid_items.any? { |i|
+        i.direct? && i.direct_cost.to_d.zero? && i.activities.any?
+      }
 
       existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
         .where(bid_revision_id: revision.id, run_type: "outlier_scan", status: "completed")
         .order(:id)
         .detect { |run|
-          outlier_seed_complete?(run, expired_needed: expired_needed, unbalance_needed: unbalance_needed)
+          outlier_seed_complete?(
+            run,
+            expired_needed: expired_needed,
+            unbalance_needed: unbalance_needed,
+            zero_dollar_needed: zero_dollar_needed
+          )
         }
       return existing if existing
 
@@ -350,19 +406,26 @@ module Seeds
       EstimateAssistRunJob.perform_now(run.id)
       run.reload
       raise "demo outlier_scan assist failed: #{run.error_message}" unless run.completed?
-      unless outlier_seed_complete?(run, expired_needed: expired_needed, unbalance_needed: unbalance_needed)
+      unless outlier_seed_complete?(
+        run,
+        expired_needed: expired_needed,
+        unbalance_needed: unbalance_needed,
+        zero_dollar_needed: zero_dollar_needed
+      )
         raise "demo outlier_scan missing expected suggestions " \
-              "(mob/demob#{' + expired_quote' if expired_needed}#{' + extreme_unbalanced' if unbalance_needed})"
+              "(mob/demob#{' + zero_dollar_item' if zero_dollar_needed}" \
+              "#{' + expired_quote' if expired_needed}#{' + extreme_unbalanced' if unbalance_needed})"
       end
 
       @io.puts "Seeded completed Assist outlier_scan run ##{run.id} " \
-               "(Apply mob/demob ready; expired_quote / extreme_unbalanced when applicable; not applied)."
+               "(Apply mob/demob ready; zero_dollar / expired_quote / extreme_unbalanced when applicable; not applied)."
       run
     end
 
-    def outlier_seed_complete?(run, expired_needed:, unbalance_needed:)
+    def outlier_seed_complete?(run, expired_needed:, unbalance_needed:, zero_dollar_needed:)
       codes = Array(run.suggestions).map { |s| s["code"] }
       return false unless codes.intersect?(%w[missing_mob missing_demob])
+      return false if zero_dollar_needed && !codes.include?("zero_dollar_item")
       return false if expired_needed && !codes.include?("expired_quote")
       return false if unbalance_needed && !codes.include?("extreme_unbalanced")
 
@@ -604,7 +667,8 @@ module Seeds
         @io.puts "assist_similar:/estimate_assist_runs/#{similar_run.id} (Apply structure ready — not applied)"
       end
       if outlier_run
-        @io.puts "assist_outlier:/estimate_assist_runs/#{outlier_run.id} (Apply mob/demob ready — not applied)"
+        @io.puts "assist_outlier:/estimate_assist_runs/#{outlier_run.id} " \
+                 "(Apply mob/demob + zero_dollar Open-in-grid ready — not applied)"
       end
       if quote_parse_run
         proposal_id = Array(quote_parse_run.suggestions)

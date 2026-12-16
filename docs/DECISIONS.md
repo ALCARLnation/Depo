@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed zero_dollar Assist item
+
+**Decision:** Next slice after Util/Waste grid columns is seed a **$0 direct BidItem** (`DEMO-Z$`) with an activity (no resources) so OutlierAuditor flags `zero_dollar_item` and Open-in-grid is one-click. Position first so pro_rata spread remainder stays on haul directs.
+
+**Why:** Auditor + Open-in-grid already work; demo outlier seed never produced a $0 direct. Ranks above Dashboard hub (domain Assist gap vs meta links). No Calc formula / golden fixture edits; WebAuthn deferred.
+
+**Consequence:** DEMO step 3; re-seed recreates outlier_scan when the suggestion was missing.
+
+---
+
 ## 2026-12-15 — Post-M5: Editable utilization_factor + waste_pct grid columns
 
 **Decision:** Next slice after winning-budget CSV enrichment is expose **`utilization_factor` (Util) and `waste_pct` (Waste %)** as editable grid columns on resource rows. BatchPatch + Calc already consume them; COLUMNS / BidGridApp did not.
