@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed estimator hide-standby + production highlights
+
+**Decision:** Next slice after Ctrl+D hotkeys is **seed estimator `hidden_columns` / `conditional_highlights`** (standby hidden; production >15% off kit) alongside the existing ctrl+d mapping so DEMO step 0 is visible without typing.
+
+**Why:** Grid already honors those prefs (#30/#34); demos still required the command bar. Fill blanks only. WebAuthn still deferred.
+
+**Consequence:** Sign in as estimator → open grid with standby hidden and production highlights active out of the box.
+
+---
+
 ## 2026-12-15 — Post-M5: Grid hotkeys Ctrl+D → duplicate activity
 
 **Decision:** Next slice after extreme_unbalanced is **honor workspace `hotkeys`** — expose them on grid JSON, wire Ctrl/Cmd+D when mapped to `duplicate`, and add `Bids::ActivityDuplicator` (+ grid POST). Demo seeds estimator `ctrl+d → duplicate`.
