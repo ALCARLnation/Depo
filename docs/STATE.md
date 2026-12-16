@@ -1,23 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Bid list margin summaries (**in progress**)  
-**Branch:** `cursor/bids-margin-summaries-1eda`  
-**Last updated:** 2026-12-15 20:54 America/Denver
+**Current milestone:** Post-M5 polish — DiffSet side-by-side domain diff (**in progress**)  
+**Branch:** `cursor/diffset-side-by-side-1eda`  
+**Last updated:** 2026-12-15 20:58 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through admin AuditEvent viewer [#47](https://github.com/ALCARLnation/Depo/pull/47)
+- [x] Through bid list margin summaries [#48](https://github.com/ALCARLnation/Depo/pull/48)
 
 ### This slice
-- [x] Bids index Total + Margin from latest BidSummary
-- [x] Spec + DEMO/DECISIONS
+- [x] Kits::DiffSet.side_by_side structured rows
+- [x] Proposal show Before/After tables (+ partial approve cards)
+- [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-139 examples, 0 failures
+140 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings

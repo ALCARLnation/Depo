@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: DiffSet side-by-side domain diff
+
+**Decision:** Next slice after bid list margins is **domain-language side-by-side Before/After** on `KitChangeProposal` show via `Kits::DiffSet.side_by_side` (Architecture Tier A Review UX). Keep string `preview` for audits.
+
+**Why:** Partial approve (#45) + quote_parse multi-op seed made DiffSet demos live, but review was still a single-line list. Side-by-side matches Architecture copy without Calc/golden or WebAuthn risk.
+
+**Consequence:** Proposal show renders Field / Before / After tables; multi-op checkboxes wrap each op card.
+
+---
+
 ## 2026-12-15 — Post-M5: Bid list margin summaries
 
 **Decision:** Next slice after AuditEvent viewer is **total + margin on the Bids index** from each bid’s latest `BidSummary` (Architecture Executive “read-only bid list, margin summaries”).
