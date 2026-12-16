@@ -17,12 +17,16 @@
 ## Test output
 
 ```text
-$ (pending — run before PR)
+$ bundle exec rspec
+126 examples, 0 failures
+
+$ bundle exec brakeman --no-pager
+0 security warnings
 ```
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: WebAuthn deferred; further demo polish.
+Watch CI on [#42](https://github.com/ALCARLnation/Depo/pull/42); squash-merge when green. WebAuthn deferred.
 
 ## Blockers / retry log
 
