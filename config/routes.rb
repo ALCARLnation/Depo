@@ -22,6 +22,7 @@ Rails.application.routes.draw do
         post :freeze
         get :export
         get :export_json
+        get :sample_owner_items
         post :import
       end
       resource :grid, only: %i[ show update ], controller: "bids/grid" do

@@ -50,7 +50,11 @@
       <input type="file" name="csv" accept=".csv,text/csv" required class="text-sm" />
       <button type="submit" class="rounded bg-slate-800 px-3 py-1.5 text-white">Import</button>
     <% end %>
-    <p class="mt-1 text-slate-500">Headers: owner_item_no, description, qty, unit, item_type</p>
+    <p class="mt-1 text-slate-500">
+      Headers: owner_item_no, description, qty, unit, item_type ·
+      <%= link_to "Download sample CSV", sample_owner_items_bid_bid_revision_path(@bid, @revision), class: "underline" %>
+      (adds alternate line items; safe on the demo haul bid)
+    </p>
   </div>
 <% end %>
 
