@@ -66,3 +66,4 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 4. Quotes package → open stub PDFs → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Open summary → review seeded strategy / unbalance notes (edit optional) → freeze → **Export winning budget JSON** (Ops/PM stub) → generate proposal PDF.
 6. Sign in as **admin** → **Audit** nav → filter freezes / DiffSet approvals / JSON exports (immutable trail).
+7. **Bids** list shows latest revision **total** + **margin** for executive scan (open any bid → grid/summary as usual).

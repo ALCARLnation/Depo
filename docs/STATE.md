@@ -1,24 +1,23 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Admin AuditEvent viewer (**in progress**)  
-**Branch:** `cursor/audit-event-viewer-1eda`  
-**Last updated:** 2026-12-15 20:51 America/Denver
+**Current milestone:** Post-M5 polish — Bid list margin summaries (**in progress**)  
+**Branch:** `cursor/bids-margin-summaries-1eda`  
+**Last updated:** 2026-12-15 20:54 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through winning-budget JSON export [#46](https://github.com/ALCARLnation/Depo/pull/46)
+- [x] Through admin AuditEvent viewer [#47](https://github.com/ALCARLnation/Depo/pull/47)
 
 ### This slice
-- [x] Admin audit_events index/show + nav link
-- [x] Action filter + request specs
-- [x] DEMO/DECISIONS
+- [x] Bids index Total + Margin from latest BidSummary
+- [x] Spec + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-138 examples, 0 failures
+139 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
