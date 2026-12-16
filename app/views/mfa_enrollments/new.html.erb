@@ -1,0 +1,27 @@
+<% content_for :title, "Enable MFA" %>
+
+<h1 class="mb-2 text-2xl font-semibold">Enable authenticator MFA</h1>
+<p class="mb-4 max-w-xl text-sm text-slate-600">
+  Architecture requires MFA before enabling the Agent Connector or minting tokens.
+  Add this account to an authenticator app (TOTP), then confirm with a code.
+</p>
+
+<section class="mb-6 max-w-xl space-y-3 rounded border border-slate-200 bg-white p-4 text-sm">
+  <div>
+    <p class="font-medium">Secret</p>
+    <code class="mt-1 block break-all rounded bg-slate-100 px-2 py-1"><%= @user.otp_secret %></code>
+  </div>
+  <div>
+    <p class="font-medium">Provisioning URI</p>
+    <code class="mt-1 block break-all rounded bg-slate-100 px-2 py-1 text-xs"><%= @provisioning_uri %></code>
+  </div>
+</section>
+
+<%= form_with url: mfa_enrollment_path, method: :post, class: "max-w-sm space-y-3" do %>
+  <div>
+    <label class="block text-sm font-medium" for="otp_code">Authenticator code</label>
+    <input type="text" name="otp_code" id="otp_code" inputmode="numeric" autocomplete="one-time-code"
+           required maxlength="8" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" />
+  </div>
+  <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-sm text-white">Confirm &amp; enable MFA</button>
+<% end %>

@@ -63,6 +63,9 @@ Rails.application.routes.draw do
     post :revoke_token
   end
 
+  resource :mfa_enrollment, only: %i[ new create destroy ]
+  resource :mfa_challenge, only: %i[ new create ]
+
   namespace :api do
     namespace :v1 do
       post "mcp", to: "mcp#create"
