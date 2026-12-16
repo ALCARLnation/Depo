@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo sign-in persona quick-fills
+
+**Decision:** Next slice after Dashboard walkthrough hub is **persona quick-fill links** on `/session/new` when `demo-civil` exists — Estimator / Admin / Viewer prefill `tenant_slug` + email; shared password shown for paste.
+
+**Why:** Hub removes post-login hunting; first-mile still required typing slug/email/password from DEMO.md. Highest remaining demo friction without Calc/golden or WebAuthn risk. Hidden when demo tenant absent.
+
+**Consequence:** `Demo::SignInPersonas` + session form strip; DEMO Sign-in section updated.
+
+---
+
 ## 2026-12-15 — Post-M5: Dashboard demo walkthrough hub
 
 **Decision:** Next slice after zero_dollar Assist seed is a **Demo walkthrough** section on the Dashboard for `demo-civil` — numbered deep-links matching `docs/DEMO.md` (workspace, grid, kit upgrade, DiffSet, Assist, quotes, summary, Audit for admins, viewer hint).
