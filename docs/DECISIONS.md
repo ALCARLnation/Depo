@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Admin AuditEvent viewer
+
+**Decision:** Next slice after winning-budget JSON export is a **read-only admin Audit trail** (`/audit_events`) listing recent immutable `AuditEvent`s with action filter + detail payload view.
+
+**Why:** Architecture Executive/Auditor persona needs revision & approval audit trails; events were write-only. Highest remaining demo polish without Calc/golden or WebAuthn risk. Admin-only (owner/admin).
+
+**Consequence:** Admin nav **Audit** → filter freezes / DiffSet / exports; demo walkthrough step 6.
+
+---
+
 ## 2026-12-15 — Post-M5: Frozen winning-budget JSON export stub
 
 **Decision:** Next slice after DiffSet partial approve is **`Bids::JsonExporter`** + `GET …/export_json` — Architecture Ops/PM “frozen winning budget CSV/JSON export stub.” Draft exports as `estimate_snapshot`; frozen exports as `winning_budget`. String decimals only.

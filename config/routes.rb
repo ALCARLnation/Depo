@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resources :passwords, param: :token
 
   resources :kit_revisions, only: %i[ index show ]
+  resources :audit_events, only: %i[ index show ]
   resources :kit_change_proposals, only: %i[ index show new create ] do
     member do
       post :approve
