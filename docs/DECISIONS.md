@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Honor workspace hidden_columns in bid grid
+
+**Decision:** Next slice after Assist demo seeds is **wire `WorkspaceProfiles::Resolver` `hidden_columns` into `Bids::GridSerializer`** so command-bar prefs (e.g. Hide standby) actually change the Glide grid.
+
+**Why:** Command bar already persisted `hidden_columns`, but the grid ignored them — DEMO workspace step was a dead end. Highest remaining demo polish without schema/WebAuthn/calc risk. `label` is never hidden.
+
+**Consequence:** Grid JSON columns filter per Current.user resolved workspace; payload includes `hidden_columns` for transparency. No Current.user → all columns (seeds/specs).
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed completed outlier_scan Assist run
 
 **Decision:** Next slice after draft_from_similar seed is **seed a completed `outlier_scan` Assist run** with `missing_mob` / `missing_demob` suggestions ready (**do not** auto-apply — that would mutate the golden revision).

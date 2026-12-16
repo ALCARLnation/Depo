@@ -56,6 +56,7 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 
 ## Suggested walkthrough
 
+0. (Optional) Workspace → command “Hide standby rate columns” → reopen the bid grid; Standby column is gone.
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
 3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure) or **Outlier scan** (Apply mob/demob). Also try Proposal prose (already applied onto the summary).
