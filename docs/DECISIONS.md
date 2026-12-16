@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Apply outlier missing_mob / missing_demob
+
+**Decision:** Next slice after demo-seed ApplyProse is **EstimateAssist::ApplyOutlier** — insert lump-sum MOB/DEMOB BidItems from `outlier_scan` suggestions (not production_outlier / zero_dollar auto-fixes).
+
+**Why:** Closes another Assist → estimate loop with clear demo UX; safer than inventing production rates. No Calc::Engine / golden changes.
+
+**Consequence:** Apply marks `applied_at` + `applied_to_bid_item_id`; frozen revisions blocked via `Bids::FrozenError`.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed applies Assist proposal prose
 
 **Decision:** After MFA landed, next slice is **demo seed ApplyProse** — seed a completed `proposal_prose` Assist run and apply it onto the demo bid summary so Generate Proposal prefills out of the box.
