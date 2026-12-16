@@ -37,7 +37,8 @@ const COLUMN_ORDER = [
   "spread_allocation",
   "lineage",
   "calc_mode",
-  "rationale_note"
+  "rationale_note",
+  "rationale_tags"
 ]
 
 function indentLabel(row, hasChildren, collapsed) {
@@ -197,7 +198,8 @@ export default function BidGridApp({
       }
 
       const raw = row[colId]
-      const display = raw == null ? "" : String(raw)
+      const display =
+        raw == null ? "" : Array.isArray(raw) ? raw.join(", ") : String(raw)
 
       return {
         kind: GridCellKind.Text,
@@ -219,17 +221,35 @@ export default function BidGridApp({
         const note = window.prompt(prompt.message || "Optional rationale for this rate override?", "")
         if (note == null) continue
         const trimmed = String(note).trim()
-        if (!trimmed) continue
-        const field =
-          prompt.kind === "bid_summary"
-            ? prompt.field || "unbalance_rationale"
-            : "rationale_note"
-        followUps.push({
-          kind: prompt.kind,
-          id: prompt.id,
-          field,
-          value: trimmed
-        })
+        if (trimmed) {
+          const field =
+            prompt.kind === "bid_summary"
+              ? prompt.field || "unbalance_rationale"
+              : "rationale_note"
+          followUps.push({
+            kind: prompt.kind,
+            id: prompt.id,
+            field,
+            value: trimmed
+          })
+        }
+        if (prompt.capture_tags && prompt.kind !== "bid_summary") {
+          const suggested = Array.isArray(prompt.suggested_tags)
+            ? prompt.suggested_tags.join(", ")
+            : "wet_soil, tight_access, night_work, union_rule"
+          const tags = window.prompt(
+            `Optional tags (comma-separated). Examples: ${suggested}`,
+            ""
+          )
+          if (tags != null && String(tags).trim()) {
+            followUps.push({
+              kind: prompt.kind,
+              id: prompt.id,
+              field: "rationale_tags",
+              value: String(tags).trim()
+            })
+          }
+        }
       }
       if (!followUps.length) {
         onStatus?.("Saved · recalculated (rationale skipped)")

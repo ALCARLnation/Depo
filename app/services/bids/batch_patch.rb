@@ -8,13 +8,15 @@ module Bids
   class BatchPatch
     ALLOWED = {
       "bid_item" => %w[qty description unit sold_unit_price],
-      "activity" => %w[qty description production_rate calc_mode rationale_note],
+      "activity" => %w[qty description production_rate calc_mode rationale_note rationale_tags],
       "activity_resource" => %w[
         qty base_rate utilization_factor waste_pct
-        ownership_rate operating_rate standby_rate use_standby rationale_note
+        ownership_rate operating_rate standby_rate use_standby rationale_note rationale_tags
       ],
       "bid_summary" => %w[unbalance_rationale]
     }.freeze
+
+    SUGGESTED_RATIONALE_TAGS = %w[wet_soil tight_access night_work union_rule].freeze
 
     NUMERIC_FIELDS = %w[
       qty production_rate base_rate utilization_factor waste_pct sold_unit_price
@@ -77,6 +79,7 @@ module Bids
       return unless RATIONALE_WATCH_FIELDS.include?(field)
       return unless kind.in?(%w[activity activity_resource])
       return if record.respond_to?(:rationale_note) && record.rationale_note.present?
+      return if record.respond_to?(:rationale_tags) && Array(record.rationale_tags).any?
       return unless significant_override?(before, after)
 
       @rationale_prompts << {
@@ -85,6 +88,8 @@ module Bids
         field: field,
         before: before && Bids::DecimalFormat.call(before),
         after: after && Bids::DecimalFormat.call(after),
+        capture_tags: true,
+        suggested_tags: SUGGESTED_RATIONALE_TAGS,
         message: "Rate override >10% on #{field} (#{Bids::DecimalFormat.call(before)} → #{Bids::DecimalFormat.call(after)}). Optional rationale?"
       }
     end
@@ -155,10 +160,20 @@ module Bids
     def coerce(field, value)
       return ActiveModel::Type::Boolean.new.cast(value) if field == "use_standby"
       return value.to_s if field == "unbalance_rationale"
+      return normalize_tags(value) if field == "rationale_tags"
       return value unless NUMERIC_FIELDS.include?(field)
       return nil if value.nil? || value.to_s.strip.empty?
 
       BigDecimal(value.to_s)
+    end
+
+    def normalize_tags(value)
+      list = case value
+      when Array then value
+      when String then value.split(/[,;]/)
+      else Array(value)
+      end
+      list.map { |t| t.to_s.strip.downcase.gsub(/\s+/, "_") }.reject(&:blank?).uniq
     end
   end
 end

@@ -293,6 +293,45 @@ RSpec.describe "Bids grid contract" do
       expect(prompts.size).to eq(2)
       expect(prompts.map { |p| p[:field] }).to contain_exactly("operating_rate", "production_rate")
       expect(prompts.first[:message]).to match(/>10%/)
+      expect(prompts).to all(include(capture_tags: true))
+      expect(prompts.first[:suggested_tags]).to include("wet_soil", "tight_access")
+    end
+  end
+
+  it "persists rationale_tags from BatchPatch and skips prompt when tags already present" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "production", production_rate: "100.0000",
+        position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "85.0000", operating_rate: "55.0000", standby_rate: "40.0000",
+        rate_source_lineage: "pinned_kit", position: 0
+      )
+
+      tagged = Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [
+          { "kind" => "activity_resource", "id" => ar.id, "field" => "rationale_tags", "value" => "Wet Soil, tight access" }
+        ]
+      )
+      expect(ar.reload.rationale_tags).to eq(%w[wet_soil tight_access])
+      expect(tagged[:rows].find { |r| r[:kind] == "activity_resource" }[:rationale_tags]).to eq(%w[wet_soil tight_access])
+
+      prompted = Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [
+          { "kind" => "activity_resource", "id" => ar.id, "field" => "operating_rate", "value" => "80.0000" }
+        ]
+      )
+      expect(prompted[:rationale_prompts]).to eq([])
     end
   end
 

@@ -1,23 +1,26 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — DiffSet rebase warning seed (**in progress**)  
-**Branch:** `cursor/demo-seed-diffset-rebase-1eda`  
-**Last updated:** 2026-12-15 21:44 America/Denver
+**Current milestone:** Post-M5 polish — rationale_tags on rate overrides (**in progress**)  
+**Branch:** `cursor/rationale-tags-prompt-1eda`  
+**Last updated:** 2026-12-15 21:47 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through demo sign-in personas [#59](https://github.com/ALCARLnation/Depo/pull/59)
+- [x] Through DiffSet rebase warning seed [#60](https://github.com/ALCARLnation/Depo/pull/60)
 
 ### This slice
-- [x] Open EX-336 before kit-upgrade HEAD bump + DZ-01 repair bump for legacy
-- [x] Specs + DEMO/DECISIONS/hub hint
+- [x] BatchPatch + grid Tags column + prompt capture_tags
+- [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-161 examples, 0 failures
+162 examples, 0 failures
+
+$ yarn test:js
+11 pass
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -25,7 +28,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Watch CI; squash-merge when green. WebAuthn deferred. Next scout alt: hub DiffSet dual-link or rationale_tags.
+Watch CI; squash-merge when green. WebAuthn deferred. Next alt: hub DiffSet dual-link.
 
 ## Blockers / retry log
 

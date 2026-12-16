@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Rate-override rationale_tags capture
+
+**Decision:** Next slice after DiffSet rebase seed is complete Architecture §10.2 **rationale_tags** on rate overrides — BatchPatch/EDITABLE/COLUMNS + grid Tags column; >10% override prompt offers optional note then optional comma-separated tags (`wet_soil`, `tight_access`, …). Skip prompt when note **or** tags already present.
+
+**Why:** Schema + ApplySimilar already wrote tags; grid only captured `rationale_note`. Ranks above hub quote_parse dual-link (domain “why” vs meta links). No Calc/golden/WebAuthn.
+
+**Consequence:** DEMO step 0b; tags normalize to lowercase snake tokens.
+
+---
+
 ## 2026-12-15 — Post-M5: Seed DiffSet rebase warning (EX-336 behind HEAD)
 
 **Decision:** Next slice after sign-in personas is seed the open EX-336 DiffSet **behind published HEAD** so the amber rebase banner demos one-click. Open proposal is created before the kit-upgrade EX-336 HEAD bump; legacy seeds that opened after the bump get a lasting **DZ-01** HEAD bump (`REBASE_BUMP_TITLE`) so EX-336 DiffSet content stays intact.
