@@ -64,6 +64,6 @@ gem "rspec-rails", "~> 7.0", groups: [ :development, :test ]
 gem "dentaku", "~> 3.5"
 gem "csv"
 
-gem "liquid", "= 5.14"
+gem "liquid", "5.14.1"
 gem "grover", "= 2.0"
 gem "rotp", "~> 6.3"
