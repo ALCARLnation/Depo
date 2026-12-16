@@ -119,7 +119,7 @@ module Demo
       Step.new(
         number: "2",
         title: "DiffSet proposal",
-        hint: "Side-by-side Before/After → Approve / Reject / Revert (or Approve selected).",
+        hint: "Amber rebase banner (HEAD moved) → side-by-side Before/After → Approve / Reject / Revert.",
         path: kit_change_proposal_path(open_proposal),
         badge: nil
       )

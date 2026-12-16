@@ -1,17 +1,17 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — demo sign-in personas (**in progress**)  
-**Branch:** `cursor/demo-signin-quicklinks-1eda`  
-**Last updated:** 2026-12-15 21:38 America/Denver
+**Current milestone:** Post-M5 polish — DiffSet rebase warning seed (**in progress**)  
+**Branch:** `cursor/demo-seed-diffset-rebase-1eda`  
+**Last updated:** 2026-12-15 21:44 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through Dashboard walkthrough hub [#58](https://github.com/ALCARLnation/Depo/pull/58)
+- [x] Through demo sign-in personas [#59](https://github.com/ALCARLnation/Depo/pull/59)
 
 ### This slice
-- [x] `Demo::SignInPersonas` + session/new quick-fills
-- [x] Specs + DEMO/DECISIONS
+- [x] Open EX-336 before kit-upgrade HEAD bump + DZ-01 repair bump for legacy
+- [x] Specs + DEMO/DECISIONS/hub hint
 
 ## Test output
 
@@ -25,7 +25,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Watch CI; squash-merge when green. WebAuthn deferred.
+Watch CI; squash-merge when green. WebAuthn deferred. Next scout alt: hub DiffSet dual-link or rationale_tags.
 
 ## Blockers / retry log
 

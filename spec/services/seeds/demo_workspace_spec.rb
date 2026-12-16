@@ -60,6 +60,8 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(quote_parse_proposal.diff_set.map { |op| op["code"] }).to include("DZ-01", "TRK-01")
       expect(first.open_proposal).to be_open
       expect(first.open_proposal.id).not_to eq(quote_parse_proposal.id)
+      head = KitRevision.unscoped_for_tenant(first.tenant).published.order(version: :desc).first
+      expect(head.id).not_to eq(first.open_proposal.base_kit_revision_id)
       expect(first.quote.status).to eq("received")
       expect(first.quote.vendor_name).to eq("Rocky Mountain Haul LLC")
       expect(first.quote.amount.to_d).to eq(BigDecimal("78500.00"))
