@@ -19,21 +19,32 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.prose_run.suggestions.first["applied_at"]).to be_present
       expect(first.open_proposal).to be_open
       expect(first.quote.status).to eq("received")
+      expect(first.quote.vendor_name).to eq("Rocky Mountain Haul LLC")
+      expect(first.quote.amount.to_d).to eq(BigDecimal("78500.00"))
       expect(first.quote.scope_links.first["bid_item_id"]).to be_present
+      expect(first.low_quote.status).to eq("received")
+      expect(first.low_quote.vendor_name).to eq("Peak Range Trucking Co")
+      expect(first.low_quote.amount.to_d).to eq(BigDecimal("72000.00"))
+      expect(first.low_quote.amount.to_d).to be < first.quote.amount.to_d
+      expect(first.quote_package.quotes.count).to eq(2)
     end
 
     bid_count = Bid.unscoped_for_tenant(first.tenant).count
     open_count = KitChangeProposal.unscoped_for_tenant(first.tenant).where(status: "open").count
     assist_count = EstimateAssistRun.unscoped_for_tenant(first.tenant).where(run_type: "proposal_prose").count
+    quote_count = Quote.unscoped_for_tenant(first.tenant).count
 
     second = described_class.call!(io: StringIO.new)
     expect(Bid.unscoped_for_tenant(second.tenant).count).to eq(bid_count)
     expect(KitChangeProposal.unscoped_for_tenant(second.tenant).where(status: "open").count).to eq(open_count)
     expect(EstimateAssistRun.unscoped_for_tenant(second.tenant).where(run_type: "proposal_prose").count).to eq(assist_count)
+    expect(Quote.unscoped_for_tenant(second.tenant).count).to eq(quote_count)
     expect(second.bid.id).to eq(first.bid.id)
     expect(second.prose_run.id).to eq(first.prose_run.id)
+    expect(second.low_quote.id).to eq(first.low_quote.id)
     expect(io.string).to include("admin@demo-civil.local")
     expect(io.string).to include("DemoPass123!")
     expect(io.string).to include("Generate Proposal prefills")
+    expect(io.string).to include("decision_reason")
   end
 end

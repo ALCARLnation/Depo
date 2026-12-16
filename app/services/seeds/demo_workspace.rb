@@ -15,8 +15,8 @@ module Seeds
     QUOTE_PACKAGE_NAME = "Demo Haul Subquotes"
 
     Result = Struct.new(
-      :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :kit_upgrade_offer,
-      :prose_run,
+      :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
+      :kit_upgrade_offer, :prose_run,
       keyword_init: true
     )
 
@@ -43,7 +43,7 @@ module Seeds
       ensure_history_proposal!(tenant, admin, kit)
       ensure_head_rate_bump!(tenant, admin)
       open_proposal = ensure_open_proposal!(tenant, estimator, kit)
-      package, quote = ensure_quote_package!(tenant, revision)
+      package, quote, low_quote = ensure_quote_package!(tenant, revision)
       upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
       prose_run = ensure_assist_prose_applied!(revision, estimator)
 
@@ -59,6 +59,7 @@ module Seeds
         open_proposal: open_proposal,
         quote_package: package,
         quote: quote,
+        low_quote: low_quote,
         kit_upgrade_offer: upgrade_offer,
         prose_run: prose_run
       )
@@ -287,25 +288,56 @@ module Seeds
         end
 
       item = revision.bid_items.order(:position, :id).find { |i| i.direct? } || revision.bid_items.first
-      quote = package.quotes.unscoped_for_tenant(tenant).find_or_initialize_by(vendor_name: "Rocky Mountain Haul LLC")
+      scope_links = [
+        {
+          "bid_item_id" => item&.id,
+          "owner_item_no" => item&.owner_item_no,
+          "description" => item&.description
+        }.compact
+      ]
+
+      # Higher received quote — award requires decision_reason once a lower sibling exists.
+      quote = upsert_demo_quote!(
+        tenant: tenant,
+        revision: revision,
+        package: package,
+        vendor_name: "Rocky Mountain Haul LLC",
+        amount: "78500.00",
+        notes: "Preferred haul vendor (higher) — award-above-low needs a decision reason",
+        scope_links: scope_links
+      )
+
+      # Lower received quote so demos can exercise award-above-low without manual entry.
+      low_quote = upsert_demo_quote!(
+        tenant: tenant,
+        revision: revision,
+        package: package,
+        vendor_name: "Peak Range Trucking Co",
+        amount: "72000.00",
+        notes: "Low bidder — missing traffic control & bonding (demo award-above-low)",
+        scope_links: scope_links
+      )
+
+      [ package, quote, low_quote ]
+    end
+
+    def upsert_demo_quote!(tenant:, revision:, package:, vendor_name:, amount:, notes:, scope_links:)
+      quote = package.quotes.unscoped_for_tenant(tenant).find_or_initialize_by(vendor_name: vendor_name)
+      # Leave awarded/rejected quotes alone so a walkthrough award survives re-seed.
+      return quote if quote.persisted? && quote.status.in?(%w[awarded rejected])
+
       quote.assign_attributes(
         tenant: tenant,
         bid_revision: revision,
         quote_package: package,
-        amount: "78500.00",
+        amount: amount,
         status: "received",
         replaces_self_perform: false,
-        notes: "Received trucking quote for haul fleet scope",
-        scope_links: [
-          {
-            "bid_item_id" => item&.id,
-            "owner_item_no" => item&.owner_item_no,
-            "description" => item&.description
-          }.compact
-        ]
+        notes: notes,
+        scope_links: scope_links
       )
       quote.save!
-      [ package, quote ]
+      quote
     end
 
     def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run)
@@ -326,6 +358,7 @@ module Seeds
       end
       @io.puts "proposal:    /kit_change_proposals/#{proposal.id}"
       @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
+      @io.puts "             (two received quotes — award Rocky Mountain to demo decision_reason)"
       @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts/new (freeze first)"
       if upgrade_offer
         @io.puts "kit_upgrade: /kit_upgrade_offers/#{upgrade_offer.id}"

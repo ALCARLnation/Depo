@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed second quote for award-above-low
+
+**Decision:** Next slice after award `decision_reason` is **demo seed a second lower received quote** in “Demo Haul Subquotes” so award-above-low is walkthrough-ready without manual quote entry.
+
+**Why:** #25 shipped the award-above-low gate, but the seed only had one received quote — demos could not show “why not the low bidder” without setup. Same pattern as seeding applied Assist prose after ApplyProse. WebAuthn stays deferred (heavier; TOTP already covers connector MFA). No Calc/golden changes.
+
+**Consequence:** Package seeds two received quotes (low + high); awarding the high one in the UI requires a reason and auto-rejects the low. Idempotent by vendor name.
+
+---
+
 ## 2026-12-15 — Post-M5: Award-above-low requires decision_reason
 
 **Decision:** Next slice after freeze→proposal is **Quotes::Award** requiring `decision_reason` when awarding a quote above lower received/invited siblings, auto-rejecting those lowers with the same reason.

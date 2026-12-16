@@ -50,7 +50,7 @@ Sign-in form: `/session/new` (requires `tenant_slug` + email + password — alre
 - Open `KitChangeProposal` for EX-336 (DiffSet review) + approve→revert history + a lasting published HEAD bump
 - Pending **Offer Kit Upgrade** with per-item dollar impact vs published HEAD
 - Past similar bid **I-70 Frontage Mass Excavate** for Assist → Draft from similar → Apply structure
-- `QuotePackage` “Demo Haul Subquotes” with a received subcontractor quote linked to a direct bid item
+- `QuotePackage` “Demo Haul Subquotes” with **two** received subcontractor quotes linked to a direct bid item (low: Peak Range Trucking; high: Rocky Mountain Haul) so award-above-low + `decision_reason` is demoable
 
 Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, kit upgrade) print at the end of `demo:seed`.
 
@@ -59,5 +59,5 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
 3. Bid grid → Assist → run **Draft from similar** → **Apply structure** onto a new or existing BidItem (past “I-70 Frontage” job is seeded for matches). Also try Outlier scan / Proposal prose.
-4. Quotes package → award / replace-self-perform toggle.
+4. Quotes package → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Freeze revision → generate proposal PDF.
