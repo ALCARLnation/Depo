@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Award-above-low requires decision_reason
+
+**Decision:** Next slice after freeze→proposal is **Quotes::Award** requiring `decision_reason` when awarding a quote above lower received/invited siblings, auto-rejecting those lowers with the same reason.
+
+**Why:** Architecture locks `decision_reason` for skipping lower quotes; reject UI already existed but award-above-low did not enforce the narrative. High demo value for “why not the low bidder.” No Calc/golden changes.
+
+**Consequence:** Lowest received award stays one-click; non-lowest award forms require a reason field.
+
+---
+
 ## 2026-12-15 — Post-M5: Freeze & generate proposal one-click
 
 **Decision:** Next slice after summary notes is **`freeze?then=proposal`** — one action freezes the revision and opens Generate Proposal (summary, Assist applied-prose, and proposal#new when draft).

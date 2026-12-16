@@ -30,9 +30,13 @@ class QuotesController < ApplicationController
 
   def award
     @quote = @package.quotes.find(params[:id])
-    @quote.award!(replace_self_perform: params[:replace_self_perform])
-    redirect_to bid_bid_revision_quote_package_path(@bid, @revision, @package),
-                notice: "Quote awarded#{' (replaces self-perform)' if @quote.replaces_self_perform?}."
+    @quote.award!(
+      replace_self_perform: params[:replace_self_perform],
+      decision_reason: params[:decision_reason]
+    )
+    notice = "Quote awarded#{' (replaces self-perform)' if @quote.replaces_self_perform?}."
+    notice += " Lower quotes rejected with decision reason." if params[:decision_reason].present?
+    redirect_to bid_bid_revision_quote_package_path(@bid, @revision, @package), notice: notice
   rescue StandardError => e
     redirect_to bid_bid_revision_quote_package_path(@bid, @revision, @package), alert: e.message
   end
