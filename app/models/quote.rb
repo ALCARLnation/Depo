@@ -16,9 +16,14 @@ class Quote < ApplicationRecord
   scope :awarded, -> { where(status: "awarded") }
   scope :received, -> { where(status: "received") }
 
-  def award!(replace_self_perform: false)
-    Quotes::Award.call!(quote: self, replace_self_perform: replace_self_perform)
+  def award!(replace_self_perform: false, decision_reason: nil)
+    Quotes::Award.call!(
+      quote: self,
+      replace_self_perform: replace_self_perform,
+      decision_reason: decision_reason
+    )
   end
+
 
   def reject!(reason:)
     update!(status: "rejected", decision_reason: reason, replaces_self_perform: false)

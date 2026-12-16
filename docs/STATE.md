@@ -1,23 +1,23 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Freeze & generate proposal (**in progress**)  
-**Branch:** `cursor/freeze-to-proposal-1eda`  
-**Last updated:** 2026-12-15 19:35 America/Denver
+**Current milestone:** Post-M5 polish — Quote award decision_reason (**in progress**)  
+**Branch:** `cursor/quote-decision-reason-1eda`  
+**Last updated:** 2026-12-15 19:40 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through summary strategy notes [#23](https://github.com/ALCARLnation/Depo/pull/23)
+- [x] Through freeze→proposal [#24](https://github.com/ALCARLnation/Depo/pull/24)
 
 ### This slice
-- [x] `freeze?then=proposal` redirect
-- [x] CTAs on summary, Assist, and proposal#new
+- [x] Award-above-low requires decision_reason; auto-reject lowers
+- [x] Package UI reason fields + specs
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-103 examples, 0 failures
+105 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -25,7 +25,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: WebAuthn, quote decision_reason UX.
+Open/merge PR. Candidates after: WebAuthn, demo seed second quote for award-above-low.
 
 ## Blockers / retry log
 
