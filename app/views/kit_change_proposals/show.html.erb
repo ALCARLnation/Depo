@@ -22,19 +22,37 @@
 
 <section class="mb-6">
   <h2 class="mb-2 font-medium">Domain-language diff</h2>
-  <% rows = @proposal.preview_rows %>
+  <% rows = @proposal.side_by_side_rows %>
   <% if @proposal.open? && Current.user&.admin? && rows.size > 1 %>
     <p class="mb-2 text-sm text-slate-500">Uncheck ops to skip them (partial approve). Skipped ops are recorded; only checked ops publish.</p>
-    <%= form_with url: approve_kit_change_proposal_path(@proposal), method: :post, class: "space-y-3" do %>
-      <ul class="space-y-2 text-sm">
-        <% rows.each_with_index do |row, idx| %>
-          <li class="flex items-start gap-2">
+    <%= form_with url: approve_kit_change_proposal_path(@proposal), method: :post, class: "space-y-4" do %>
+      <% rows.each_with_index do |row, idx| %>
+        <div class="rounded border border-slate-200 bg-white p-3 text-sm">
+          <label class="mb-2 flex items-start gap-2 font-medium">
             <input type="checkbox" name="op_indices[]" value="<%= idx %>" id="op_<%= idx %>" checked class="mt-1" />
-            <label for="op_<%= idx %>" class="cursor-pointer"><%= row %></label>
-          </li>
-        <% end %>
-      </ul>
-      <div class="flex flex-wrap gap-3 pt-2">
+            <span><%= row["label"] %></span>
+          </label>
+          <table class="mt-2 w-full text-left text-xs">
+            <thead class="text-slate-500">
+              <tr>
+                <th class="py-1 pr-3 font-medium">Field</th>
+                <th class="py-1 pr-3 font-medium">Before</th>
+                <th class="py-1 font-medium">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% Array(row["changes"]).each do |change| %>
+                <tr class="border-t border-slate-100">
+                  <td class="py-1 pr-3 font-mono"><%= change["field"] %></td>
+                  <td class="py-1 pr-3 font-mono text-slate-600"><%= change["before"].presence || "—" %></td>
+                  <td class="py-1 font-mono text-emerald-900"><%= change["after"].presence || "—" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+      <div class="flex flex-wrap gap-3 pt-1">
         <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 text-sm text-white">Approve selected</button>
       </div>
     <% end %>
@@ -42,11 +60,31 @@
       <%= button_to "Reject", reject_kit_change_proposal_path(@proposal), method: :post, class: "rounded border border-slate-300 px-3 py-1.5 text-sm" %>
     </div>
   <% else %>
-    <ul class="list-disc space-y-1 pl-5 text-sm">
+    <div class="space-y-3">
       <% rows.each do |row| %>
-        <li><%= row %></li>
+        <div class="rounded border border-slate-200 bg-white p-3 text-sm">
+          <p class="mb-2 font-medium"><%= row["label"] %></p>
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500">
+              <tr>
+                <th class="py-1 pr-3 font-medium">Field</th>
+                <th class="py-1 pr-3 font-medium">Before</th>
+                <th class="py-1 font-medium">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% Array(row["changes"]).each do |change| %>
+                <tr class="border-t border-slate-100">
+                  <td class="py-1 pr-3 font-mono"><%= change["field"] %></td>
+                  <td class="py-1 pr-3 font-mono text-slate-600"><%= change["before"].presence || "—" %></td>
+                  <td class="py-1 font-mono text-emerald-900"><%= change["after"].presence || "—" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
       <% end %>
-    </ul>
+    </div>
     <% if @proposal.open? && Current.user&.admin? %>
       <div class="mt-4 flex gap-3">
         <%= button_to "Approve", approve_kit_change_proposal_path(@proposal), method: :post %>

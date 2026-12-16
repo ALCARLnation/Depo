@@ -94,6 +94,12 @@ RSpec.describe "KitChangeProposals", type: :request do
     get kit_change_proposal_path(proposal)
     expect(response.body).to include("Approve selected")
     expect(response.body).to include("op_indices[]")
+    expect(response.body).to include("Before")
+    expect(response.body).to include("After")
+    expect(response.body).to include("DZ-01 Resource")
+    expect(response.body).to include("operating_rate")
+    expect(response.body).to include("72.0000")
+    expect(response.body).to match(/60\.0/)
 
     post approve_kit_change_proposal_path(proposal), params: { op_indices: [ "0" ] }
     expect(response).to redirect_to(kit_change_proposal_path(proposal))

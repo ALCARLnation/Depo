@@ -28,6 +28,10 @@ class KitChangeProposal < ApplicationRecord
     Kits::DiffSet.preview(diff_set)
   end
 
+  def side_by_side_rows
+    Kits::DiffSet.side_by_side(diff_set)
+  end
+
   # Approve all ops, or a subset via op_indices (0-based). Skipped ops are recorded in
   # evidence_refs and removed from diff_set so revert matches what was published.
   def approve!(by:, op_indices: nil)
