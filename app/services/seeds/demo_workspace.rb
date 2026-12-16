@@ -7,6 +7,7 @@ module Seeds
     TENANT_NAME = "Front Range Heavy Civil"
     ADMIN_EMAIL = "admin@demo-civil.local"
     ESTIMATOR_EMAIL = "estimator@demo-civil.local"
+    VIEWER_EMAIL = "viewer@demo-civil.local"
     PASSWORD = "DemoPass123!"
     GOLDEN_PATH = Rails.root.join("spec/fixtures/golden_estimates/mass_earthwork_haul_spread.yml")
     OPEN_PROPOSAL_TITLE = "Demo: EX-336 operating rate bump"
@@ -31,7 +32,7 @@ module Seeds
     ].freeze
 
     Result = Struct.new(
-      :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
+      :tenant, :admin, :estimator, :viewer, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
       :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :quote_parse_run, :summary, :workspace_profile,
       keyword_init: true
     )
@@ -51,6 +52,7 @@ module Seeds
 
       admin = find_or_create_user!(tenant, ADMIN_EMAIL, "Demo Owner", "owner")
       estimator = find_or_create_user!(tenant, ESTIMATOR_EMAIL, "Demo Estimator", "estimator")
+      viewer = find_or_create_user!(tenant, VIEWER_EMAIL, "Demo Executive", "viewer")
 
       kit = ensure_published_kit!(tenant, admin)
       workspace_profile = ensure_estimator_workspace_prefs!(tenant, estimator)
@@ -71,7 +73,7 @@ module Seeds
       quote_parse_run = ensure_assist_quote_parse_run!(revision, estimator)
 
       print_credentials!(
-        tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer,
+        tenant, admin, estimator, viewer, bid, revision, open_proposal, package, upgrade_offer,
         prose_run, similar_run, outlier_run, quote_parse_run
       )
 
@@ -79,6 +81,7 @@ module Seeds
         tenant: tenant,
         admin: admin,
         estimator: estimator,
+        viewer: viewer,
         kit: kit,
         bid: bid,
         revision: revision,
@@ -582,7 +585,7 @@ module Seeds
       end
     end
 
-    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil, outlier_run = nil, quote_parse_run = nil)
+    def print_credentials!(tenant, admin, estimator, viewer, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil, outlier_run = nil, quote_parse_run = nil)
       @io.puts ""
       @io.puts "=" * 60
       @io.puts "Demo workspace ready (idempotent)"
@@ -590,6 +593,7 @@ module Seeds
       @io.puts "tenant_slug: #{tenant.slug}"
       @io.puts "admin:       #{admin.email_address} / #{PASSWORD} (role=#{admin.role})"
       @io.puts "estimator:   #{estimator.email_address} / #{PASSWORD} (role=#{estimator.role})"
+      @io.puts "viewer:      #{viewer.email_address} / #{PASSWORD} (role=#{viewer.role}; read-only bids/margins)"
       @io.puts "bid:         ##{bid.id} #{bid.name} (project_code=#{bid.project_code})"
       @io.puts "revision:    ##{revision.id} status=#{revision.status} kit_v=#{revision.kit_revision&.version}"
       @io.puts "grid:        /bids/#{bid.id}/bid_revisions/#{revision.id}"
