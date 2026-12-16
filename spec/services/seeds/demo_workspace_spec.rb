@@ -43,6 +43,10 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.outlier_run.reload).to be_completed
       expect(first.outlier_run.run_type).to eq("outlier_scan")
       expect(first.outlier_run.suggestions.any? { |s| s["code"].in?(%w[missing_mob missing_demob]) }).to eq(true)
+      expect(first.outlier_run.suggestions.any? { |s| s["code"] == "zero_dollar_item" }).to eq(true)
+      zero = first.revision.bid_items.find_by!(owner_item_no: Seeds::DemoWorkspace::ZERO_DOLLAR_ITEM_NO)
+      expect(zero.direct_cost.to_d).to eq(0)
+      expect(zero.activities).to be_present
       expect(first.outlier_run.suggestions.any? { |s| s["code"] == "expired_quote" }).to eq(true)
       expect(first.outlier_run.suggestions.any? { |s| s["code"] == "extreme_unbalanced" }).to eq(true)
       expect(first.outlier_run.suggestions.none? { |s| s["applied_at"].present? }).to eq(true)
