@@ -26,7 +26,6 @@ $ yarn test:js
 
 $ bundle exec brakeman --no-pager
 0 security warnings
-11 pass
 ```
 
 ## Next atomic task
