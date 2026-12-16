@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Editable duration_hours grid column
+
+**Decision:** Next slice after hub DiffSet dual-link is expose **`duration_hours` (Duration hrs)** as an editable activity column. Calc `fixed_hours` already reads it; BatchPatch/COLUMNS/grid did not.
+
+**Why:** Same backend-ready / UI dead-end class as Util/Waste / use_standby. DEMO-Z$ and fuel-standby rows are `fixed_hours` — estimators could not demo duration scaling from the grid. No Calc formula or golden expected-value changes; WebAuthn deferred.
+
+**Consequence:** DEMO step 0b; doubling Duration hrs doubles equipment extended cost on fixed_hours activities.
+
+---
+
 ## 2026-12-15 — Post-M5: Hub DiffSet dual-link (rebase + partial approve)
 
 **Decision:** Next slice after rationale_tags is split Dashboard DiffSet hub into **2** (EX-336 rebase banner) and **2b** (quote_parse multi-op DZ-01/TRK-01 → Approve selected).

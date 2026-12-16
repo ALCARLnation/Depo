@@ -25,6 +25,7 @@ const COLUMN_ORDER = [
   "sold_unit_price",
   "balanced_unit_price",
   "production_rate",
+  "duration_hours",
   "base_rate",
   "ownership_rate",
   "operating_rate",

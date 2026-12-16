@@ -146,6 +146,45 @@ RSpec.describe "Bids grid contract" do
     end
   end
 
+  it "exposes and batch-patches duration_hours for fixed_hours activities" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "1.0",
+        unit: "LS", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Standby dig", qty: "1.0", unit: "LS",
+        calc_mode: "fixed_hours", duration_hours: "4.0", position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "50.0000", operating_rate: "50.0000", standby_rate: "0",
+        use_standby: false, rate_source_lineage: "pinned_kit", position: 0
+      )
+      revision.recalculate!
+      before_ext = ar.reload.extended_cost
+
+      payload = Bids::GridSerializer.call(revision.reload)
+      expect(payload[:columns].map { |c| c[:id] }).to include("duration_hours")
+      act_row = payload[:rows].find { |r| r[:id] == "activity:#{activity.id}" }
+      expect(act_row[:duration_hours]).to eq("4.0000")
+      expect(act_row[:editable]).to include("duration_hours")
+
+      result = Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [ {
+          "kind" => "activity", "id" => activity.id,
+          "field" => "duration_hours", "value" => "8.0000"
+        } ]
+      )
+      expect(activity.reload.duration_hours).to eq(BigDecimal("8.0000"))
+      expect(ar.reload.extended_cost).to eq((before_ext * 2).round(2))
+      updated = result[:rows].find { |r| r[:id] == "activity:#{activity.id}" }
+      expect(updated[:duration_hours]).to eq("8.0000")
+    end
+  end
+
   it "batch-patches use_standby and switches effective equipment rate to standby" do
     as_tenant(tenant) do
       item = revision.bid_items.create!(

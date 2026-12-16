@@ -14,6 +14,7 @@ module Bids
       { id: "sold_unit_price", title: "Sold $/u", width: 100 },
       { id: "balanced_unit_price", title: "Balanced $/u", width: 110 },
       { id: "production_rate", title: "Prod rate", width: 100 },
+      { id: "duration_hours", title: "Duration hrs", width: 100 },
       { id: "base_rate", title: "Rate", width: 110 },
       { id: "ownership_rate", title: "Own rate", width: 100 },
       { id: "operating_rate", title: "Op rate", width: 100 },
@@ -32,7 +33,7 @@ module Bids
 
     EDITABLE = {
       "bid_item" => %w[qty description unit sold_unit_price],
-      "activity" => %w[qty description production_rate calc_mode rationale_note rationale_tags],
+      "activity" => %w[qty description production_rate duration_hours calc_mode rationale_note rationale_tags],
       "activity_resource" => %w[
         qty base_rate utilization_factor waste_pct
         ownership_rate operating_rate standby_rate use_standby rationale_note rationale_tags
@@ -123,6 +124,7 @@ module Bids
         qty: decimal_s(item.qty),
         unit: item.unit,
         production_rate: nil,
+        duration_hours: nil,
         base_rate: nil,
         ownership_rate: nil,
         operating_rate: nil,
@@ -156,6 +158,7 @@ module Bids
         qty: decimal_s(activity.qty),
         unit: activity.unit,
         production_rate: activity.production_rate && decimal_s(activity.production_rate),
+        duration_hours: activity.duration_hours && decimal_s(activity.duration_hours),
         base_rate: nil,
         ownership_rate: nil,
         operating_rate: nil,
@@ -214,6 +217,7 @@ module Bids
         qty: decimal_s(ar.qty),
         unit: nil,
         production_rate: nil,
+        duration_hours: nil,
         base_rate: decimal_s(effective_rate(ar)),
         ownership_rate: decimal_s(ar.ownership_rate),
         operating_rate: decimal_s(ar.operating_rate),
