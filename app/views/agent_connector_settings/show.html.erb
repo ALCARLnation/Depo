@@ -7,6 +7,29 @@
 </p>
 
 <section class="mb-8 rounded border border-slate-200 bg-white p-4">
+  <h2 class="mb-2 text-lg font-medium">Admin MFA</h2>
+  <% if Current.user.otp_enabled? %>
+    <p class="mb-2 text-sm text-slate-600">
+      MFA is <strong class="text-green-700">enabled</strong>
+      <% if @mfa_ready %>· session confirmed for sensitive actions<% end %>.
+    </p>
+    <div class="mb-4 flex flex-wrap gap-2 text-sm">
+      <%= link_to "Confirm MFA for this session", new_mfa_challenge_path, class: "underline" %>
+      <%= form_with url: mfa_enrollment_path, method: :delete, class: "inline-flex items-center gap-2" do %>
+        <input type="text" name="otp_code" required placeholder="code to disable" maxlength="8"
+               class="rounded border border-slate-300 px-2 py-1" />
+        <button type="submit" class="text-red-700 underline">Disable MFA</button>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mb-3 text-sm text-amber-800">
+      MFA is required before enabling the connector or minting tokens.
+      <%= link_to "Set up MFA", new_mfa_enrollment_path, class: "underline" %>
+    </p>
+  <% end %>
+</section>
+
+<section class="mb-8 rounded border border-slate-200 bg-white p-4">
   <h2 class="mb-2 text-lg font-medium">Status</h2>
   <p class="mb-4">
     Connector:

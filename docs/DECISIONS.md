@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: TOTP MFA for Agent Connector admin actions
+
+**Decision:** Ship **ROTP TOTP MFA** for admin Agent Connector enable + token mint (session re-confirm, 10-minute TTL). Kill Switch and token revoke stay MFA-free for emergency cutover. WebAuthn deferred.
+
+**Why:** Architecture §4/§10 requires MFA before connector toggle/token mint; Assist apply-prose already shipped. Closes the security-spine gap without touching `Calc::Engine` / goldens.
+
+**Consequence:** Admins enroll via `/mfa_enrollment`; sensitive POSTs redirect to `/mfa_challenge` until verified. Demo can still Kill Switch without a phone.
+
+---
+
 ## 2026-12-15 — Post-M5: Apply proposal_prose into BidSummary / proposal form
 
 **Decision:** Next slice after ApplySimilar is **EstimateAssist::ApplyProse** — persist `proposal_inclusions` / `proposal_exclusions` / `proposal_clarifications` on `BidSummary`, prefill Generate Proposal, rather than MFA for the agent connector.
