@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Honor workspace production_rate highlights in grid
+
+**Decision:** Next slice after expired outlier seed is **wire `conditional_highlights` (`pct_off_kit`)** into the bid grid so command-bar “highlight production >N% off company kit” is visible.
+
+**Why:** Command bar already persisted highlights; grid ignored them (same gap as hidden_columns before #30). Kit baseline comes from the activity’s `assembled_from` assembly template production_rate. No Calc/golden changes.
+
+**Consequence:** Grid JSON includes `conditional_highlights` + per-activity `kit_production_rate`; Glide tints Prod rate cells that exceed the threshold. Activities without assembly lineage are not highlighted for `pct_off_kit`.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo outlier seed includes expired_quote
 
 **Decision:** After `valid_until` landed, refresh **demo `outlier_scan` seed** so a completed run includes `expired_quote` when Peak Range is expired (not only missing_mob/demob).

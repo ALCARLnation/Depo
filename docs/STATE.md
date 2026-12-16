@@ -1,23 +1,27 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Demo outlier seed includes expired_quote (**in progress**)  
-**Branch:** `cursor/demo-seed-expired-outlier-1eda`  
-**Last updated:** 2026-12-15 20:00 America/Denver
+**Current milestone:** Post-M5 polish — Workspace production highlights in grid (**in progress**)  
+**Branch:** `cursor/workspace-prod-highlights-1eda`  
+**Last updated:** 2026-12-15 20:05 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through quote valid_until [#32](https://github.com/ALCARLnation/Depo/pull/32)
+- [x] Through expired_quote outlier seed [#33](https://github.com/ALCARLnation/Depo/pull/33)
 
 ### This slice
-- [x] Outlier seed requires expired_quote when expired quotes exist
+- [x] GridSerializer `conditional_highlights` + `kit_production_rate`
+- [x] Glide Prod rate tint for pct_off_kit
 - [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-113 examples, 0 failures
+114 examples, 0 failures
+
+$ yarn test:js
+7 pass
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -25,7 +29,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: WebAuthn, conditional highlights in grid.
+Open/merge PR. Candidates after: WebAuthn.
 
 ## Blockers / retry log
 

@@ -59,6 +59,35 @@ RSpec.describe "Bids grid contract" do
     end
   end
 
+  it "exposes kit_production_rate and conditional_highlights for assembled activities" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      assembly = kit.assemblies.find_by!(code: "ASM-MASS-EX")
+      Bids::AssemblyInserter.call!(bid_revision: revision, bid_item: item, assembly: assembly)
+      activity = revision.reload.bid_items.first.activities.order(:id).first
+      activity.update!(production_rate: "999.0000")
+
+      WorkspaceProfile.create!(
+        tenant: tenant,
+        scope: "user",
+        user_id: admin.id,
+        settings: {
+          "conditional_highlights" => [
+            { "field" => "production_rate", "op" => "pct_off_kit", "threshold" => "15" }
+          ]
+        }
+      )
+
+      payload = Bids::GridSerializer.call(revision.reload, user: admin, tenant: tenant)
+      row = payload[:rows].find { |r| r[:id] == "activity:#{activity.id}" }
+      expect(row[:kit_production_rate]).to be_present
+      expect(payload[:conditional_highlights].first["op"]).to eq("pct_off_kit")
+    end
+  end
+
   it "marks lineage activity_override when any rate field is patched" do
     as_tenant(tenant) do
       item = revision.bid_items.create!(

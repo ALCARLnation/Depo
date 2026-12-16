@@ -10,6 +10,7 @@ import {
   lineageColor,
   parentsWithChildren,
   pastePatches,
+  productionHighlightTheme,
   toggleCollapsed
 } from "./grid_ops"
 
@@ -101,6 +102,8 @@ export default function BidGridApp({
     [payload]
   )
 
+  const highlights = payload?.conditional_highlights || []
+
   const getCellContent = useCallback(
     ([col, rowIdx]) => {
       const row = visible[rowIdx]
@@ -136,16 +139,18 @@ export default function BidGridApp({
       const raw = row[colId]
       const display = raw == null ? "" : String(raw)
       const editable = !readOnly && Array.isArray(row.editable) && row.editable.includes(colId)
+      const highlight = productionHighlightTheme(highlights, row, colId)
 
       return {
         kind: GridCellKind.Text,
         data: display,
         displayData: display,
         allowOverlay: editable,
-        readonly: !editable
+        readonly: !editable,
+        themeOverride: highlight
       }
     },
-    [visible, columns, parentSet, collapsed, readOnly]
+    [visible, columns, parentSet, collapsed, readOnly, highlights]
   )
 
   const collectRationalePrompts = useCallback(

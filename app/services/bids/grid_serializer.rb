@@ -49,6 +49,7 @@ module Bids
         status: @revision.status,
         columns: visible_columns,
         hidden_columns: hidden_column_ids,
+        conditional_highlights: conditional_highlights,
         rows: rows,
         summary: summary_payload,
         assemblies: assemblies_payload
@@ -63,11 +64,20 @@ module Bids
     end
 
     def hidden_column_ids
-      @hidden_column_ids ||= begin
-        return [] if @user.nil? || @tenant.nil?
+      @hidden_column_ids ||= Array(workspace_settings["hidden_columns"]).map(&:to_s).uniq - [ "label" ]
+    end
 
-        settings = WorkspaceProfiles::Resolver.call(tenant: @tenant, user: @user).fetch("settings")
-        Array(settings["hidden_columns"]).map(&:to_s).uniq - [ "label" ]
+    def conditional_highlights
+      @conditional_highlights ||= Array(workspace_settings["conditional_highlights"]).map { |h|
+        h.is_a?(Hash) ? h.stringify_keys : h
+      }
+    end
+
+    def workspace_settings
+      @workspace_settings ||= begin
+        return {} if @user.nil? || @tenant.nil?
+
+        WorkspaceProfiles::Resolver.call(tenant: @tenant, user: @user).fetch("settings")
       end
     end
 
@@ -137,8 +147,33 @@ module Bids
         calc_mode: activity.calc_mode,
         rationale_note: activity.rationale_note,
         editable: EDITABLE["activity"],
-        assembled_from_id: activity.assembled_from_id
+        assembled_from_id: activity.assembled_from_id,
+        kit_production_rate: kit_production_rate_for(activity)
       }
+    end
+
+    def kit_production_rate_for(activity)
+      return nil if activity.assembled_from_id.blank?
+
+      tmpl = assembly_activity_templates[activity.assembled_from_id]&.find { |t|
+        t["description"].to_s == activity.description.to_s
+      }
+      rate = tmpl && tmpl["production_rate"]
+      rate.present? ? decimal_s(rate) : nil
+    end
+
+    def assembly_activity_templates
+      @assembly_activity_templates ||= begin
+        kit = @revision.kit_revision
+        if kit
+          kit.assemblies.each_with_object({}) do |asm, memo|
+            activities = Array(asm.structure["activities"] || asm.structure[:activities])
+            memo[asm.id] = activities.map { |t| t.with_indifferent_access.stringify_keys }
+          end
+        else
+          {}
+        end
+      end
     end
 
     def resource_row(ar, activity, item)
