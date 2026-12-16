@@ -6,6 +6,11 @@
   <p class="mb-4 text-sm"><strong>Decision reason:</strong> <%= @quote.decision_reason %></p>
 <% end %>
 <% if @quote.pdf_attachment.attached? %>
-  <p class="text-sm">PDF attached (<%= @quote.pdf_attachment.filename %>)</p>
+  <p class="text-sm">
+    PDF:
+    <%= link_to @quote.pdf_attachment.filename.to_s,
+                download_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, @quote),
+                class: "text-emerald-800 underline" %>
+  </p>
 <% end %>
 <p class="mt-4 text-sm"><%= link_to "← Package", bid_bid_revision_quote_package_path(@bid, @revision, @package) %></p>

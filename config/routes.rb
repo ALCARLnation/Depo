@@ -30,6 +30,7 @@ Rails.application.routes.draw do
           member do
             post :award
             post :reject
+            get :download
           end
         end
       end

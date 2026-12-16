@@ -324,20 +324,36 @@ module Seeds
     def upsert_demo_quote!(tenant:, revision:, package:, vendor_name:, amount:, notes:, scope_links:)
       quote = package.quotes.unscoped_for_tenant(tenant).find_or_initialize_by(vendor_name: vendor_name)
       # Leave awarded/rejected quotes alone so a walkthrough award survives re-seed.
-      return quote if quote.persisted? && quote.status.in?(%w[awarded rejected])
-
-      quote.assign_attributes(
-        tenant: tenant,
-        bid_revision: revision,
-        quote_package: package,
-        amount: amount,
-        status: "received",
-        replaces_self_perform: false,
-        notes: notes,
-        scope_links: scope_links
-      )
-      quote.save!
+      unless quote.persisted? && quote.status.in?(%w[awarded rejected])
+        quote.assign_attributes(
+          tenant: tenant,
+          bid_revision: revision,
+          quote_package: package,
+          amount: amount,
+          status: "received",
+          replaces_self_perform: false,
+          notes: notes,
+          scope_links: scope_links
+        )
+        quote.save!
+      end
+      ensure_demo_quote_pdf!(quote)
       quote
+    end
+
+    def ensure_demo_quote_pdf!(quote)
+      return if quote.pdf_attachment.attached?
+
+      path = Rails.root.join("spec/fixtures/files/demo_subquote.pdf")
+      raise "missing demo quote PDF fixture at #{path}" unless path.file?
+
+      File.open(path, "rb") do |io|
+        quote.pdf_attachment.attach(
+          io: io,
+          filename: "#{quote.vendor_name.parameterize}-quote.pdf",
+          content_type: "application/pdf"
+        )
+      end
     end
 
     def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run)
@@ -358,7 +374,7 @@ module Seeds
       end
       @io.puts "proposal:    /kit_change_proposals/#{proposal.id}"
       @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
-      @io.puts "             (two received quotes — award Rocky Mountain to demo decision_reason)"
+      @io.puts "             (two received quotes + stub PDFs — award Rocky Mountain for decision_reason)"
       @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts/new (freeze first)"
       if upgrade_offer
         @io.puts "kit_upgrade: /kit_upgrade_offers/#{upgrade_offer.id}"

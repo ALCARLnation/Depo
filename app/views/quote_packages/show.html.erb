@@ -37,7 +37,13 @@
         <td class="py-2"><%= quote.status %></td>
         <td class="py-2"><%= quote.replaces_self_perform? ? "replaces" : "—" %></td>
         <td class="py-2 max-w-xs truncate"><%= quote.decision_reason.presence || "—" %></td>
-        <td class="py-2"><%= quote.pdf_attachment.attached? ? "attached" : "—" %></td>
+        <td class="py-2">
+          <% if quote.pdf_attachment.attached? %>
+            <%= link_to "PDF", download_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), class: "text-emerald-800 underline" %>
+          <% else %>
+            —
+          <% end %>
+        </td>
         <td class="py-2 text-right">
           <div class="flex flex-col items-end gap-2">
             <% unless quote.status == "awarded" %>

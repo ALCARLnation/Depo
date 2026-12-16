@@ -2,7 +2,7 @@
 
 class QuotesController < ApplicationController
   before_action :set_context
-  before_action :require_estimator!, except: %i[ show ]
+  before_action :require_estimator!, except: %i[ show download ]
 
   def new
     @quote = @package.quotes.new(bid_revision: @revision, status: "received")
@@ -26,6 +26,16 @@ class QuotesController < ApplicationController
 
   def show
     @quote = @package.quotes.find(params[:id])
+  end
+
+  def download
+    @quote = @package.quotes.find(params[:id])
+    raise ActiveRecord::RecordNotFound unless @quote.pdf_attachment.attached?
+
+    send_data @quote.pdf_attachment.download,
+              filename: @quote.pdf_attachment.filename.to_s,
+              type: @quote.pdf_attachment.content_type || "application/pdf",
+              disposition: "attachment"
   end
 
   def award

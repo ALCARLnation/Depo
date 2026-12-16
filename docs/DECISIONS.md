@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed quote PDF attachments + download
+
+**Decision:** Next slice after second demo quote is **attach stub PDFs** to seeded Demo Haul Subquotes and add a **quote PDF download** action (mirroring proposal artifacts).
+
+**Why:** Package table already shows a PDF column that stayed "—" after two-quote seed; demos of subcontractor comparison felt incomplete. Fixture attach is zero calc risk. Download closes the M4 attach→open loop that quote show only named.
+
+**Consequence:** Re-seed attaches PDFs when missing (including awarded/rejected). `GET …/quotes/:id/download` serves the attachment. WebAuthn still deferred.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed second quote for award-above-low
 
 **Decision:** Next slice after award `decision_reason` is **demo seed a second lower received quote** in “Demo Haul Subquotes” so award-above-low is walkthrough-ready without manual quote entry.

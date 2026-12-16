@@ -27,6 +27,8 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.low_quote.amount.to_d).to eq(BigDecimal("72000.00"))
       expect(first.low_quote.amount.to_d).to be < first.quote.amount.to_d
       expect(first.quote_package.quotes.count).to eq(2)
+      expect(first.quote.pdf_attachment).to be_attached
+      expect(first.low_quote.pdf_attachment).to be_attached
     end
 
     bid_count = Bid.unscoped_for_tenant(first.tenant).count
