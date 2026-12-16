@@ -1,24 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Command-bar preview + instant rollback (**in progress**)  
-**Branch:** `cursor/command-bar-rollback-1eda`  
-**Last updated:** 2026-12-15 20:42 America/Denver
+**Current milestone:** Post-M5 polish — DiffSet partial op approval (**in progress**)  
+**Branch:** `cursor/diffset-partial-approve-1eda`  
+**Last updated:** 2026-12-15 20:46 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through demo quote_parse Assist seed [#43](https://github.com/ALCARLnation/Depo/pull/43)
+- [x] Through command-bar preview + rollback [#44](https://github.com/ALCARLnation/Depo/pull/44)
 
 ### This slice
-- [x] Preview stashes validated patches (no apply yet)
-- [x] Apply / Discard + Undo last apply (session snapshot)
-- [x] Request specs + DEMO/DECISIONS
+- [x] Partial approve via op_indices; skipped ops in evidence_refs
+- [x] Multi-op DiffSet UI checkboxes
+- [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-130 examples, 0 failures
+132 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings

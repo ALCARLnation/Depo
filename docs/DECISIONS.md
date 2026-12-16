@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: DiffSet partial op approval
+
+**Decision:** Next slice after command-bar rollback is **partial DiffSet approval** — multi-op proposals show per-op checkboxes; approving a subset publishes only those ops, records skipped ops in `evidence_refs`, and narrows `diff_set` so Revert matches what published.
+
+**Why:** Architecture Tier A lists partial op approval; quote_parse seed (#43) opened a multi-op DZ-01/TRK-01 proposal so the UX is demoable. No Calc/golden or WebAuthn risk.
+
+**Consequence:** Admin opens multi-op proposal → uncheck ops → Approve selected. Single-op proposals keep one-click Approve.
+
+---
+
 ## 2026-12-15 — Post-M5: Command-bar preview + instant rollback
 
 **Decision:** Next slice after quote_parse seed is **true command-bar preview** (stash validated patches in session) → **Apply** / **Discard**, plus **Undo last apply** restoring a session snapshot of prior user `WorkspaceProfile.settings`.

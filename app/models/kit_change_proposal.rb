@@ -28,10 +28,13 @@ class KitChangeProposal < ApplicationRecord
     Kits::DiffSet.preview(diff_set)
   end
 
-  def approve!(by:)
+  # Approve all ops, or a subset via op_indices (0-based). Skipped ops are recorded in
+  # evidence_refs and removed from diff_set so revert matches what was published.
+  def approve!(by:, op_indices: nil)
     raise "not open" unless open?
     raise "unauthorized" unless by.can_approve_kit_changes?
 
+    select_ops_for_approve!(op_indices) unless op_indices.nil?
     Kits::DiffSet::Applier.new(self, reviewer: by).approve!
   end
 
@@ -61,6 +64,24 @@ class KitChangeProposal < ApplicationRecord
   end
 
   private
+
+  def select_ops_for_approve!(op_indices)
+    ops = Array(diff_set)
+    indices = Array(op_indices).map(&:to_i).uniq.sort
+    raise ArgumentError, "select at least one op to approve" if indices.empty?
+    raise ArgumentError, "invalid op index" if indices.any? { |i| i.negative? || i >= ops.size }
+    return if indices.size == ops.size
+
+    selected = indices.map { |i| ops[i] }
+    skipped = ops.each_with_index.reject { |_op, i| indices.include?(i) }.map(&:first)
+    refs = Array(evidence_refs).map { |r| r.is_a?(Hash) ? r.stringify_keys : r }
+    refs << {
+      "source" => "partial_approve",
+      "skipped_ops" => skipped,
+      "approved_indices" => indices
+    }
+    update!(diff_set: selected, evidence_refs: refs)
+  end
 
   def diff_set_ops_are_known
     Array(diff_set).each_with_index do |op, idx|
