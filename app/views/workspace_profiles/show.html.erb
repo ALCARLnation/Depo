@@ -4,8 +4,38 @@
 <p class="mb-6 text-slate-600">Company → Division → User inheritance. Command bar emits validated JSON Patches with preview and instant undo.</p>
 
 <section class="mb-8 rounded border border-slate-200 bg-white p-4">
-  <h2 class="mb-2 text-lg font-medium">Resolved settings</h2>
-  <pre class="overflow-x-auto text-xs"><%= JSON.pretty_generate(@resolved) %></pre>
+  <h2 class="mb-2 text-lg font-medium">Active layers</h2>
+  <% if @layers.any? %>
+    <ul class="mb-3 space-y-1 text-sm">
+      <% @layers.each do |layer| %>
+        <li>
+          <span class="font-medium"><%= layer["scope"] %></span>
+          <% if layer["division_key"].present? %>
+            <span class="text-slate-500">· <%= layer["division_key"] %></span>
+          <% end %>
+          <% if layer["user_id"].present? %>
+            <span class="text-slate-500">· user #<%= layer["user_id"] %></span>
+          <% end %>
+          <span class="font-mono text-xs text-slate-400">#<%= layer["id"] %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mb-3 text-sm text-slate-500">No profiles yet — run <code>bin/rails demo:seed</code> or save prefs via the command bar.</p>
+  <% end %>
+  <p class="mb-4 text-sm text-slate-600">
+    <% if @division_key.present? %>
+      Viewing as division <code class="text-slate-800"><%= @division_key %></code>
+      · <%= link_to "Clear division", workspace_profile_path, class: "underline" %>
+    <% else %>
+      <%= link_to "View as Highway division",
+            workspace_profile_path(division_key: Seeds::DemoWorkspace::DEMO_DIVISION_KEY),
+            class: "underline" %>
+      (adds division layer when seeded)
+    <% end %>
+  </p>
+  <h3 class="mb-2 text-sm font-medium text-slate-700">Resolved settings</h3>
+  <pre class="overflow-x-auto text-xs"><%= JSON.pretty_generate(@resolved["settings"]) %></pre>
 </section>
 
 <section class="rounded border border-slate-200 bg-white p-4">

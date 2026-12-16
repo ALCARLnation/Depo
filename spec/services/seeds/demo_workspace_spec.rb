@@ -23,12 +23,21 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(sold_item).to be_present
       expect(first.revision.bid_summary.unbalanced_adjustments.to_d).to be > 0
       expect(first.workspace_profile.settings["hotkeys"]["ctrl+d"]).to eq("duplicate")
-      expect(first.workspace_profile.settings["hidden_columns"]).to include("standby_rate")
-      expect(first.workspace_profile.settings["conditional_highlights"].first["op"]).to eq("pct_off_kit")
+      expect(first.company_workspace_profile.scope).to eq("company")
+      expect(first.company_workspace_profile.settings["hidden_columns"]).to include("standby_rate")
+      expect(first.division_workspace_profile.scope).to eq("division")
+      expect(first.division_workspace_profile.division_key).to eq(Seeds::DemoWorkspace::DEMO_DIVISION_KEY)
+      expect(first.division_workspace_profile.settings["conditional_highlights"].first["threshold"]).to eq("10")
       grid = Bids::GridSerializer.call(first.revision, user: first.estimator, tenant: first.tenant)
       expect(grid[:hotkeys]["ctrl+d"]).to eq("duplicate")
       expect(grid[:hidden_columns]).to include("standby_rate")
-      expect(grid[:conditional_highlights].first["threshold"]).to eq("15")
+      # Highlights live on the division layer — only appear when Resolver gets division_key.
+      expect(grid[:conditional_highlights]).to eq([])
+      resolved_hwy = WorkspaceProfiles::Resolver.call(
+        tenant: first.tenant, user: first.estimator, division_key: Seeds::DemoWorkspace::DEMO_DIVISION_KEY
+      )
+      expect(resolved_hwy["settings"]["conditional_highlights"].first["threshold"]).to eq("10")
+      expect(resolved_hwy["layers"].map { |l| l["scope"] }).to eq(%w[company division user])
       # Notes survive recalculate (cost-only update).
       first.revision.recalculate!
       expect(first.revision.bid_summary.reload.strategy_notes).to include("curb alternate")
@@ -103,6 +112,8 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(second.summary.id).to eq(first.summary.id)
     expect(second.summary.strategy_notes).to eq(first.summary.strategy_notes)
     expect(second.workspace_profile.id).to eq(first.workspace_profile.id)
+    expect(second.company_workspace_profile.id).to eq(first.company_workspace_profile.id)
+    expect(second.division_workspace_profile.id).to eq(first.division_workspace_profile.id)
     expect(io.string).to include("admin@demo-civil.local")
     expect(io.string).to include("viewer@demo-civil.local")
     expect(io.string).to include("DemoPass123!")

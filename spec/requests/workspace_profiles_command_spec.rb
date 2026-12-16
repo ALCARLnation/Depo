@@ -65,4 +65,32 @@ RSpec.describe "WorkspaceProfiles command bar", type: :request do
       expect(profile.reload.settings["hotkeys"]).to be_blank
     end
   end
+
+  it "lists company → division → user layers when division_key is set" do
+    as_tenant(tenant) do
+      WorkspaceProfile.create!(
+        tenant: tenant, scope: "company",
+        settings: { "hidden_columns" => %w[standby_rate] }
+      )
+      WorkspaceProfile.create!(
+        tenant: tenant, scope: "division", division_key: "highway",
+        settings: { "conditional_highlights" => [ { "field" => "production_rate", "op" => "pct_off_kit", "threshold" => "10" } ] }
+      )
+      WorkspaceProfile.create!(
+        tenant: tenant, scope: "user", user: user,
+        settings: { "hotkeys" => { "ctrl+d" => "duplicate" } }
+      )
+    end
+
+    get workspace_profile_path(division_key: "highway")
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Active layers")
+    expect(response.body).to include("company")
+    expect(response.body).to include("division")
+    expect(response.body).to include("highway")
+    expect(response.body).to include("Viewing as division")
+    expect(response.body).to include("Clear division")
+    expect(response.body).to include("standby_rate")
+    expect(response.body).to include("pct_off_kit")
+  end
 end

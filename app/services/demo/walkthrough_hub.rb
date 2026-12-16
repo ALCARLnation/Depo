@@ -92,7 +92,7 @@ module Demo
       Step.new(
         number: "0",
         title: "Workspace prefs",
-        hint: "Ctrl+D duplicate, hide standby, prod >15% off kit — Preview / Apply / Undo.",
+        hint: "Company hides standby; user Ctrl+D; ?division_key=highway adds prod highlights.",
         path: workspace_profile_path,
         badge: nil
       )
