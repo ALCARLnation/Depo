@@ -37,4 +37,3 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(io.string).to include("Generate Proposal prefills")
   end
 end
-
