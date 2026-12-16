@@ -1,7 +1,7 @@
 # Build State
 
 **Current milestone:** Post-M5 polish — Apply proposal_prose (**in progress**)  
-**Branch:** `feat/assist-apply-prose`  
+**Branch:** `cursor/assist-apply-prose-1eda`  
 **Last updated:** 2026-12-15 17:05 America/Denver
 
 ## Completed
