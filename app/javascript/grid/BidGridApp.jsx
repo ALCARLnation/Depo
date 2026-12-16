@@ -418,7 +418,16 @@ export default function BidGridApp({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [payload?.hotkeys, duplicateSelectedActivity])
 
-  // Expose insertAssembly for Stimulus
+  // Expose duplicate + insert for Stimulus toolbar buttons
+  useEffect(() => {
+    window.__bidGridDuplicateActivity = () => {
+      duplicateSelectedActivity()
+    }
+    return () => {
+      delete window.__bidGridDuplicateActivity
+    }
+  }, [duplicateSelectedActivity])
+
   useEffect(() => {
     window.__bidGridInsertAssembly = async (assemblyId, bidItemId) => {
       if (readOnly) {

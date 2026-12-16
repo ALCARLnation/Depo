@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Duplicate activity toolbar button
+
+**Decision:** Next slice after company/division WorkspaceProfile seed is a **Duplicate activity** toolbar button next to Insert assembly. Calls the existing duplicate API / selection helper (same path as Ctrl+D); still gated on workspace hotkey mapping + selection + non-frozen.
+
+**Why:** DEMO step 0b led with Ctrl+D, but the toolbar only exposed Insert assembly — demos had to discover a hotkey. Highest remaining grid walkthrough reliability polish after Workspace layers (#64); ranks above Hub Assist multi-link (estimator UX vs meta links). No Calc/golden/WebAuthn.
+
+**Consequence:** DEMO step 0b; Stimulus `duplicateActivity` → `__bidGridDuplicateActivity`.
+
+---
+
 ## 2026-12-15 — Post-M5: Seed Company/Division WorkspaceProfile layers
 
 **Decision:** Next slice after duration_hours is seed **company** + **highway division** WorkspaceProfiles alongside the estimator user layer — company owns `hidden_columns` (standby), division owns `conditional_highlights` (prod >10% off kit), user keeps `hotkeys` (Ctrl+D). Workspace show lists active layers and links `?division_key=highway`.

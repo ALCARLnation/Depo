@@ -55,4 +55,11 @@ export default class extends Controller {
       window.__bidGridInsertAssembly(assemblyId, bidItemId)
     }
   }
+
+  duplicateActivity(event) {
+    event.preventDefault()
+    if (typeof window.__bidGridDuplicateActivity === "function") {
+      window.__bidGridDuplicateActivity()
+    }
+  }
 }
