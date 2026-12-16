@@ -59,6 +59,8 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 
 ## Suggested walkthrough
 
+After seed + sign-in, the Dashboard (`/`) shows a **Demo walkthrough** hub with deep-links for every step below (admin also sees Audit; kit upgrade is tagged admin).
+
 0. Sign in as **estimator** → open the grid (standby already hidden; production >15% off kit already highlighted; **Ctrl+D → duplicate** seeded). Optional: Workspace → type a command → **Preview** → **Apply** (or Discard); **Undo last apply** restores prior prefs.
 0b. On the grid, select an activity → **Ctrl+D** duplicates it. Bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override). Edit **Sold $/u** vs read-only **Balanced $/u** to change unbalance (demo already seeds one override). Clearing summary unbalance notes then selling >10% off balanced prompts for **unbalance rationale** (writes BidSummary; Cancel keeps the sold price). Toggle **Use standby** on an equipment resource (haul fuel-truck standby is already on) to switch effective rate to the standby column. Edit resource **Util** / **Waste %** to scale crew hours or material waste (Calc already applied these; columns were missing). Optional: **Download sample CSV** under Import owner BidItems → Import (adds curb/striping **alternate** rows without rewriting the haul golden directs).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.

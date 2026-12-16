@@ -687,6 +687,7 @@ module Seeds
       if upgrade_offer
         @io.puts "kit_upgrade: /kit_upgrade_offers/#{upgrade_offer.id}"
       end
+      @io.puts "dashboard:   /  (Demo walkthrough hub — deep-links for steps 0–7)"
       @io.puts "Sign-in:     /session/new  (enter tenant_slug + email + password)"
       @io.puts "=" * 60
     end

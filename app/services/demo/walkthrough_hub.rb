@@ -1,0 +1,182 @@
+# frozen_string_literal: true
+
+module Demo
+  # Resolves DEMO.md walkthrough deep-links for the demo-civil tenant dashboard.
+  # Returns [] when the tenant is not demo or the golden bid has not been seeded.
+  class WalkthroughHub
+    include Rails.application.routes.url_helpers
+
+    GOLDEN_PROJECT_CODE = "mass_earthwork_haul_spread"
+
+    Step = Struct.new(:number, :title, :hint, :path, :badge, keyword_init: true)
+
+    def self.steps_for(tenant:, user: nil)
+      new(tenant: tenant, user: user).steps
+    end
+
+    def initialize(tenant:, user: nil)
+      @tenant = tenant
+      @user = user
+    end
+
+    def steps
+      return [] unless demo_tenant?
+      return [] if bid.nil? || revision.nil?
+
+      [
+        workspace_step,
+        grid_step,
+        kit_upgrade_step,
+        diffset_step,
+        assist_step,
+        quotes_step,
+        summary_step,
+        audit_step,
+        viewer_step
+      ].compact
+    end
+
+    private
+
+    attr_reader :tenant, :user
+
+    def demo_tenant?
+      tenant.slug == Seeds::DemoWorkspace::TENANT_SLUG
+    end
+
+    def bid
+      @bid ||= Bid.unscoped_for_tenant(tenant).find_by(project_code: GOLDEN_PROJECT_CODE)
+    end
+
+    def revision
+      return @revision if defined?(@revision)
+
+      @revision = if bid
+        BidRevision.unscoped_for_tenant(tenant)
+          .where(bid_id: bid.id)
+          .order(revision_number: :desc)
+          .first
+      end
+    end
+
+    def open_proposal
+      @open_proposal ||= KitChangeProposal.unscoped_for_tenant(tenant)
+        .where(status: "open", title: Seeds::DemoWorkspace::OPEN_PROPOSAL_TITLE)
+        .order(:id).first
+    end
+
+    def kit_upgrade_offer
+      @kit_upgrade_offer ||= KitUpgradeOffer.unscoped_for_tenant(tenant)
+        .where(bid_revision_id: revision.id, status: "pending")
+        .order(:id).first
+    end
+
+    def quote_package
+      @quote_package ||= QuotePackage.unscoped_for_tenant(tenant)
+        .where(bid_revision_id: revision.id, name: Seeds::DemoWorkspace::QUOTE_PACKAGE_NAME)
+        .order(:id).first
+    end
+
+    def assist_index_path
+      bid_bid_revision_estimate_assist_runs_path(bid, revision)
+    end
+
+    def workspace_step
+      Step.new(
+        number: "0",
+        title: "Workspace prefs",
+        hint: "Ctrl+D duplicate, hide standby, prod >15% off kit — Preview / Apply / Undo.",
+        path: workspace_profile_path,
+        badge: nil
+      )
+    end
+
+    def grid_step
+      Step.new(
+        number: "0b",
+        title: "Bid grid",
+        hint: "Sold $/u, Util / Waste %, Use standby, sample BidItems CSV, DEMO-Z$ zero-dollar row.",
+        path: bid_bid_revision_path(bid, revision),
+        badge: nil
+      )
+    end
+
+    def kit_upgrade_step
+      return nil unless kit_upgrade_offer
+
+      Step.new(
+        number: "1",
+        title: "Kit upgrade offer",
+        hint: "Review Δ vs published HEAD → Accept or Decline.",
+        path: kit_upgrade_offer_path(kit_upgrade_offer),
+        badge: "admin"
+      )
+    end
+
+    def diffset_step
+      return nil unless open_proposal
+
+      Step.new(
+        number: "2",
+        title: "DiffSet proposal",
+        hint: "Side-by-side Before/After → Approve / Reject / Revert (or Approve selected).",
+        path: kit_change_proposal_path(open_proposal),
+        badge: nil
+      )
+    end
+
+    def assist_step
+      Step.new(
+        number: "3",
+        title: "Assist runs",
+        hint: "Similar / Outlier (zero_dollar Open-in-grid) / Quote parse — Apply ready, not applied.",
+        path: assist_index_path,
+        badge: nil
+      )
+    end
+
+    def quotes_step
+      return nil unless quote_package
+
+      Step.new(
+        number: "4",
+        title: "Quote package",
+        hint: "Stub PDFs → award Rocky Mountain with decision reason (or one-click low).",
+        path: bid_bid_revision_quote_package_path(bid, revision, quote_package),
+        badge: nil
+      )
+    end
+
+    def summary_step
+      Step.new(
+        number: "5",
+        title: "Summary & freeze",
+        hint: "Spread allocations → freeze → Export winning budget CSV / JSON → proposal PDF.",
+        path: summary_bid_bid_revision_path(bid, revision),
+        badge: nil
+      )
+    end
+
+    def audit_step
+      return nil unless user&.admin?
+
+      Step.new(
+        number: "6",
+        title: "Audit trail",
+        hint: "Filter freezes / DiffSet approvals / JSON exports.",
+        path: audit_events_path,
+        badge: "admin"
+      )
+    end
+
+    def viewer_step
+      Step.new(
+        number: "7",
+        title: "Executive viewer",
+        hint: "Sign in as viewer@demo-civil.local — bids list totals/margins; writes blocked.",
+        path: bids_path,
+        badge: "viewer"
+      )
+    end
+  end
+end
