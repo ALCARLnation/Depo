@@ -2,7 +2,7 @@
 
 class BidRevisionsController < ApplicationController
   before_action :set_bid_and_revision
-  before_action :require_estimator!, only: %i[ freeze import ]
+  before_action :require_estimator!, only: %i[ freeze import update_summary ]
 
   def show
     @grid_payload = Bids::GridSerializer.call(@revision)
@@ -11,6 +11,29 @@ class BidRevisionsController < ApplicationController
   def summary
     @revision.recalculate! unless @revision.frozen? || @revision.bid_summary
     @summary = @revision.bid_summary
+  end
+
+  def update_summary
+    raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
+
+    @revision.recalculate! if @revision.bid_summary.nil?
+    summary = @revision.bid_summary || @revision.create_bid_summary!(tenant: @revision.tenant)
+    summary.update!(
+      strategy_notes: params[:strategy_notes].to_s,
+      unbalance_rationale: params[:unbalance_rationale].to_s
+    )
+    AuditEvent.record!(
+      action: "bid_summary.notes_updated",
+      auditable: summary,
+      user: Current.user,
+      payload: {
+        strategy_notes_present: summary.strategy_notes.present?,
+        unbalance_rationale_present: summary.unbalance_rationale.present?
+      }
+    )
+    redirect_to summary_bid_bid_revision_path(@bid, @revision), notice: "Strategy notes saved."
+  rescue Bids::FrozenError, ArgumentError => e
+    redirect_to summary_bid_bid_revision_path(@bid, @revision), alert: e.message
   end
 
   def freeze

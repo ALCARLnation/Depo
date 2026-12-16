@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Editable BidSummary strategy / unbalance notes
+
+**Decision:** Next slice after ApplyOutlier is **summary note editing** — estimators save `strategy_notes` / `unbalance_rationale` on BidSummary from the summary page (read-only when frozen).
+
+**Why:** Architecture locks executive pins on BidSummary; fields existed but were display-only. High demo value for “why this bid” without Calc/golden risk. Notes survive recalculate (cost-only `update!`).
+
+**Consequence:** `PATCH …/update_summary`; Generate Proposal link surfaced on summary when Assist prose is present.
+
+---
+
 ## 2026-12-15 — Post-M5: Apply outlier missing_mob / missing_demob
 
 **Decision:** Next slice after demo-seed ApplyProse is **EstimateAssist::ApplyOutlier** — insert lump-sum MOB/DEMOB BidItems from `outlier_scan` suggestions (not production_outlier / zero_dollar auto-fixes).
