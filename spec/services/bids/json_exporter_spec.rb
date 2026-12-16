@@ -11,9 +11,23 @@ RSpec.describe Bids::JsonExporter do
 
   before do
     as_tenant(tenant) do
-      revision.bid_items.create!(
+      item = revision.bid_items.create!(
         tenant: tenant, owner_item_no: "10", description: "Excavate", qty: "100.0000",
         unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Dig", qty: "100.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "10.0", position: 0
+      )
+      activity.activity_resources.create!(
+        tenant: tenant, resource_code: "LB-01", resource_class: "labor",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "50.0000",
+        ownership_rate: "0", operating_rate: "0", standby_rate: "0",
+        rate_source_lineage: "bid_override", position: 0
+      )
+      revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "GC-FUEL", description: "Fuel standby",
+        qty: "1.0", unit: "LS", item_type: "indirect", lump_amount: "100.00", position: 1
       )
       revision.recalculate!
     end
@@ -26,8 +40,16 @@ RSpec.describe Bids::JsonExporter do
       expect(payload["export_kind"]).to eq("estimate_snapshot")
       expect(payload["winning_budget"]).to eq(false)
       expect(payload["summary"]["total_bid_price"]).to match(/\A-?\d+\.\d{2}\z/)
+      expect(payload["revision"]["spread_method"]).to eq("pro_rata_cost")
+      expect(payload["spread_allocations"]).to be_an(Array)
+      expect(payload["spread_allocations"].first["source_owner_item_no"]).to eq("GC-FUEL")
+      expect(payload["spread_allocations"].first["amount"]).to eq("100.00")
       expect(payload["items"]).to be_an(Array)
-      expect(payload["items"].first["qty"]).to match(/\A-?\d+\.\d{4}\z/)
+      direct = payload["items"].find { |i| i["item_type"] == "direct" }
+      expect(direct["qty"]).to match(/\A-?\d+\.\d{4}\z/)
+      expect(direct["spread_allocation"]).to match(/\A-?\d+\.\d{2}\z/)
+      expect(direct["spread_allocation"].to_d).to be > 0
+      expect(direct["activities"].first["spread_allocation"]).to match(/\A-?\d+\.\d{2}\z/)
       expect(JSON.parse(described_class.to_json(revision))).to eq(payload)
     end
   end
