@@ -25,10 +25,23 @@ RSpec.describe Demo::WalkthroughHub do
       estimator_steps = described_class.steps_for(tenant: result.tenant, user: result.estimator)
 
       numbers = admin_steps.map(&:number)
-      expect(numbers).to include("0", "0b", "1", "2", "3", "4", "5", "6", "7")
+      expect(numbers).to include("0", "0b", "1", "2", "2b", "3", "4", "5", "6", "7")
 
       grid = admin_steps.detect { |s| s.number == "0b" }
       expect(grid.path).to eq(Rails.application.routes.url_helpers.bid_bid_revision_path(result.bid, result.revision))
+
+      diffset = admin_steps.detect { |s| s.number == "2" }
+      expect(diffset.path).to eq(
+        Rails.application.routes.url_helpers.kit_change_proposal_path(result.open_proposal)
+      )
+
+      partial = admin_steps.detect { |s| s.number == "2b" }
+      quote_parse_proposal = KitChangeProposal.unscoped_for_tenant(result.tenant)
+        .find_by!(title: Seeds::DemoWorkspace::QUOTE_PARSE_PROPOSAL_TITLE)
+      expect(partial.path).to eq(
+        Rails.application.routes.url_helpers.kit_change_proposal_path(quote_parse_proposal)
+      )
+      expect(partial.path).not_to eq(diffset.path)
 
       assist = admin_steps.detect { |s| s.number == "3" }
       expect(assist.path).to eq(

@@ -27,7 +27,8 @@ module Demo
         workspace_step,
         grid_step,
         kit_upgrade_step,
-        diffset_step,
+        diffset_rebase_step,
+        diffset_partial_step,
         assist_step,
         quotes_step,
         summary_step,
@@ -62,6 +63,12 @@ module Demo
     def open_proposal
       @open_proposal ||= KitChangeProposal.unscoped_for_tenant(tenant)
         .where(status: "open", title: Seeds::DemoWorkspace::OPEN_PROPOSAL_TITLE)
+        .order(:id).first
+    end
+
+    def quote_parse_proposal
+      @quote_parse_proposal ||= KitChangeProposal.unscoped_for_tenant(tenant)
+        .where(status: "open", title: Seeds::DemoWorkspace::QUOTE_PARSE_PROPOSAL_TITLE)
         .order(:id).first
     end
 
@@ -113,14 +120,26 @@ module Demo
       )
     end
 
-    def diffset_step
+    def diffset_rebase_step
       return nil unless open_proposal
 
       Step.new(
         number: "2",
-        title: "DiffSet proposal",
+        title: "DiffSet — EX-336 rebase",
         hint: "Amber rebase banner (HEAD moved) → side-by-side Before/After → Approve / Reject / Revert.",
         path: kit_change_proposal_path(open_proposal),
+        badge: nil
+      )
+    end
+
+    def diffset_partial_step
+      return nil unless quote_parse_proposal
+
+      Step.new(
+        number: "2b",
+        title: "DiffSet — quote parse multi-op",
+        hint: "DZ-01 + TRK-01 → uncheck one op → Approve selected (partial approve).",
+        path: kit_change_proposal_path(quote_parse_proposal),
         badge: nil
       )
     end

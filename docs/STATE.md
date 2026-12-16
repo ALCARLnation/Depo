@@ -1,16 +1,16 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — rationale_tags on rate overrides (**in progress**)  
-**Branch:** `cursor/rationale-tags-prompt-1eda`  
-**Last updated:** 2026-12-15 21:47 America/Denver
+**Current milestone:** Post-M5 polish — hub DiffSet dual-link (**in progress**)  
+**Branch:** `cursor/hub-diffset-multilink-1eda`  
+**Last updated:** 2026-12-15 21:50 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through DiffSet rebase warning seed [#60](https://github.com/ALCARLnation/Depo/pull/60)
+- [x] Through rationale_tags [#61](https://github.com/ALCARLnation/Depo/pull/61)
 
 ### This slice
-- [x] BatchPatch + grid Tags column + prompt capture_tags
+- [x] Hub steps 2 + 2b (EX-336 rebase + quote_parse multi-op)
 - [x] Specs + DEMO/DECISIONS
 
 ## Test output
@@ -18,17 +18,11 @@
 ```text
 $ bundle exec rspec
 162 examples, 0 failures
-
-$ yarn test:js
-11 pass
-
-$ bundle exec brakeman --no-pager
-0 security warnings
 ```
 
 ## Next atomic task
 
-Watch CI; squash-merge when green. WebAuthn deferred. Next alt: hub DiffSet dual-link.
+Watch CI; squash-merge when green. WebAuthn deferred. Re-scout next polish.
 
 ## Blockers / retry log
 
