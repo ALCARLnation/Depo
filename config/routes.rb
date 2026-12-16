@@ -77,6 +77,9 @@ Rails.application.routes.draw do
 
   resource :workspace_profile, only: %i[ show ] do
     post :command
+    post :apply_command
+    post :discard_command
+    post :rollback
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

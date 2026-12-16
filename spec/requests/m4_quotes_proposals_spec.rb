@@ -51,8 +51,10 @@ RSpec.describe "M4 quotes and proposals", type: :request do
     expect(artifact.pdf).to be_attached
   end
 
-  it "applies workspace command bar patches" do
+  it "applies workspace command bar patches after preview" do
     post command_workspace_profile_path, params: { command: "Hide standby rate columns" }
+    expect(response).to redirect_to(workspace_profile_path)
+    post apply_command_workspace_profile_path
     expect(response).to redirect_to(workspace_profile_path)
     profile = as_tenant(tenant) { WorkspaceProfile.find_by!(scope: "user", user_id: user.id) }
     expect(profile.settings["hidden_columns"]).to include("standby_rate")
