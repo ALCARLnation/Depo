@@ -1,28 +1,31 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — hub DiffSet dual-link (**in progress**)  
-**Branch:** `cursor/hub-diffset-multilink-1eda`  
-**Last updated:** 2026-12-15 21:50 America/Denver
+**Current milestone:** Post-M5 polish — duration_hours grid column (**in progress**)  
+**Branch:** `cursor/grid-duration-hours-1eda`  
+**Last updated:** 2026-12-15 21:53 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through rationale_tags [#61](https://github.com/ALCARLnation/Depo/pull/61)
+- [x] Through hub DiffSet dual-link [#62](https://github.com/ALCARLnation/Depo/pull/62)
 
 ### This slice
-- [x] Hub steps 2 + 2b (EX-336 rebase + quote_parse multi-op)
+- [x] Editable Duration hrs on activity rows (fixed_hours path)
 - [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-162 examples, 0 failures
+163 examples, 0 failures
+
+$ yarn test:js
+11 pass
 ```
 
 ## Next atomic task
 
-Watch CI; squash-merge when green. WebAuthn deferred. Re-scout next polish.
+Watch CI; squash-merge when green. WebAuthn deferred.
 
 ## Blockers / retry log
 

@@ -8,7 +8,7 @@ module Bids
   class BatchPatch
     ALLOWED = {
       "bid_item" => %w[qty description unit sold_unit_price],
-      "activity" => %w[qty description production_rate calc_mode rationale_note rationale_tags],
+      "activity" => %w[qty description production_rate duration_hours calc_mode rationale_note rationale_tags],
       "activity_resource" => %w[
         qty base_rate utilization_factor waste_pct
         ownership_rate operating_rate standby_rate use_standby rationale_note rationale_tags
@@ -19,7 +19,7 @@ module Bids
     SUGGESTED_RATIONALE_TAGS = %w[wet_soil tight_access night_work union_rule].freeze
 
     NUMERIC_FIELDS = %w[
-      qty production_rate base_rate utilization_factor waste_pct sold_unit_price
+      qty production_rate duration_hours base_rate utilization_factor waste_pct sold_unit_price
       ownership_rate operating_rate standby_rate
     ].freeze
 

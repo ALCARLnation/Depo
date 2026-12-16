@@ -102,7 +102,7 @@ module Demo
       Step.new(
         number: "0b",
         title: "Bid grid",
-        hint: "Sold $/u, Util / Waste %, Use standby, sample BidItems CSV, DEMO-Z$ zero-dollar row.",
+        hint: "Sold $/u, Duration hrs, Util / Waste %, Use standby, sample BidItems CSV, DEMO-Z$ zero-dollar row.",
         path: bid_bid_revision_path(bid, revision),
         badge: nil
       )
