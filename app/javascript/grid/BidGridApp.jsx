@@ -30,6 +30,8 @@ const COLUMN_ORDER = [
   "operating_rate",
   "standby_rate",
   "use_standby",
+  "utilization_factor",
+  "waste_pct",
   "extended_cost",
   "direct_cost",
   "spread_allocation",
