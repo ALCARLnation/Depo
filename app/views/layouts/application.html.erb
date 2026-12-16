@@ -27,6 +27,7 @@
               <%= link_to "Kit Revisions", kit_revisions_path %>
               <%= link_to "Change Proposals", kit_change_proposals_path %>
               <% if Current.user&.admin? %>
+                <%= link_to "Audit", audit_events_path %>
                 <%= link_to "Agent Connector", agent_connector_settings_path %>
               <% end %>
             </nav>

@@ -65,3 +65,4 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure), **Outlier scan** (Apply mob/demob; **Open in grid** on production outliers / extreme_unbalanced; **Open quote package** on expired Peak Range), or **Quote parse** (**Open KitChangeProposal** → multi-op DZ-01/TRK-01 DiffSet with partial approve). Also try Proposal prose (already applied onto the summary).
 4. Quotes package → open stub PDFs → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Open summary → review seeded strategy / unbalance notes (edit optional) → freeze → **Export winning budget JSON** (Ops/PM stub) → generate proposal PDF.
+6. Sign in as **admin** → **Audit** nav → filter freezes / DiffSet approvals / JSON exports (immutable trail).

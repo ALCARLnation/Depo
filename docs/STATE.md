@@ -1,24 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Frozen winning-budget JSON export (**in progress**)  
-**Branch:** `cursor/winning-budget-json-export-1eda`  
-**Last updated:** 2026-12-15 20:48 America/Denver
+**Current milestone:** Post-M5 polish — Admin AuditEvent viewer (**in progress**)  
+**Branch:** `cursor/audit-event-viewer-1eda`  
+**Last updated:** 2026-12-15 20:51 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through DiffSet partial op approval [#45](https://github.com/ALCARLnation/Depo/pull/45)
+- [x] Through winning-budget JSON export [#46](https://github.com/ALCARLnation/Depo/pull/46)
 
 ### This slice
-- [x] Bids::JsonExporter (string decimals; winning_budget when frozen)
-- [x] export_json route + UI link + audit
-- [x] Specs + DEMO/DECISIONS
+- [x] Admin audit_events index/show + nav link
+- [x] Action filter + request specs
+- [x] DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-136 examples, 0 failures
+138 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
