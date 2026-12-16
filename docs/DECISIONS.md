@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Apply proposal_prose into BidSummary / proposal form
+
+**Decision:** Next slice after ApplySimilar is **EstimateAssist::ApplyProse** — persist `proposal_inclusions` / `proposal_exclusions` / `proposal_clarifications` on `BidSummary`, prefill Generate Proposal, rather than MFA for the agent connector.
+
+**Why:** Closes the Assist prose → branded PDF demo loop without touching `Calc::Engine` formulas or golden expected values. `summary.update!` in calc only writes cost columns, so prose fields survive recalculate.
+
+**Consequence:** Apply marks the `prose_draft` suggestion `applied_at` in run JSON; clarifications append under inclusions at generate time. Freeze still required for `Proposals::Generator`.
+
+---
+
 ## 2026-12-15 — Post-M5: Apply draft_from_similar into the grid
 
 **Decision:** Next slice after kit upgrade is **EstimateAssist apply** — insert a `draft_from_similar` suggestion onto a new or existing direct BidItem (copy activities/resources, recalculate), rather than MFA for the agent connector or prose-only polish.

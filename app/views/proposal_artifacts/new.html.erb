@@ -1,7 +1,12 @@
 <% content_for :title, "Generate proposal" %>
 
 <h1 class="mb-4 text-2xl font-semibold">Generate branded proposal</h1>
-<p class="mb-4 text-sm text-slate-600">Uses a frozen BidRevision + versioned ProposalTemplate → HTML/PDF via Grover.</p>
+<p class="mb-4 text-sm text-slate-600">
+  Uses a frozen BidRevision + versioned ProposalTemplate → HTML/PDF via Grover.
+  <% if @inclusions.present? || @exclusions.present? %>
+    Prefills from Assist <strong>proposal prose</strong> applied on the bid summary.
+  <% end %>
+</p>
 
 <%= form_with url: bid_bid_revision_proposal_artifacts_path(@bid, @revision), method: :post, class: "max-w-xl space-y-4" do %>
   <div>
@@ -14,11 +19,16 @@
   </div>
   <div>
     <label class="block text-sm font-medium" for="inclusions">Inclusions</label>
-    <textarea name="inclusions" id="inclusions" rows="3" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></textarea>
+    <textarea name="inclusions" id="inclusions" rows="5" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"><%= @inclusions %></textarea>
   </div>
   <div>
     <label class="block text-sm font-medium" for="exclusions">Exclusions</label>
-    <textarea name="exclusions" id="exclusions" rows="3" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"></textarea>
+    <textarea name="exclusions" id="exclusions" rows="4" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"><%= @exclusions %></textarea>
+  </div>
+  <div>
+    <label class="block text-sm font-medium" for="clarifications">Clarifications</label>
+    <textarea name="clarifications" id="clarifications" rows="3" class="mt-1 w-full rounded border border-slate-300 px-3 py-2"><%= @clarifications %></textarea>
+    <p class="mt-1 text-xs text-slate-500">Appended under inclusions in the rendered proposal.</p>
   </div>
   <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-sm text-white">Generate</button>
 <% end %>
