@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Freeze & generate proposal one-click
+
+**Decision:** Next slice after summary notes is **`freeze?then=proposal`** — one action freezes the revision and opens Generate Proposal (summary, Assist applied-prose, and proposal#new when draft).
+
+**Why:** Closes the Assist prose → freeze → PDF demo gap; estimators were bounced between pages. No Calc/golden changes.
+
+**Consequence:** Proposal form is visually disabled until frozen; freeze CTA on draft redirects back with prefills intact.
+
+---
+
 ## 2026-12-15 — Post-M5: Editable BidSummary strategy / unbalance notes
 
 **Decision:** Next slice after ApplyOutlier is **summary note editing** — estimators save `strategy_notes` / `unbalance_rationale` on BidSummary from the summary page (read-only when frozen).

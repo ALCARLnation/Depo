@@ -8,7 +8,19 @@
   <% end %>
 </p>
 
-<%= form_with url: bid_bid_revision_proposal_artifacts_path(@bid, @revision), method: :post, class: "max-w-xl space-y-4" do %>
+<% unless @revision.frozen? %>
+  <div class="mb-6 max-w-xl rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+    <p class="mb-3">This revision is still a draft. Freeze it before generating a proposal.</p>
+    <%= button_to "Freeze & continue",
+          freeze_bid_bid_revision_path(@bid, @revision),
+          method: :post,
+          params: { then: "proposal" },
+          class: "rounded bg-slate-900 px-3 py-2 text-white",
+          form: { data: { turbo_confirm: "Freeze this revision (immutable), then return here?" } } %>
+  </div>
+<% end %>
+
+<%= form_with url: bid_bid_revision_proposal_artifacts_path(@bid, @revision), method: :post, class: "max-w-xl space-y-4 #{'pointer-events-none opacity-50' unless @revision.frozen?}" do %>
   <div>
     <label class="block text-sm font-medium" for="proposal_template_id">Proposal template</label>
     <select name="proposal_template_id" id="proposal_template_id" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2">

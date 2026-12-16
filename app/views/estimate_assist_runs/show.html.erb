@@ -89,8 +89,16 @@
         <% elsif s["applied_at"].present? && @run.run_type == "proposal_prose" %>
           <p class="mt-2 text-xs text-slate-500">
             Applied at <%= s["applied_at"] %>.
-            <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "underline" %>
-            (freeze revision first if needed).
+            <% if @revision.frozen? %>
+              <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "underline" %>
+            <% else %>
+              <%= button_to "Freeze & generate proposal",
+                    freeze_bid_bid_revision_path(@bid, @revision),
+                    method: :post,
+                    params: { then: "proposal" },
+                    class: "mt-1 rounded bg-slate-800 px-2 py-1 text-white",
+                    form: { data: { turbo_confirm: "Freeze this revision, then open Generate Proposal?" } } %>
+            <% end %>
           </p>
         <% end %>
       </li>
