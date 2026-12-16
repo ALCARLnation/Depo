@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Seed DiffSet rebase warning (EX-336 behind HEAD)
+
+**Decision:** Next slice after sign-in personas is seed the open EX-336 DiffSet **behind published HEAD** so the amber rebase banner demos one-click. Open proposal is created before the kit-upgrade EX-336 HEAD bump; legacy seeds that opened after the bump get a lasting **DZ-01** HEAD bump (`REBASE_BUMP_TITLE`) so EX-336 DiffSet content stays intact.
+
+**Why:** Architecture Tier A + DEMO step 2 already advertise the banner; UI existed but seed always based the open proposal on current HEAD. No Calc/golden/WebAuthn.
+
+**Consequence:** DEMO step 2 + hub DiffSet hint; re-seed is idempotent (approved rebase bump, open count unchanged).
+
+---
+
 ## 2026-12-15 — Post-M5: Demo sign-in persona quick-fills
 
 **Decision:** Next slice after Dashboard walkthrough hub is **persona quick-fill links** on `/session/new` when `demo-civil` exists — Estimator / Admin / Viewer prefill `tenant_slug` + email; shared password shown for paste.

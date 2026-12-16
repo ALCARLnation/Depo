@@ -13,6 +13,7 @@ module Seeds
     OPEN_PROPOSAL_TITLE = "Demo: EX-336 operating rate bump"
     HISTORY_PROPOSAL_TITLE = "Demo: EX-336 rate bump (approve+revert history)"
     HEAD_BUMP_TITLE = "Demo: EX-336 published HEAD bump (for kit upgrade)"
+    REBASE_BUMP_TITLE = "Demo: DZ-01 published HEAD bump (DiffSet rebase warning)"
     QUOTE_PARSE_PROPOSAL_TITLE = "Demo: AI rate sheet parse (DZ-01 + TRK-01)"
     QUOTE_PACKAGE_NAME = "Demo Haul Subquotes"
     DEMO_RATE_SHEET_PATH = Rails.root.join("spec/fixtures/files/demo_rate_sheet.csv")
@@ -62,8 +63,11 @@ module Seeds
       bid, revision = ensure_golden_bid!(tenant, kit)
       retag_pinned_kit_lineage!(revision, kit)
       ensure_history_proposal!(tenant, admin, kit)
-      ensure_head_rate_bump!(tenant, admin)
+      # Open EX-336 DiffSet before kit-upgrade HEAD bump so base lags published HEAD (rebase banner).
       open_proposal = ensure_open_proposal!(tenant, estimator, kit)
+      ensure_head_rate_bump!(tenant, admin)
+      # Legacy seeds opened EX-336 after the bump — publish a non-EX-336 HEAD bump so banner demos.
+      ensure_open_proposal_behind_head!(tenant, admin, open_proposal)
       package, quote, low_quote = ensure_quote_package!(tenant, revision)
       upgrade_offer = ensure_kit_upgrade_offer!(revision, admin)
       prose_run = ensure_assist_prose_applied!(revision, estimator)
@@ -304,7 +308,7 @@ module Seeds
         .where(status: "open", title: OPEN_PROPOSAL_TITLE).order(:id).first
       return open if open
 
-      # Base on current published HEAD so DiffSet review is meaningful.
+      # Base on current published HEAD; caller publishes a later HEAD so rebase warning demos.
       head = KitRevision.unscoped_for_tenant(tenant).published.order(version: :desc).first
       resource = head.resources.find_by!(code: "EX-336")
       KitChangeProposal.create!(
@@ -324,6 +328,41 @@ module Seeds
           }
         ]
       )
+    end
+
+    # When the open EX-336 proposal still matches published HEAD (legacy seed order), publish a
+    # lasting DZ-01 bump so DiffSet show renders the amber rebase warning. Leaves EX-336 DiffSet intact.
+    def ensure_open_proposal_behind_head!(tenant, admin, open_proposal)
+      return nil if open_proposal.nil?
+
+      head = KitRevision.unscoped_for_tenant(tenant).published.order(version: :desc).first
+      return nil if head.nil?
+      return nil if head.id != open_proposal.base_kit_revision_id
+
+      existing = KitChangeProposal.unscoped_for_tenant(tenant).find_by(title: REBASE_BUMP_TITLE)
+      return existing if existing
+
+      resource = head.resources.find_by!(code: "DZ-01")
+      proposal = KitChangeProposal.create!(
+        tenant: tenant,
+        base_kit_revision: head,
+        author_type: "user",
+        author_user: admin,
+        title: REBASE_BUMP_TITLE,
+        rationale: "Demo seed: publish a lasting DZ-01 bump so open EX-336 DiffSet shows HEAD-moved rebase warning.",
+        evidence_refs: [ { "source" => "demo_seed", "note" => "diffset_rebase" } ],
+        diff_set: [
+          {
+            "op" => "update_resource_rate",
+            "code" => "DZ-01",
+            "operating_rate" => "62.0000",
+            "before_operating_rate" => Bids::DecimalFormat.call(resource.operating_rate)
+          }
+        ]
+      )
+      proposal.approve!(by: admin)
+      @io.puts "Published lasting kit HEAD bump '#{REBASE_BUMP_TITLE}' (open EX-336 now behind HEAD)."
+      proposal.reload
     end
 
     # Direct BidItem with activity but $0 direct_cost so OutlierAuditor flags zero_dollar_item.
@@ -680,7 +719,8 @@ module Seeds
       if prose_run
         @io.puts "assist_prose:/estimate_assist_runs/#{prose_run.id} (applied → Generate Proposal prefills)"
       end
-      @io.puts "proposal:    /kit_change_proposals/#{proposal.id} (single-op EX-336 DiffSet)"
+      @io.puts "proposal:    /kit_change_proposals/#{proposal.id} " \
+               "(single-op EX-336 DiffSet — rebase warning when HEAD ahead of base)"
       @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
       @io.puts "             (two received quotes + stub PDFs — award Rocky Mountain for decision_reason)"
       @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts/new (freeze first)"
