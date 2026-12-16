@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Bid list margin summaries
+
+**Decision:** Next slice after AuditEvent viewer is **total + margin on the Bids index** from each bid’s latest `BidSummary` (Architecture Executive “read-only bid list, margin summaries”).
+
+**Why:** Audit trails landed; bid list still showed only name/status. Closes the Executive persona MVP wedge without Calc/golden or WebAuthn risk.
+
+**Consequence:** `/bids` table shows Total and Margin %; DEMO step 7.
+
+---
+
 ## 2026-12-15 — Post-M5: Admin AuditEvent viewer
 
 **Decision:** Next slice after winning-budget JSON export is a **read-only admin Audit trail** (`/audit_events`) listing recent immutable `AuditEvent`s with action filter + detail payload view.

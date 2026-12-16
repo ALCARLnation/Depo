@@ -4,7 +4,7 @@ class BidsController < ApplicationController
   before_action :require_estimator!, only: %i[ new create ]
 
   def index
-    @bids = Bid.order(updated_at: :desc)
+    @bids = Bid.includes(bid_revisions: :bid_summary).order(updated_at: :desc)
   end
 
   def show

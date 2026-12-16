@@ -5,24 +5,57 @@
   <%= link_to "New bid", new_bid_path, class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
 </div>
 
+<p class="mb-4 text-sm text-slate-600">Latest revision totals and margins for executive scan.</p>
+
 <% if @bids.any? %>
-  <ul class="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
-    <% @bids.each do |bid| %>
-      <% rev = bid.bid_revisions.order(revision_number: :desc).first %>
-      <li class="flex items-center justify-between px-4 py-3">
-        <div>
-          <%= link_to bid.name, bid_path(bid), class: "font-medium" %>
-          <span class="ml-2 text-sm text-slate-500"><%= bid.project_code %></span>
-        </div>
-        <div class="text-sm text-slate-600">
-          <% if rev %>
-            <%= link_to "Rev #{rev.revision_number} (#{rev.status})", bid_bid_revision_path(bid, rev) %>
-            <% if rev.frozen? %><span class="ml-2 text-amber-700">frozen</span><% end %>
-          <% end %>
-        </div>
-      </li>
-    <% end %>
-  </ul>
+  <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+    <table class="min-w-full text-left text-sm">
+      <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-2">Bid</th>
+          <th class="px-4 py-2">Revision</th>
+          <th class="px-4 py-2 text-right">Total</th>
+          <th class="px-4 py-2 text-right">Margin</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @bids.each do |bid| %>
+          <% rev = bid.bid_revisions.max_by(&:revision_number) %>
+          <% summary = rev&.bid_summary %>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3">
+              <%= link_to bid.name, bid_path(bid), class: "font-medium" %>
+              <% if bid.project_code.present? %>
+                <span class="ml-2 text-slate-500"><%= bid.project_code %></span>
+              <% end %>
+            </td>
+            <td class="px-4 py-3 text-slate-600">
+              <% if rev %>
+                <%= link_to "Rev #{rev.revision_number} (#{rev.status})", bid_bid_revision_path(bid, rev) %>
+                <% if rev.frozen? %><span class="ml-2 text-amber-700">frozen</span><% end %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+            <td class="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
+              <% if summary&.total_bid_price %>
+                <%= Bids::DecimalFormat.call(summary.total_bid_price, 2) %>
+              <% else %>
+                <span class="text-slate-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-4 py-3 text-right font-mono tabular-nums text-slate-800">
+              <% if summary&.margin_pct %>
+                <%= Bids::DecimalFormat.call(summary.margin_pct * 100, 2) %>%
+              <% else %>
+                <span class="text-slate-400">—</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 <% else %>
   <p class="text-slate-500">No bids yet. Create one to open the estimate grid.</p>
 <% end %>
