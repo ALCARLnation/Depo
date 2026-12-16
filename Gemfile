@@ -65,5 +65,5 @@ gem "dentaku", "~> 3.5"
 gem "csv"
 
 gem "liquid", "= 5.14"
-gem "grover", "= 2.0"
+gem "grover", "2.0.1"
 gem "rotp", "~> 6.3"
