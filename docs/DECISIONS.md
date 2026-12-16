@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Unbalance rationale prompt on sold >10% off balanced
+
+**Decision:** Next slice after workspace prefs seed is **non-blocking `BidSummary.unbalance_rationale` capture** when grid patches set `sold_unit_price` more than **10%** off `balanced_unit_price` (same bar as rate overrides / extreme_unbalanced), if summary rationale is blank. BatchPatch accepts `bid_summary` / `unbalance_rationale` follow-up patches.
+
+**Why:** Architecture §10.2 pins unbalance rationale on BidSummary for unbalanced adjustments; sold edits were silent while rate overrides already prompted. Closes the sold → rationale loop without Calc/golden or WebAuthn risk.
+
+**Consequence:** Editing Sold $/u >10% off balanced queues one optional prompt per batch; Cancel keeps the sold price. Demo seed still pre-fills summary notes so the summary walkthrough stays one-click.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed estimator hide-standby + production highlights
 
 **Decision:** Next slice after Ctrl+D hotkeys is **seed estimator `hidden_columns` / `conditional_highlights`** (standby hidden; production >15% off kit) alongside the existing ctrl+d mapping so DEMO step 0 is visible without typing.

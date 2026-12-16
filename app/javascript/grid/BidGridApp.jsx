@@ -197,10 +197,14 @@ export default function BidGridApp({
         if (note == null) continue
         const trimmed = String(note).trim()
         if (!trimmed) continue
+        const field =
+          prompt.kind === "bid_summary"
+            ? prompt.field || "unbalance_rationale"
+            : "rationale_note"
         followUps.push({
           kind: prompt.kind,
           id: prompt.id,
-          field: "rationale_note",
+          field,
           value: trimmed
         })
       }

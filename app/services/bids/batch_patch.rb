@@ -12,7 +12,8 @@ module Bids
       "activity_resource" => %w[
         qty base_rate utilization_factor waste_pct
         ownership_rate operating_rate standby_rate use_standby rationale_note
-      ]
+      ],
+      "bid_summary" => %w[unbalance_rationale]
     }.freeze
 
     NUMERIC_FIELDS = %w[
@@ -32,6 +33,7 @@ module Bids
       @revision = bid_revision
       @patches = Array(patches)
       @rationale_prompts = []
+      @unbalance_prompt_queued = false
     end
 
     def call!
@@ -68,6 +70,7 @@ module Bids
 
       record.update!(attrs)
       maybe_queue_rationale_prompt!(kind: kind, record: record, field: field, before: before, after: coerced)
+      maybe_queue_unbalance_prompt!(kind: kind, record: record, field: field, after: coerced)
     end
 
     def maybe_queue_rationale_prompt!(kind:, record:, field:, before:, after:)
@@ -84,6 +87,40 @@ module Bids
         after: after && Bids::DecimalFormat.call(after),
         message: "Rate override >10% on #{field} (#{Bids::DecimalFormat.call(before)} → #{Bids::DecimalFormat.call(after)}). Optional rationale?"
       }
+    end
+
+    def maybe_queue_unbalance_prompt!(kind:, record:, field:, after:)
+      return unless kind == "bid_item" && field == "sold_unit_price"
+      return if @unbalance_prompt_queued
+      return if after.nil?
+
+      summary = @revision.bid_summary
+      return if summary.nil? || summary.unbalance_rationale.present?
+
+      balanced = record.balanced_unit_price
+      return unless extreme_unbalance?(sold: after, balanced: balanced)
+
+      label = record.owner_item_no.presence || record.description.presence || "item"
+      @unbalance_prompt_queued = true
+      @rationale_prompts << {
+        kind: "bid_summary",
+        id: summary.id,
+        field: "unbalance_rationale",
+        before: balanced && Bids::DecimalFormat.call(balanced),
+        after: Bids::DecimalFormat.call(after),
+        message: "Sold $/u >10% off balanced on #{label} " \
+                 "(#{Bids::DecimalFormat.call(balanced)} → #{Bids::DecimalFormat.call(after)}). " \
+                 "Optional unbalance rationale?"
+      }
+    end
+
+    def extreme_unbalance?(sold:, balanced:)
+      return false if sold.nil? || balanced.nil?
+
+      bal = BigDecimal(balanced.to_s)
+      return false if bal.zero?
+
+      ((BigDecimal(sold.to_s) - bal).abs / bal.abs) > OVERRIDE_THRESHOLD
     end
 
     def significant_override?(before, after)
@@ -105,6 +142,11 @@ module Bids
       when "activity_resource"
         ActivityResource.joins(activity: :bid_item)
           .where(bid_items: { bid_revision_id: @revision.id }).find(id)
+      when "bid_summary"
+        summary = @revision.bid_summary
+        raise ActiveRecord::RecordNotFound, "bid_summary missing" if summary.nil? || summary.id != id.to_i
+
+        summary
       else
         raise ArgumentError, "unknown kind"
       end
@@ -112,6 +154,7 @@ module Bids
 
     def coerce(field, value)
       return ActiveModel::Type::Boolean.new.cast(value) if field == "use_standby"
+      return value.to_s if field == "unbalance_rationale"
       return value unless NUMERIC_FIELDS.include?(field)
       return nil if value.nil? || value.to_s.strip.empty?
 
