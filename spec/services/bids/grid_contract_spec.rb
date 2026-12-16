@@ -84,4 +84,69 @@ RSpec.describe "Bids grid contract" do
       expect(ar.operating_rate).to eq(BigDecimal("60.0000"))
     end
   end
+
+  it "emits a non-blocking rationale_prompt when a rate moves more than 10%" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "production", production_rate: "100.0000",
+        position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "85.0000", operating_rate: "55.0000", standby_rate: "40.0000",
+        rate_source_lineage: "pinned_kit", position: 0
+      )
+
+      payload = Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [
+          { "kind" => "activity_resource", "id" => ar.id, "field" => "operating_rate", "value" => "80.0000" },
+          { "kind" => "activity", "id" => activity.id, "field" => "production_rate", "value" => "130.0000" }
+        ]
+      )
+      expect(ar.reload.operating_rate).to eq(BigDecimal("80.0000"))
+      expect(activity.reload.production_rate).to eq(BigDecimal("130.0000"))
+      prompts = payload[:rationale_prompts]
+      expect(prompts.size).to eq(2)
+      expect(prompts.map { |p| p[:field] }).to contain_exactly("operating_rate", "production_rate")
+      expect(prompts.first[:message]).to match(/>10%/)
+    end
+  end
+
+  it "skips rationale_prompt when override is within 10% or rationale already present" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      ar = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0", position: 0
+      ).activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "85.0000", operating_rate: "55.0000", standby_rate: "40.0000",
+        rate_source_lineage: "pinned_kit", rationale_note: "already noted", position: 0
+      )
+
+      small = Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [ { "kind" => "activity_resource", "id" => ar.id, "field" => "operating_rate", "value" => "58.0000" } ]
+      )
+      expect(small[:rationale_prompts]).to eq([])
+
+      ar.update!(operating_rate: "55.0000")
+      noted = Bids::BatchPatch.call!(
+        bid_revision: revision,
+        patches: [ { "kind" => "activity_resource", "id" => ar.id, "field" => "operating_rate", "value" => "80.0000" } ]
+      )
+      expect(noted[:rationale_prompts]).to eq([])
+    end
+  end
 end

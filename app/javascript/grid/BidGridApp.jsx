@@ -148,6 +148,47 @@ export default function BidGridApp({
     [visible, columns, parentSet, collapsed, readOnly]
   )
 
+  const collectRationalePrompts = useCallback(
+    async (prompts) => {
+      if (!Array.isArray(prompts) || !prompts.length || readOnly) return
+      const followUps = []
+      for (const prompt of prompts) {
+        const note = window.prompt(prompt.message || "Optional rationale for this rate override?", "")
+        if (note == null) continue
+        const trimmed = String(note).trim()
+        if (!trimmed) continue
+        followUps.push({
+          kind: prompt.kind,
+          id: prompt.id,
+          field: "rationale_note",
+          value: trimmed
+        })
+      }
+      if (!followUps.length) {
+        onStatus?.("Saved · recalculated (rationale skipped)")
+        return
+      }
+      onStatus?.("Saving rationale…")
+      const res = await fetch(gridUrl, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": csrfToken
+        },
+        body: JSON.stringify({ patches: followUps })
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        onStatus?.(json.error || "Rationale save failed")
+        return
+      }
+      setPayload(json)
+      onStatus?.("Saved · rationale captured")
+    },
+    [gridUrl, csrfToken, readOnly, onStatus]
+  )
+
   const persistPatches = useCallback(
     async (patches) => {
       if (!patches.length || readOnly) return
@@ -168,8 +209,9 @@ export default function BidGridApp({
       }
       setPayload(json)
       onStatus?.("Saved · recalculated")
+      await collectRationalePrompts(json.rationale_prompts)
     },
-    [gridUrl, csrfToken, readOnly, onStatus]
+    [gridUrl, csrfToken, readOnly, onStatus, collectRationalePrompts]
   )
 
   const onCellEdited = useCallback(
