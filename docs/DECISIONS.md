@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Editable utilization_factor + waste_pct grid columns
+
+**Decision:** Next slice after winning-budget CSV enrichment is expose **`utilization_factor` (Util) and `waste_pct` (Waste %)** as editable grid columns on resource rows. BatchPatch + Calc already consume them; COLUMNS / BidGridApp did not.
+
+**Why:** Same backend-ready / UI dead-end class as use_standby (#53). Estimators could not demo crew utilization or material waste from the grid. No Calc formula or golden expected-value changes.
+
+**Consequence:** DEMO step 0b; halving Util halves equipment extended cost via existing Calc path.
+
+---
+
 ## 2026-12-15 — Post-M5: Winning-budget CSV enrichment
 
 **Decision:** Next slice after Assist rate-sheet sample is enrich **`Bids::CsvExporter`** to Ops/PM parity with JSON (#46): `export_kind` / `winning_budget` meta, summary totals, and per-item `spread_allocation` / sold / balanced columns; rename frozen download to “Export winning budget CSV”.

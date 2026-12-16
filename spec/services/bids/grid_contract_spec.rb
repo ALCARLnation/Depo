@@ -100,12 +100,49 @@ RSpec.describe "Bids grid contract" do
       expect(row[:operating_rate]).to eq("55.0000")
       expect(row[:standby_rate]).to eq("40.0000")
       expect(row[:use_standby]).to eq(false)
+      expect(row[:utilization_factor]).to eq("1.0000")
+      expect(row[:waste_pct]).to be_present
       expect(row[:base_rate]).to eq("140.0000") # ownership + operating
       expect(row[:rationale_note]).to eq("kit rate")
       expect(payload[:rows].find { |r| r[:kind] == "activity" }[:rationale_note]).to eq("tight trench")
-      expect(payload[:columns].map { |c| c[:id] }).to include("standby_rate", "use_standby")
-      expect(row[:editable]).to include("use_standby")
+      expect(payload[:columns].map { |c| c[:id] }).to include(
+        "standby_rate", "use_standby", "utilization_factor", "waste_pct"
+      )
+      expect(row[:editable]).to include("use_standby", "utilization_factor", "waste_pct")
       expect(payload[:hidden_columns]).to eq([])
+    end
+  end
+
+  it "batch-patches utilization_factor and scales equipment extended cost" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "10.0", position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "50.0000", operating_rate: "50.0000", standby_rate: "0",
+        use_standby: false, rate_source_lineage: "pinned_kit", position: 0
+      )
+      revision.recalculate!
+      before_ext = ar.reload.extended_cost
+
+      result = Bids::BatchPatch.call!(
+        bid_revision: revision.reload,
+        patches: [ {
+          "kind" => "activity_resource", "id" => ar.id,
+          "field" => "utilization_factor", "value" => "0.5000"
+        } ]
+      )
+      expect(ar.reload.utilization_factor).to eq(BigDecimal("0.5000"))
+      expect(ar.extended_cost).to eq((before_ext / 2).round(2))
+      row = result[:rows].find { |r| r[:id] == "activity_resource:#{ar.id}" }
+      expect(row[:utilization_factor]).to eq("0.5000")
     end
   end
 
