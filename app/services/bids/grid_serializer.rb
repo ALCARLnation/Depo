@@ -18,6 +18,7 @@ module Bids
       { id: "ownership_rate", title: "Own rate", width: 100 },
       { id: "operating_rate", title: "Op rate", width: 100 },
       { id: "standby_rate", title: "Standby", width: 100 },
+      { id: "use_standby", title: "Use standby", width: 100 },
       { id: "extended_cost", title: "Ext cost", width: 120 },
       { id: "direct_cost", title: "Direct", width: 120 },
       { id: "spread_allocation", title: "Spread", width: 100 },

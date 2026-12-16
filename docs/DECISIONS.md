@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Editable use_standby grid column
+
+**Decision:** Next slice after Executive viewer seed is expose **`use_standby` as an editable boolean column** on equipment resource rows (Architecture §3 standby path). BatchPatch + serializer already supported it; COLUMNS / BidGridApp did not.
+
+**Why:** Haul_spread demo seeds fuel-truck standby with `use_standby: true`, but the grid could not show or toggle the flag — same backend-ready / UI dead-end class as sold prices / spreads. No Calc formula or golden expected-value changes.
+
+**Consequence:** DEMO step 0b; Glide Boolean cell; effective Rate column follows standby when checked.
+
+---
+
 ## 2026-12-15 — Post-M5: Seed Executive viewer login
 
 **Decision:** Next slice after sample owner BidItems CSV is seed **`viewer@demo-civil.local`** (role `viewer`) in `Seeds::DemoWorkspace` so the Architecture Executive/Auditor persona can walk read-only bids + margin summaries without an estimator account.

@@ -29,6 +29,7 @@ const COLUMN_ORDER = [
   "ownership_rate",
   "operating_rate",
   "standby_rate",
+  "use_standby",
   "extended_cost",
   "direct_cost",
   "spread_allocation",
@@ -172,10 +173,29 @@ export default function BidGridApp({
         }
       }
 
-      const raw = row[colId]
-      const display = raw == null ? "" : String(raw)
       const editable = !readOnly && Array.isArray(row.editable) && row.editable.includes(colId)
       const highlight = productionHighlightTheme(highlights, row, colId)
+
+      if (colId === "use_standby") {
+        if (row.use_standby == null) {
+          return {
+            kind: GridCellKind.Text,
+            data: "",
+            displayData: "",
+            allowOverlay: false,
+            readonly: true
+          }
+        }
+        return {
+          kind: GridCellKind.Boolean,
+          data: Boolean(row.use_standby),
+          allowOverlay: false,
+          readonly: !editable
+        }
+      }
+
+      const raw = row[colId]
+      const display = raw == null ? "" : String(raw)
 
       return {
         kind: GridCellKind.Text,
@@ -267,7 +287,12 @@ export default function BidGridApp({
       if (!row || !colId || readOnly) return
       if (!row.editable?.includes(colId)) return
 
-      const value = newValue.data == null ? "" : String(newValue.data)
+      let value
+      if (colId === "use_standby") {
+        value = newValue.data ? "true" : "false"
+      } else {
+        value = newValue.data == null ? "" : String(newValue.data)
+      }
       persistPatches([{ kind: row.kind, id: row.record_id, field: colId, value }])
     },
     [visible, columns, readOnly, persistPatches]

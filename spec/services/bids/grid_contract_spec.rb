@@ -103,8 +103,38 @@ RSpec.describe "Bids grid contract" do
       expect(row[:base_rate]).to eq("140.0000") # ownership + operating
       expect(row[:rationale_note]).to eq("kit rate")
       expect(payload[:rows].find { |r| r[:kind] == "activity" }[:rationale_note]).to eq("tight trench")
-      expect(payload[:columns].map { |c| c[:id] }).to include("standby_rate")
+      expect(payload[:columns].map { |c| c[:id] }).to include("standby_rate", "use_standby")
+      expect(row[:editable]).to include("use_standby")
       expect(payload[:hidden_columns]).to eq([])
+    end
+  end
+
+  it "batch-patches use_standby and switches effective equipment rate to standby" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0", position: 0
+      )
+      ar = activity.activity_resources.create!(
+        tenant: tenant, resource_code: "EX-336", resource_class: "equipment",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "0.0",
+        ownership_rate: "85.0000", operating_rate: "55.0000", standby_rate: "40.0000",
+        use_standby: false, rate_source_lineage: "pinned_kit", position: 0
+      )
+      revision.recalculate!
+
+      result = Bids::BatchPatch.call!(
+        bid_revision: revision.reload,
+        patches: [ { "kind" => "activity_resource", "id" => ar.id, "field" => "use_standby", "value" => "true" } ]
+      )
+      expect(ar.reload.use_standby).to eq(true)
+      row = result[:rows].find { |r| r[:id] == "activity_resource:#{ar.id}" }
+      expect(row[:use_standby]).to eq(true)
+      expect(row[:base_rate]).to eq("40.0000")
     end
   end
 
