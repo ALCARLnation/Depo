@@ -17,10 +17,14 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.summary.strategy_notes).to include("curb alternate")
       expect(first.summary.unbalance_rationale).to include("Front-load")
       expect(first.revision.bid_summary.reload.proposal_inclusions).to be_present
+      sold_item = first.revision.bid_items.where(item_type: "direct").detect { |i| i.sold_unit_price.present? }
+      expect(sold_item).to be_present
+      expect(first.revision.bid_summary.unbalanced_adjustments.to_d).to be > 0
       # Notes survive recalculate (cost-only update).
       first.revision.recalculate!
       expect(first.revision.bid_summary.reload.strategy_notes).to include("curb alternate")
       expect(first.revision.bid_summary.unbalance_rationale).to include("Front-load")
+      expect(sold_item.reload.sold_unit_price).to be_present
       expect(first.prose_run.reload).to be_completed
       expect(first.prose_run.suggestions.first["applied_at"]).to be_present
       expect(first.similar_run.reload).to be_completed

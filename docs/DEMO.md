@@ -50,7 +50,7 @@ Sign-in form: `/session/new` (requires `tenant_slug` + email + password — alre
 - Open `KitChangeProposal` for EX-336 (DiffSet review) + approve→revert history + a lasting published HEAD bump
 - Pending **Offer Kit Upgrade** with per-item dollar impact vs published HEAD
 - Past similar bid **I-70 Frontage Mass Excavate** plus completed (not applied) Assist runs: **Draft from similar** and **Outlier scan** (missing mob/demob + expired Peak Range quote) so Apply / risk review is one click away
-- Bid summary prefilled with **strategy notes** and **unbalance rationale** (executive pins; survive recalculate)
+- Bid summary prefilled with **strategy notes** and **unbalance rationale** (executive pins; survive recalculate); one bid item has a seeded **sold $/u** override so unbalanced adjustments show on the grid summary bar
 - `QuotePackage` “Demo Haul Subquotes” with **two** received subcontractor quotes linked to a direct bid item (low/expired: Peak Range Trucking; high/current: Rocky Mountain Haul) so award-above-low + `decision_reason` + expired-quote outlier is demoable; each has a stub PDF download
 
 Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, kit upgrade) print at the end of `demo:seed`.
@@ -58,7 +58,7 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 ## Suggested walkthrough
 
 0. (Optional) Workspace → “Hide standby rate columns” and/or “highlight any activity where production is >15% off company kit default” → reopen the grid.
-0b. On the grid, bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override).
+0b. On the grid, bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override). Edit **Sold $/u** vs read-only **Balanced $/u** to change unbalance (demo already seeds one override).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
 3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure) or **Outlier scan** (Apply mob/demob; **Open in grid** on production outliers; **Open quote package** on expired Peak Range). Also try Proposal prose (already applied onto the summary).

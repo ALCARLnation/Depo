@@ -9,6 +9,39 @@ RSpec.describe "Bids grid contract" do
   let(:bid) { as_tenant(tenant) { Bids::Creator.call!(tenant: tenant, name: "Contract Bid", kit_revision: kit) } }
   let(:revision) { as_tenant(tenant) { bid.bid_revisions.first } }
 
+  it "exposes sold and balanced unit price columns on bid item rows" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0", position: 0
+      )
+      activity.activity_resources.create!(
+        tenant: tenant, resource_code: "LB-01", resource_class: "labor",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "50.0000",
+        ownership_rate: "0", operating_rate: "0", standby_rate: "0",
+        rate_source_lineage: "bid_override", position: 0
+      )
+      revision.recalculate!
+      item.reload
+      item.update!(sold_unit_price: item.balanced_unit_price + BigDecimal("1.0000"))
+      revision.recalculate!
+
+      payload = Bids::GridSerializer.call(revision.reload)
+      ids = payload[:columns].map { |c| c[:id] }
+      expect(ids).to include("sold_unit_price", "balanced_unit_price")
+      row = payload[:rows].find { |r| r[:id] == "bid_item:#{item.id}" }
+      expect(row[:sold_unit_price]).to be_present
+      expect(row[:balanced_unit_price]).to be_present
+      expect(row[:editable]).to include("sold_unit_price")
+      expect(row[:editable]).not_to include("balanced_unit_price")
+      expect(payload[:summary][:unbalanced_adjustments]).to eq("10.00")
+    end
+  end
+
   it "exposes equipment rates, effective rate, and rationale on resource rows" do
     as_tenant(tenant) do
       item = revision.bid_items.create!(
