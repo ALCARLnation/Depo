@@ -31,6 +31,7 @@ const COLUMN_ORDER = [
   "standby_rate",
   "extended_cost",
   "direct_cost",
+  "spread_allocation",
   "lineage",
   "calc_mode",
   "rationale_note"

@@ -39,7 +39,8 @@ module Bids
           "frozen" => @revision.frozen?,
           "frozen_at" => @revision.frozen_at&.utc&.iso8601,
           "kit_revision_id" => @revision.kit_revision_id,
-          "kit_version" => @revision.kit_revision&.version
+          "kit_version" => @revision.kit_revision&.version,
+          "spread_method" => @revision.spread_method
         },
         "summary" => summary && {
           "direct_cost" => dec(summary.direct_cost, 2),
@@ -53,11 +54,24 @@ module Bids
           "strategy_notes" => summary.strategy_notes,
           "unbalance_rationale" => summary.unbalance_rationale
         },
+        "spread_allocations" => spread_allocations_payload,
         "items" => items_payload
       }
     end
 
     private
+
+    def spread_allocations_payload
+      @revision.spread_allocations.includes(:source_bid_item).order(:id).map do |alloc|
+        src = alloc.source_bid_item
+        {
+          "source_owner_item_no" => src.owner_item_no,
+          "source_description" => src.description,
+          "method" => alloc.method,
+          "amount" => dec(alloc.amount, 2)
+        }
+      end
+    end
 
     def items_payload
       @revision.bid_items.includes(activities: :activity_resources).order(:position, :id).map do |item|
@@ -68,6 +82,7 @@ module Bids
           "unit" => item.unit,
           "item_type" => item.item_type,
           "direct_cost" => dec(item.direct_cost, 2),
+          "spread_allocation" => dec(item.spread_allocation, 2),
           "balanced_unit_price" => dec(item.balanced_unit_price),
           "sold_unit_price" => dec(item.sold_unit_price),
           "activities" => item.activities.sort_by { |a| [ a.position, a.id ] }.map { |a| activity_payload(a) }
@@ -83,6 +98,7 @@ module Bids
         "calc_mode" => activity.calc_mode,
         "production_rate" => dec(activity.production_rate),
         "direct_cost" => dec(activity.direct_cost, 2),
+        "spread_allocation" => dec(activity.spread_allocation, 2),
         "resources" => activity.activity_resources.sort_by { |r| [ r.position, r.id ] }.map { |ar|
           {
             "resource_code" => ar.resource_code,

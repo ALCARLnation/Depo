@@ -11,6 +11,8 @@ class BidRevisionsController < ApplicationController
   def summary
     @revision.recalculate! unless @revision.frozen? || @revision.bid_summary
     @summary = @revision.bid_summary
+    @spread_allocations = @revision.spread_allocations.includes(:source_bid_item).order(:id)
+    @direct_items = @revision.bid_items.select(&:direct?)
   end
 
   def update_summary

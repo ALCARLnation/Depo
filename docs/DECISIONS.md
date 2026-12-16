@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Bid Summary spread allocations
+
+**Decision:** Next slice after DiffSet side-by-side is **surface indirect → direct spread allocations** on Bid Summary (method + source indirects + per-direct Direct / Spread / Rolled base), with matching read-only grid **Spread** column and JSON export fields. Display existing Calc decimals as strings — do not change `allocate_spreads!` or goldens.
+
+**Why:** Demo golden `mass_earthwork_haul_spread` and Architecture §3/§7 center on spreads; Summary only showed lump Indirect. Same “backend ready, UI dead end” class as sold prices. Highest remaining demo polish without Calc/golden or WebAuthn risk.
+
+**Consequence:** Summary walkthrough step 5 shows haul/traffic/fuel absorption; grid Spread column + winning-budget JSON carry the same strings.
+
+---
+
 ## 2026-12-15 — Post-M5: DiffSet side-by-side domain diff
 
 **Decision:** Next slice after bid list margins is **domain-language side-by-side Before/After** on `KitChangeProposal` show via `Kits::DiffSet.side_by_side` (Architecture Tier A Review UX). Keep string `preview` for audits.

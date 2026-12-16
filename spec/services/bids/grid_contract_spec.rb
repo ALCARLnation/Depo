@@ -42,6 +42,39 @@ RSpec.describe "Bids grid contract" do
     end
   end
 
+  it "exposes read-only spread_allocation on bid item and activity rows" do
+    as_tenant(tenant) do
+      item = revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "1", description: "Dig", qty: "10.0",
+        unit: "CY", item_type: "direct", position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant, description: "Excavate", qty: "10.0", unit: "CY",
+        calc_mode: "fixed_hours", duration_hours: "5.0", position: 0
+      )
+      activity.activity_resources.create!(
+        tenant: tenant, resource_code: "LB-01", resource_class: "labor",
+        qty: "1.0", utilization_factor: "1.0", base_rate: "50.0000",
+        ownership_rate: "0", operating_rate: "0", standby_rate: "0",
+        rate_source_lineage: "bid_override", position: 0
+      )
+      revision.bid_items.create!(
+        tenant: tenant, owner_item_no: "GC", description: "Standby", qty: "1.0",
+        unit: "LS", item_type: "indirect", lump_amount: "100.00", position: 1
+      )
+      revision.recalculate!
+
+      payload = Bids::GridSerializer.call(revision.reload)
+      expect(payload[:columns].map { |c| c[:id] }).to include("spread_allocation")
+      item_row = payload[:rows].find { |r| r[:id] == "bid_item:#{item.id}" }
+      act_row = payload[:rows].find { |r| r[:id] == "activity:#{activity.id}" }
+      expect(item_row[:spread_allocation]).to eq(Bids::DecimalFormat.call(item.reload.spread_allocation, 2))
+      expect(act_row[:spread_allocation]).to eq(Bids::DecimalFormat.call(activity.reload.spread_allocation, 2))
+      expect(item_row[:editable]).not_to include("spread_allocation")
+      expect(act_row[:editable]).not_to include("spread_allocation")
+    end
+  end
+
   it "exposes equipment rates, effective rate, and rationale on resource rows" do
     as_tenant(tenant) do
       item = revision.bid_items.create!(
