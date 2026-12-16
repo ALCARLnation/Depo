@@ -1,11 +1,19 @@
 # frozen_string_literal: true
 
 class EstimateAssistRunsController < ApplicationController
-  before_action :set_bid_context, only: %i[ index create ]
+  before_action :set_bid_context, only: %i[ index create sample_rate_sheet ]
   before_action :set_run, only: %i[ show dismiss apply_suggestion ]
 
   def index
     @runs = @revision.estimate_assist_runs.order(created_at: :desc)
+  end
+
+  def sample_rate_sheet
+    path = Rails.root.join("spec/fixtures/files/demo_rate_sheet.csv")
+    send_file path,
+              filename: "demo_rate_sheet.csv",
+              type: "text/csv",
+              disposition: "attachment"
   end
 
   def show
