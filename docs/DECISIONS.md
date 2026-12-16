@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Sample owner BidItems CSV download
+
+**Decision:** Next slice after Bid Summary spreads is a **Download sample CSV** next to Import owner BidItems — static fixture `demo_owner_bid_items.csv` (alternate curb/striping rows) served via `GET …/sample_owner_items`.
+
+**Why:** Architecture M3 CSV import was live but demos still had to hand-craft headers; only rate-sheet/PDF fixtures existed. Alternates keep import from mutating the haul_spread direct totals. No Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO step 0b; import of the sample adds two `alternate` BidItems.
+
+---
+
 ## 2026-12-15 — Post-M5: Bid Summary spread allocations
 
 **Decision:** Next slice after DiffSet side-by-side is **surface indirect → direct spread allocations** on Bid Summary (method + source indirects + per-direct Direct / Spread / Rolled base), with matching read-only grid **Spread** column and JSON export fields. Display existing Calc decimals as strings — do not change `allocate_spreads!` or goldens.

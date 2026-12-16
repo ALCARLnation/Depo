@@ -71,6 +71,14 @@ class BidRevisionsController < ApplicationController
               type: "application/json"
   end
 
+  def sample_owner_items
+    path = Rails.root.join("spec/fixtures/files/demo_owner_bid_items.csv")
+    send_file path,
+              filename: "demo_owner_bid_items.csv",
+              type: "text/csv",
+              disposition: "attachment"
+  end
+
   def import
     raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
     raise ArgumentError, "CSV file required" if params[:csv].blank?

@@ -1,24 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Bid Summary spread allocations (**in progress**)  
-**Branch:** `cursor/summary-spread-allocations-1eda`  
+**Current milestone:** Post-M5 polish — sample owner BidItems CSV (**in progress**)  
+**Branch:** `cursor/demo-owner-items-csv-1eda`  
 **Last updated:** 2026-12-15 21:05 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through DiffSet side-by-side domain diff [#49](https://github.com/ALCARLnation/Depo/pull/49)
+- [x] Through Bid Summary spread allocations [#50](https://github.com/ALCARLnation/Depo/pull/50)
 
 ### This slice
-- [x] Summary: spread method + source indirects + per-direct allocation table
-- [x] Read-only grid `spread_allocation` column + JSON export fields
+- [x] `demo_owner_bid_items.csv` fixture (alternate rows)
+- [x] `GET …/sample_owner_items` + Download link on revision show
 - [x] Specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-142 examples, 0 failures
+143 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
@@ -26,7 +26,7 @@ $ bundle exec brakeman --no-pager
 
 ## Next atomic task
 
-Open PR; watch CI; squash-merge when green. WebAuthn deferred. Next scout alts: sample owner BidItems CSV; Executive viewer seed.
+Watch CI; squash-merge when green. WebAuthn deferred. Next scout alt: Executive viewer seed.
 
 ## Blockers / retry log
 
