@@ -75,4 +75,61 @@ RSpec.describe EstimateAssist::OutlierAuditor do
       expect(expired["message"]).to match(/Expired Haul Co/)
     end
   end
+
+  it "flags extreme sold-vs-balanced unit price unbalance" do
+    tenant = create_tenant!
+    as_tenant(tenant) do
+      bid = Bid.create!(tenant: tenant, name: "Unbalance Job", status: "open")
+      revision = bid.bid_revisions.create!(
+        tenant: tenant,
+        revision_number: 1,
+        status: "draft",
+        markup_pct: "0.12",
+        spread_method: "pro_rata_cost",
+        burden_snapshot: {},
+        bond_tiers: [],
+        shift_calendars: {}
+      )
+      item = revision.bid_items.create!(
+        tenant: tenant,
+        owner_item_no: "20",
+        description: "Haul",
+        qty: "100",
+        unit: "CY",
+        item_type: "direct",
+        position: 0
+      )
+      activity = item.activities.create!(
+        tenant: tenant,
+        description: "Haul dirt",
+        qty: "100",
+        unit: "CY",
+        calc_mode: "fixed_hours",
+        duration_hours: "10",
+        position: 0
+      )
+      activity.activity_resources.create!(
+        tenant: tenant,
+        resource_code: "SUB-01",
+        resource_class: "subcontract",
+        qty: "1",
+        utilization_factor: "1",
+        base_rate: "500.0000",
+        rate_source_lineage: "bid_override",
+        position: 0
+      )
+      revision.recalculate!
+      item.reload
+      expect(item.balanced_unit_price).to be_present
+      item.update!(sold_unit_price: (item.balanced_unit_price.to_d * BigDecimal("1.20")).round(4))
+      revision.recalculate!
+
+      suggestions = described_class.call(revision.reload)
+      flag = suggestions.find { |s| s["code"] == "extreme_unbalanced" }
+      expect(flag).to be_present
+      expect(flag["bid_item_id"]).to eq(item.id)
+      expect(flag["message"]).to match(/20%|threshold 10/)
+      expect(described_class.extreme_unbalance?(item.reload)).to eq(true)
+    end
+  end
 end
