@@ -12,7 +12,9 @@ module Seeds
     OPEN_PROPOSAL_TITLE = "Demo: EX-336 operating rate bump"
     HISTORY_PROPOSAL_TITLE = "Demo: EX-336 rate bump (approve+revert history)"
     HEAD_BUMP_TITLE = "Demo: EX-336 published HEAD bump (for kit upgrade)"
+    QUOTE_PARSE_PROPOSAL_TITLE = "Demo: AI rate sheet parse (DZ-01 + TRK-01)"
     QUOTE_PACKAGE_NAME = "Demo Haul Subquotes"
+    DEMO_RATE_SHEET_PATH = Rails.root.join("spec/fixtures/files/demo_rate_sheet.csv")
     DEMO_STRATEGY_NOTES = <<~TEXT.strip
       Win with curb alternate + competitive haul package.
       Prefer Rocky Mountain Haul despite higher price (bonding + traffic control covered).
@@ -30,7 +32,7 @@ module Seeds
 
     Result = Struct.new(
       :tenant, :admin, :estimator, :kit, :bid, :revision, :open_proposal, :quote_package, :quote, :low_quote,
-      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :summary, :workspace_profile,
+      :kit_upgrade_offer, :prose_run, :similar_run, :outlier_run, :quote_parse_run, :summary, :workspace_profile,
       keyword_init: true
     )
 
@@ -66,10 +68,11 @@ module Seeds
       # Sold override before outlier seed so extreme_unbalanced is present on the Assist run.
       ensure_sold_unit_price_demo!(revision)
       outlier_run = ensure_assist_outlier_run!(revision, estimator)
+      quote_parse_run = ensure_assist_quote_parse_run!(revision, estimator)
 
       print_credentials!(
         tenant, admin, estimator, bid, revision, open_proposal, package, upgrade_offer,
-        prose_run, similar_run, outlier_run
+        prose_run, similar_run, outlier_run, quote_parse_run
       )
 
       Result.new(
@@ -87,6 +90,7 @@ module Seeds
         prose_run: prose_run,
         similar_run: similar_run,
         outlier_run: outlier_run,
+        quote_parse_run: quote_parse_run,
         summary: summary,
         workspace_profile: workspace_profile
       )
@@ -362,6 +366,54 @@ module Seeds
       true
     end
 
+    # Completed quote_parse run → open multi-op KitChangeProposal (DZ-01 + TRK-01; leave open).
+    # Prefer non-EX-336 codes so the single-op DiffSet demo proposal stays distinct.
+    def ensure_assist_quote_parse_run!(revision, estimator)
+      existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
+        .where(bid_revision_id: revision.id, run_type: "quote_parse", status: "completed")
+        .order(:id)
+        .detect { |run| quote_parse_seed_complete?(run) }
+      return existing if existing
+
+      raise "missing demo rate sheet fixture at #{DEMO_RATE_SHEET_PATH}" unless DEMO_RATE_SHEET_PATH.file?
+
+      run = EstimateAssistRun.create!(
+        tenant: revision.tenant,
+        bid_revision: revision,
+        requested_by: estimator,
+        run_type: "quote_parse",
+        input: {
+          "csv" => File.read(DEMO_RATE_SHEET_PATH),
+          "title" => QUOTE_PARSE_PROPOSAL_TITLE,
+          "rationale" => "Demo seed: vendor rate sheet → multi-op KitChangeProposal for DiffSet review"
+        },
+        status: "pending"
+      )
+      EstimateAssistRunJob.perform_now(run.id)
+      run.reload
+      raise "demo quote_parse assist failed: #{run.error_message}" unless run.completed?
+      raise "demo quote_parse missing kit_change_proposal_opened / multi-op proposal" unless quote_parse_seed_complete?(run)
+
+      @io.puts "Seeded completed Assist quote_parse run ##{run.id} " \
+               "(multi-op KitChangeProposal open for DiffSet review; not approved)."
+      run
+    end
+
+    def quote_parse_seed_complete?(run)
+      suggestion = Array(run.suggestions).detect { |s| s["code"] == "kit_change_proposal_opened" }
+      return false if suggestion.nil?
+
+      proposal_id = suggestion["kit_change_proposal_id"]
+      return false if proposal_id.blank?
+
+      proposal = KitChangeProposal.unscoped_for_tenant(run.tenant).find_by(id: proposal_id)
+      return false if proposal.nil? || !proposal.open?
+
+      ops = Array(proposal.diff_set)
+      codes = ops.map { |op| op["code"] }
+      codes.include?("DZ-01") && codes.include?("TRK-01") && ops.size >= 2
+    end
+
     # Completed draft_from_similar run (suggestions only — do not apply onto golden revision).
     def ensure_assist_similar_run!(revision, estimator)
       existing = EstimateAssistRun.unscoped_for_tenant(revision.tenant)
@@ -530,7 +582,7 @@ module Seeds
       end
     end
 
-    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil, outlier_run = nil)
+    def print_credentials!(tenant, admin, estimator, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil, outlier_run = nil, quote_parse_run = nil)
       @io.puts ""
       @io.puts "=" * 60
       @io.puts "Demo workspace ready (idempotent)"
@@ -550,10 +602,17 @@ module Seeds
       if outlier_run
         @io.puts "assist_outlier:/estimate_assist_runs/#{outlier_run.id} (Apply mob/demob ready — not applied)"
       end
+      if quote_parse_run
+        proposal_id = Array(quote_parse_run.suggestions)
+          .detect { |s| s["code"] == "kit_change_proposal_opened" }
+          &.dig("kit_change_proposal_id")
+        @io.puts "assist_quote_parse:/estimate_assist_runs/#{quote_parse_run.id} " \
+                 "(multi-op KitChangeProposal ##{proposal_id} open — not approved)"
+      end
       if prose_run
         @io.puts "assist_prose:/estimate_assist_runs/#{prose_run.id} (applied → Generate Proposal prefills)"
       end
-      @io.puts "proposal:    /kit_change_proposals/#{proposal.id}"
+      @io.puts "proposal:    /kit_change_proposals/#{proposal.id} (single-op EX-336 DiffSet)"
       @io.puts "quotes:      /bids/#{bid.id}/bid_revisions/#{revision.id}/quote_packages/#{package.id}"
       @io.puts "             (two received quotes + stub PDFs — award Rocky Mountain for decision_reason)"
       @io.puts "proposals:   /bids/#{bid.id}/bid_revisions/#{revision.id}/proposal_artifacts/new (freeze first)"

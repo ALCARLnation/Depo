@@ -49,7 +49,7 @@ Sign-in form: `/session/new` (requires `tenant_slug` + email + password — alre
 - Kit-matched activity resources tagged `pinned_kit` for upgrade rematerialization
 - Open `KitChangeProposal` for EX-336 (DiffSet review) + approve→revert history + a lasting published HEAD bump
 - Pending **Offer Kit Upgrade** with per-item dollar impact vs published HEAD
-- Past similar bid **I-70 Frontage Mass Excavate** plus completed (not applied) Assist runs: **Draft from similar** and **Outlier scan** (missing mob/demob + expired Peak Range quote) so Apply / risk review is one click away
+- Past similar bid **I-70 Frontage Mass Excavate** plus completed (not applied) Assist runs: **Draft from similar**, **Outlier scan** (missing mob/demob + expired Peak Range quote), and **Quote parse** (sample DZ-01/TRK-01 rate CSV → open multi-op KitChangeProposal) so Apply / risk / DiffSet review is one click away
 - Estimator **WorkspaceProfile**: Ctrl+D → duplicate, hide standby, highlight production >15% off kit (grid honors without typing the command bar)
 - Bid summary prefilled with **strategy notes** and **unbalance rationale** (executive pins; survive recalculate); one bid item has a seeded **sold $/u** override (~15% above balanced) so unbalanced adjustments + Assist **extreme_unbalanced** show without typing
 - `QuotePackage` “Demo Haul Subquotes” with **two** received subcontractor quotes linked to a direct bid item (low/expired: Peak Range Trucking; high/current: Rocky Mountain Haul) so award-above-low + `decision_reason` + expired-quote outlier is demoable; each has a stub PDF download
@@ -62,6 +62,6 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 0b. On the grid, select an activity → **Ctrl+D** duplicates it. Bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override). Edit **Sold $/u** vs read-only **Balanced $/u** to change unbalance (demo already seeds one override). Clearing summary unbalance notes then selling >10% off balanced prompts for **unbalance rationale** (writes BidSummary; Cancel keeps the sold price).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.
-3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure) or **Outlier scan** (Apply mob/demob; **Open in grid** on production outliers / extreme_unbalanced; **Open quote package** on expired Peak Range). Also try Proposal prose (already applied onto the summary).
+3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure), **Outlier scan** (Apply mob/demob; **Open in grid** on production outliers / extreme_unbalanced; **Open quote package** on expired Peak Range), or **Quote parse** (**Open KitChangeProposal** → multi-op DZ-01/TRK-01 DiffSet; leave open). Also try Proposal prose (already applied onto the summary).
 4. Quotes package → open stub PDFs → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Open summary → review seeded strategy / unbalance notes (edit optional) → freeze → generate proposal PDF.
