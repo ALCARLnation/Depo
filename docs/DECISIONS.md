@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Hub DiffSet dual-link (rebase + partial approve)
+
+**Decision:** Next slice after rationale_tags is split Dashboard DiffSet hub into **2** (EX-336 rebase banner) and **2b** (quote_parse multi-op DZ-01/TRK-01 → Approve selected).
+
+**Why:** Hub step 2 previously linked only EX-336 while DEMO also demos partial approve on the multi-op proposal — demos still hunted Assist → Open KitChangeProposal. Pure demo polish; no Calc/golden/WebAuthn.
+
+**Consequence:** `Demo::WalkthroughHub` resolves both open proposals by title; DEMO steps 2 / 2b.
+
+---
+
 ## 2026-12-15 — Post-M5: Rate-override rationale_tags capture
 
 **Decision:** Next slice after DiffSet rebase seed is complete Architecture §10.2 **rationale_tags** on rate overrides — BatchPatch/EDITABLE/COLUMNS + grid Tags column; >10% override prompt offers optional note then optional comma-separated tags (`wet_soil`, `tight_access`, …). Skip prompt when note **or** tags already present.
