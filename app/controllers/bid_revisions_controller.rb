@@ -51,10 +51,16 @@ class BidRevisionsController < ApplicationController
   end
 
   def export
+    @revision.recalculate! unless @revision.frozen? || @revision.bid_summary
     csv = Bids::CsvExporter.call(@revision)
-    AuditEvent.record!(action: "bid_revision.csv_exported", auditable: @revision)
+    AuditEvent.record!(
+      action: "bid_revision.csv_exported",
+      auditable: @revision,
+      payload: { winning_budget: @revision.frozen? }
+    )
+    kind = @revision.frozen? ? "winning-budget" : "estimate"
     send_data csv,
-              filename: "bid-#{@bid.id}-rev-#{@revision.revision_number}.csv",
+              filename: "bid-#{@bid.id}-rev-#{@revision.revision_number}-#{kind}.csv",
               type: "text/csv"
   end
 
