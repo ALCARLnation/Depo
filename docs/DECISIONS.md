@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Demo seed completed draft_from_similar Assist run
+
+**Decision:** Next slice after quote PDF seed is **seed a completed `draft_from_similar` Assist run** (suggestions ready; **do not** auto-apply structure onto the golden revision).
+
+**Why:** DEMO walkthrough step 3 still required a manual Assist click; prose is already pre-applied. Past I-70 bid exists for matches. Highest demo value among remaining in-scope options without touching Calc/goldens. Auto-apply would mutate golden totals — intentionally skipped.
+
+**Consequence:** Seed prints the Assist run URL with Apply structure ready. Idempotent by completed `draft_from_similar` run on the demo revision. WebAuthn still deferred.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed quote PDF attachments + download
 
 **Decision:** Next slice after second demo quote is **attach stub PDFs** to seeded Demo Haul Subquotes and add a **quote PDF download** action (mirroring proposal artifacts).
