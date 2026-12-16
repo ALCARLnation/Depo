@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Assist expired_quote deep-link to quote package
+
+**Decision:** Next slice after production highlights is **link `expired_quote` Assist suggestions** to the QuotePackage (and quote show when `quote_id` present).
+
+**Why:** Outlier seed already flags expired Peak Range, but Assist review still required hunting the package URL. Closes Architecture “linking directly to the offending rows” for expired subs without Calc risk. WebAuthn still deferred.
+
+**Consequence:** Assist show renders “Open quote package” / “Open quote” for `expired_quote` codes.
+
+---
+
 ## 2026-12-15 — Post-M5: Honor workspace production_rate highlights in grid
 
 **Decision:** Next slice after expired outlier seed is **wire `conditional_highlights` (`pct_off_kit`)** into the bid grid so command-bar “highlight production >N% off company kit” is visible.
