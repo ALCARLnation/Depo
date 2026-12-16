@@ -29,4 +29,3 @@ RSpec.describe "Bids CSV import/export" do
     end
   end
 end
-
