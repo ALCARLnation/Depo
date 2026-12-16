@@ -43,4 +43,36 @@ RSpec.describe EstimateAssist::OutlierAuditor do
       expect(codes).to include("zero_dollar_item", "missing_mob", "missing_demob")
     end
   end
+
+  it "flags expired received quotes" do
+    tenant = create_tenant!
+    as_tenant(tenant) do
+      bid = Bid.create!(tenant: tenant, name: "Quote Job", status: "open")
+      revision = bid.bid_revisions.create!(
+        tenant: tenant,
+        revision_number: 1,
+        status: "draft",
+        markup_pct: "0.12",
+        spread_method: "pro_rata_cost",
+        burden_snapshot: {},
+        bond_tiers: [],
+        shift_calendars: {}
+      )
+      package = revision.quote_packages.create!(tenant: tenant, name: "Haul", scope_description: "Trucking")
+      quote = package.quotes.create!(
+        tenant: tenant,
+        bid_revision: revision,
+        vendor_name: "Expired Haul Co",
+        amount: "5000.00",
+        status: "received",
+        valid_until: Date.current - 1
+      )
+
+      suggestions = described_class.call(revision)
+      expired = suggestions.find { |s| s["code"] == "expired_quote" }
+      expect(expired).to be_present
+      expect(expired["quote_id"]).to eq(quote.id)
+      expect(expired["message"]).to match(/Expired Haul Co/)
+    end
+  end
 end

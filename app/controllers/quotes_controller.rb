@@ -68,7 +68,10 @@ class QuotesController < ApplicationController
   end
 
   def quote_params
-    params.require(:quote).permit(:vendor_name, :amount, :status, :notes, :decision_reason, :replaces_self_perform, scope_links: [])
+    params.require(:quote).permit(
+      :vendor_name, :amount, :status, :notes, :decision_reason, :replaces_self_perform, :valid_until,
+      scope_links: []
+    )
   end
 
   def require_estimator!

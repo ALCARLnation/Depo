@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_025610) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -429,6 +429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_010000) do
     t.datetime "updated_at", null: false
     t.bigint "quote_package_id"
     t.text "notes"
+    t.date "valid_until"
     t.index ["bid_revision_id"], name: "index_quotes_on_bid_revision_id"
     t.index ["quote_package_id"], name: "index_quotes_on_quote_package_id"
     t.index ["tenant_id"], name: "index_quotes_on_tenant_id"

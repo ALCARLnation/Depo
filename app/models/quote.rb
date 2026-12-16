@@ -15,6 +15,14 @@ class Quote < ApplicationRecord
 
   scope :awarded, -> { where(status: "awarded") }
   scope :received, -> { where(status: "received") }
+  scope :expired, -> {
+    where.not(valid_until: nil).where("valid_until < ?", Date.current)
+      .where(status: %w[received invited])
+  }
+
+  def expired?
+    valid_until.present? && valid_until < Date.current && status.in?(%w[received invited])
+  end
 
   def award!(replace_self_perform: false, decision_reason: nil)
     Quotes::Award.call!(

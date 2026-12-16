@@ -37,6 +37,9 @@ RSpec.describe Seeds::DemoWorkspace do
       expect(first.quote_package.quotes.count).to eq(2)
       expect(first.quote.pdf_attachment).to be_attached
       expect(first.low_quote.pdf_attachment).to be_attached
+      expect(first.low_quote).to be_expired
+      expect(first.quote).not_to be_expired
+      expect(first.quote.valid_until).to be > Date.current
     end
 
     bid_count = Bid.unscoped_for_tenant(first.tenant).count

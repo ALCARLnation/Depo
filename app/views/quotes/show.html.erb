@@ -2,6 +2,12 @@
 
 <h1 class="mb-2 text-2xl font-semibold"><%= @quote.vendor_name %></h1>
 <p class="mb-4 text-slate-600">Amount <%= @quote.amount %> · <%= @quote.status %></p>
+<% if @quote.valid_until.present? %>
+  <p class="mb-4 text-sm">
+    <strong>Valid until:</strong> <%= @quote.valid_until %>
+    <% if @quote.expired? %><span class="ml-2 text-red-700">Expired</span><% end %>
+  </p>
+<% end %>
 <% if @quote.decision_reason.present? %>
   <p class="mb-4 text-sm"><strong>Decision reason:</strong> <%= @quote.decision_reason %></p>
 <% end %>

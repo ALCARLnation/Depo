@@ -22,6 +22,7 @@
       <th class="py-2">Vendor</th>
       <th class="py-2">Amount</th>
       <th class="py-2">Status</th>
+      <th class="py-2">Valid until</th>
       <th class="py-2">Self-perform</th>
       <th class="py-2">Decision</th>
       <th class="py-2">PDF</th>
@@ -35,6 +36,13 @@
         <td class="py-2"><%= link_to quote.vendor_name, bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote) %></td>
         <td class="py-2 font-mono"><%= quote.amount %></td>
         <td class="py-2"><%= quote.status %></td>
+        <td class="py-2">
+          <% if quote.valid_until.present? %>
+            <span class="<%= quote.expired? ? 'text-red-700' : '' %>"><%= quote.valid_until %><%= " · expired" if quote.expired? %></span>
+          <% else %>
+            —
+          <% end %>
+        </td>
         <td class="py-2"><%= quote.replaces_self_perform? ? "replaces" : "—" %></td>
         <td class="py-2 max-w-xs truncate"><%= quote.decision_reason.presence || "—" %></td>
         <td class="py-2">

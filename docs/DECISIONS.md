@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Quote valid_until + expired outlier flag
+
+**Decision:** Next slice after rate-override rationale is **`Quote.valid_until`** (date) plus OutlierAuditor **`expired_quote`** suggestions for received/invited quotes past that date — Architecture §4 Tier C / Pre-Bid Risk.
+
+**Why:** Auditor already mentioned expired sub quotes but had no column. Demo Peak Range seeds as expired so award-above-low + risk scan share one story. No Calc/golden changes. WebAuthn still deferred.
+
+**Consequence:** Package UI shows Valid until / Expired; form accepts optional date; seed sets Peak Range expired and Rocky Mountain future.
+
+---
+
 ## 2026-12-15 — Post-M5: Non-blocking >10% rate override rationale prompt
 
 **Decision:** Next slice after workspace grid columns is **non-blocking rationale capture** when grid patches change `production_rate` or resource rate fields by **>10%** vs the prior value — Architecture §10.2 lock.
