@@ -26,15 +26,16 @@ module Bids
       { id: "spread_allocation", title: "Spread", width: 100 },
       { id: "lineage", title: "Lineage", width: 130 },
       { id: "calc_mode", title: "Mode", width: 110 },
-      { id: "rationale_note", title: "Rationale", width: 160 }
+      { id: "rationale_note", title: "Rationale", width: 160 },
+      { id: "rationale_tags", title: "Tags", width: 140 }
     ].freeze
 
     EDITABLE = {
       "bid_item" => %w[qty description unit sold_unit_price],
-      "activity" => %w[qty description production_rate calc_mode rationale_note],
+      "activity" => %w[qty description production_rate calc_mode rationale_note rationale_tags],
       "activity_resource" => %w[
         qty base_rate utilization_factor waste_pct
-        ownership_rate operating_rate standby_rate use_standby rationale_note
+        ownership_rate operating_rate standby_rate use_standby rationale_note rationale_tags
       ]
     }.freeze
 
@@ -137,6 +138,7 @@ module Bids
         sold_unit_price: item.sold_unit_price && decimal_s(item.sold_unit_price),
         balanced_unit_price: item.balanced_unit_price && decimal_s(item.balanced_unit_price),
         rationale_note: nil,
+        rationale_tags: nil,
         editable: EDITABLE["bid_item"],
         collapsed_by_default: false
       }
@@ -169,6 +171,7 @@ module Bids
         sold_unit_price: nil,
         balanced_unit_price: nil,
         rationale_note: activity.rationale_note,
+        rationale_tags: Array(activity.rationale_tags),
         editable: EDITABLE["activity"],
         assembled_from_id: activity.assembled_from_id,
         kit_production_rate: kit_production_rate_for(activity)
@@ -226,6 +229,7 @@ module Bids
         utilization_factor: decimal_s(ar.utilization_factor),
         waste_pct: decimal_s(ar.waste_pct),
         rationale_note: ar.rationale_note,
+        rationale_tags: Array(ar.rationale_tags),
         editable: EDITABLE["activity_resource"],
         bid_item_id: item.id
       }
