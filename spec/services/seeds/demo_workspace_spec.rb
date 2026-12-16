@@ -14,7 +14,13 @@ RSpec.describe Seeds::DemoWorkspace do
     as_tenant(first.tenant) do
       expect(first.revision.bid_items.count).to be > 0
       expect(first.revision.bid_summary).to be_present
+      expect(first.summary.strategy_notes).to include("curb alternate")
+      expect(first.summary.unbalance_rationale).to include("Front-load")
       expect(first.revision.bid_summary.reload.proposal_inclusions).to be_present
+      # Notes survive recalculate (cost-only update).
+      first.revision.recalculate!
+      expect(first.revision.bid_summary.reload.strategy_notes).to include("curb alternate")
+      expect(first.revision.bid_summary.unbalance_rationale).to include("Front-load")
       expect(first.prose_run.reload).to be_completed
       expect(first.prose_run.suggestions.first["applied_at"]).to be_present
       expect(first.similar_run.reload).to be_completed
@@ -62,11 +68,14 @@ RSpec.describe Seeds::DemoWorkspace do
     expect(second.similar_run.id).to eq(first.similar_run.id)
     expect(second.outlier_run.id).to eq(first.outlier_run.id)
     expect(second.low_quote.id).to eq(first.low_quote.id)
+    expect(second.summary.id).to eq(first.summary.id)
+    expect(second.summary.strategy_notes).to eq(first.summary.strategy_notes)
     expect(io.string).to include("admin@demo-civil.local")
     expect(io.string).to include("DemoPass123!")
     expect(io.string).to include("Generate Proposal prefills")
     expect(io.string).to include("decision_reason")
     expect(io.string).to include("Apply structure ready")
     expect(io.string).to include("Apply mob/demob ready")
+    expect(io.string).to include("strategy_notes")
   end
 end
