@@ -40,7 +40,7 @@ Local URL: [http://127.0.0.1:3000](http://127.0.0.1:3000)
 | Estimator | `estimator@demo-civil.local` / `DemoPass123!` (role `estimator`) |
 | Executive (viewer) | `viewer@demo-civil.local` / `DemoPass123!` (role `viewer`, read-only) |
 
-Sign-in form: `/session/new` (requires `tenant_slug` + email + password — already wired).
+Sign-in form: `/session/new`. When `demo-civil` exists, the page shows **Demo walkthrough** persona links (Estimator / Admin / Viewer) that prefill slug + email — paste the shared password and sign in. Dashboard then shows the numbered hub.
 
 ## What gets seeded
 

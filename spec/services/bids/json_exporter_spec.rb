@@ -35,22 +35,26 @@ RSpec.describe Bids::JsonExporter do
 
   it "exports estimate_snapshot JSON with string decimals while draft" do
     as_tenant(tenant) do
-      payload = described_class.call(revision)
-      expect(payload["format"]).to eq(described_class::FORMAT)
-      expect(payload["export_kind"]).to eq("estimate_snapshot")
-      expect(payload["winning_budget"]).to eq(false)
-      expect(payload["summary"]["total_bid_price"]).to match(/\A-?\d+\.\d{2}\z/)
-      expect(payload["revision"]["spread_method"]).to eq("pro_rata_cost")
-      expect(payload["spread_allocations"]).to be_an(Array)
-      expect(payload["spread_allocations"].first["source_owner_item_no"]).to eq("GC-FUEL")
-      expect(payload["spread_allocations"].first["amount"]).to eq("100.00")
-      expect(payload["items"]).to be_an(Array)
-      direct = payload["items"].find { |i| i["item_type"] == "direct" }
-      expect(direct["qty"]).to match(/\A-?\d+\.\d{4}\z/)
-      expect(direct["spread_allocation"]).to match(/\A-?\d+\.\d{2}\z/)
-      expect(direct["spread_allocation"].to_d).to be > 0
-      expect(direct["activities"].first["spread_allocation"]).to match(/\A-?\d+\.\d{2}\z/)
-      expect(JSON.parse(described_class.to_json(revision))).to eq(payload)
+      # Freeze time so call vs to_json cannot diverge on exported_at second boundary.
+      travel_to Time.utc(2026, 12, 16, 12, 0, 0) do
+        payload = described_class.call(revision)
+        expect(payload["format"]).to eq(described_class::FORMAT)
+        expect(payload["export_kind"]).to eq("estimate_snapshot")
+        expect(payload["winning_budget"]).to eq(false)
+        expect(payload["exported_at"]).to eq("2026-12-16T12:00:00Z")
+        expect(payload["summary"]["total_bid_price"]).to match(/\A-?\d+\.\d{2}\z/)
+        expect(payload["revision"]["spread_method"]).to eq("pro_rata_cost")
+        expect(payload["spread_allocations"]).to be_an(Array)
+        expect(payload["spread_allocations"].first["source_owner_item_no"]).to eq("GC-FUEL")
+        expect(payload["spread_allocations"].first["amount"]).to eq("100.00")
+        expect(payload["items"]).to be_an(Array)
+        direct = payload["items"].find { |i| i["item_type"] == "direct" }
+        expect(direct["qty"]).to match(/\A-?\d+\.\d{4}\z/)
+        expect(direct["spread_allocation"]).to match(/\A-?\d+\.\d{2}\z/)
+        expect(direct["spread_allocation"].to_d).to be > 0
+        expect(direct["activities"].first["spread_allocation"]).to match(/\A-?\d+\.\d{2}\z/)
+        expect(JSON.parse(described_class.to_json(revision))).to eq(payload)
+      end
     end
   end
 

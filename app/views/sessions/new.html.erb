@@ -4,11 +4,34 @@
 <h1>Living Estimate — Sign in</h1>
 
 <%= form_with url: session_path do |form| %>
-  <%= form.text_field :tenant_slug, required: true, autofocus: true, placeholder: "Company slug", value: params[:tenant_slug] %><br>
+  <%= form.text_field :tenant_slug, required: true, autofocus: true, placeholder: "Company slug", value: params[:tenant_slug].presence || @demo_tenant_slug %><br>
   <%= form.email_field :email_address, required: true, autocomplete: "username", placeholder: "Email address", value: params[:email_address] %><br>
   <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: "Password", maxlength: 72 %><br>
   <%= form.submit "Sign in" %>
 <% end %>
+
+<% if @demo_personas.present? %>
+  <section class="mt-8 max-w-lg rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+    <h2 class="mb-1 text-base font-medium text-slate-900">Demo walkthrough</h2>
+    <p class="mb-3 text-slate-600">
+      Tenant <code class="text-slate-800"><%= @demo_tenant_slug %></code> is seeded.
+      Password for all personas: <code class="text-slate-800"><%= @demo_password %></code>
+      (paste into the form after picking a persona).
+    </p>
+    <ul class="space-y-2">
+      <% @demo_personas.each do |persona| %>
+        <li>
+          <%= link_to persona.label,
+                new_session_path(tenant_slug: @demo_tenant_slug, email_address: persona.email),
+                class: "font-medium text-slate-900 underline-offset-2 hover:underline" %>
+          <span class="text-slate-500">· <%= persona.role %> — <%= persona.hint %></span>
+        </li>
+      <% end %>
+    </ul>
+    <p class="mt-3 text-slate-500">After sign-in, Dashboard shows the numbered Demo walkthrough hub.</p>
+  </section>
+<% end %>
+
 <br>
 
 <%= link_to "Forgot password?", new_password_path %>
