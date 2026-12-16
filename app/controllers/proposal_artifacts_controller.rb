@@ -14,15 +14,26 @@ class ProposalArtifactsController < ApplicationController
 
   def new
     @templates = available_templates
+    summary = @revision.bid_summary
+    @inclusions = summary&.proposal_inclusions.to_s
+    @exclusions = summary&.proposal_exclusions.to_s
+    @clarifications = summary&.proposal_clarifications.to_s
   end
 
   def create
     template = available_templates.find(params.require(:proposal_template_id))
+    @inclusions = params[:inclusions].to_s
+    @exclusions = params[:exclusions].to_s
+    @clarifications = params[:clarifications].to_s
+    inclusions = @inclusions
+    if @clarifications.present?
+      inclusions = [ @inclusions, "Clarifications:\n#{@clarifications}" ].reject(&:blank?).join("\n\n")
+    end
     artifact = Proposals::Generator.call!(
       bid_revision: @revision,
       proposal_template: template,
-      inclusions: params[:inclusions],
-      exclusions: params[:exclusions]
+      inclusions: inclusions,
+      exclusions: @exclusions
     )
     redirect_to bid_bid_revision_proposal_artifact_path(@bid, @revision, artifact), notice: "Proposal generated."
   rescue StandardError => e

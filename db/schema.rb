@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_000400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -204,6 +204,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_233000) do
     t.text "unbalance_rationale"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "proposal_inclusions"
+    t.text "proposal_exclusions"
+    t.text "proposal_clarifications"
     t.index ["bid_revision_id"], name: "index_bid_summaries_on_bid_revision_id", unique: true
     t.index ["tenant_id"], name: "index_bid_summaries_on_tenant_id"
   end

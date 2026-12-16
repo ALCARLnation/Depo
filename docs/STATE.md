@@ -1,32 +1,29 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Apply draft_from_similar (**in progress**)  
-**Branch:** `feat/assist-apply-similar`  
-**Last updated:** 2026-12-15 16:50 America/Denver
+**Current milestone:** Post-M5 polish — Apply proposal_prose (**in progress**)  
+**Branch:** `feat/assist-apply-prose`  
+**Last updated:** 2026-12-15 17:05 America/Denver
 
 ## Completed
 
-### Milestone 0–5 + kit upgrade + lint
-- [x] Through M5 [#15](https://github.com/ALCARLnation/Depo/pull/15), kit upgrade [#16](https://github.com/ALCARLnation/Depo/pull/16), lint fix [#17](https://github.com/ALCARLnation/Depo/pull/17)
+### Milestone 0–5 + kit upgrade + lint + ApplySimilar
+- [x] Through M5 [#15](https://github.com/ALCARLnation/Depo/pull/15), kit upgrade [#16](https://github.com/ALCARLnation/Depo/pull/16), lint [#17](https://github.com/ALCARLnation/Depo/pull/17), ApplySimilar [#18](https://github.com/ALCARLnation/Depo/pull/18)
 
 ### This slice (LIV-12)
-- [x] `EstimateAssist::ApplySimilar` — apply structure onto new/existing BidItem
-- [x] Assist UI “Apply structure” + audit + applied badge
-- [x] Demo seed past similar bid for draft_from_similar matches
+- [x] `BidSummary` proposal_* text columns + migration
+- [x] `EstimateAssist::ApplyProse` — persist prose draft onto summary
+- [x] Assist UI “Apply prose” + Generate Proposal prefill + summary display
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-91 examples, 0 failures
-
-$ bundle exec brakeman --no-pager
-0 security warnings
+94 examples, 0 failures
 ```
 
 ## Next atomic task
 
-Open/merge PR. Candidates after: MFA for agent-connector toggle; apply prose into proposal template draft.
+Open/merge PR. Candidates after: MFA for agent-connector toggle; deeper Assist/quote apply polish.
 
 ## Blockers / retry log
 

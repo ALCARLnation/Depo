@@ -27,7 +27,7 @@
     <dd class="text-right font-mono"><%= @summary.margin_pct %></dd>
   </dl>
 
-  <% if @summary.strategy_notes.present? || @summary.unbalance_rationale.present? %>
+  <% if @summary.strategy_notes.present? || @summary.unbalance_rationale.present? || @summary.proposal_inclusions.present? %>
     <section class="mt-6 max-w-xl space-y-3 text-sm">
       <% if @summary.strategy_notes.present? %>
         <div>
@@ -41,8 +41,26 @@
           <p class="whitespace-pre-wrap text-slate-700"><%= @summary.unbalance_rationale %></p>
         </div>
       <% end %>
+      <% if @summary.proposal_inclusions.present? || @summary.proposal_exclusions.present? %>
+        <div>
+          <h2 class="font-medium">Proposal prose draft (from Assist)</h2>
+          <% if @summary.proposal_inclusions.present? %>
+            <p class="mt-1 text-xs font-medium text-slate-500">Inclusions</p>
+            <pre class="whitespace-pre-wrap text-slate-700"><%= @summary.proposal_inclusions %></pre>
+          <% end %>
+          <% if @summary.proposal_exclusions.present? %>
+            <p class="mt-2 text-xs font-medium text-slate-500">Exclusions</p>
+            <pre class="whitespace-pre-wrap text-slate-700"><%= @summary.proposal_exclusions %></pre>
+          <% end %>
+          <% if @summary.proposal_clarifications.present? %>
+            <p class="mt-2 text-xs font-medium text-slate-500">Clarifications</p>
+            <pre class="whitespace-pre-wrap text-slate-700"><%= @summary.proposal_clarifications %></pre>
+          <% end %>
+        </div>
+      <% end %>
     </section>
   <% end %>
+
 <% else %>
   <p class="text-slate-500">No summary yet. Add items and recalculate from the grid.</p>
 <% end %>

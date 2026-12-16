@@ -59,7 +59,7 @@ Tenant (Company)
   |           |           `-- ActivityResource (resource_id, qty_or_hrs, rate_override, waste_pct, rate_source_lineage)
   |           |-- SpreadAllocation (distributes indirect/general-condition BidItems across direct BidItems: pro_rata_cost | pro_rata_labor | custom_pct | lump)
   |           |-- QuotePackage / Quote (vendor_name, scope_links, amount, status: invited|received|awarded|rejected, attachment, replaces_self_perform: bool)
-  |           |-- BidSummary (direct_cost, indirect_cost, markup_total, bond_cost, tax_cost, unbalanced_adjustments, total_bid_price, margin_pct)
+  |           |-- BidSummary (direct_cost, indirect_cost, markup_total, bond_cost, tax_cost, unbalanced_adjustments, total_bid_price, margin_pct; proposal_inclusions/exclusions/clarifications from Assist)
   |           `-- ProposalArtifact (frozen PDF + data snapshot)
   |
   |-- KitChangeProposal (author: user | ai_agent, status: open|approved|rejected|reverted, base_kit_revision_id)
@@ -147,7 +147,7 @@ Tenant (Company)
 - Implement `Bid`, `BidRevision`, `BidItem`, `Activity`, `ActivityResource`, `SpreadAllocation`, `BidSummary`.
 - Decision-rationale columns (tenant-scoped; non-blocking capture UX when rates are overridden >10%):
   - `Activity` & `ActivityResource`: optional `rationale_note` (text), `rationale_tags` (JSONB array).
-  - `BidSummary`: `strategy_notes` (text), `unbalance_rationale` (text) for executive pins / unbalanced adjustments.
+  - `BidSummary`: `strategy_notes` (text), `unbalance_rationale` (text) for executive pins / unbalanced adjustments; `proposal_inclusions` / `proposal_exclusions` / `proposal_clarifications` (text) draft fields from EstimateAssist ApplyProse (survive recalc; prefill Generate Proposal).
   - Lock `Quote.decision_reason` (text; required when rejecting a lower quote). **Shipped:** a minimal `quotes` table landed in M2 for the schema lock; **QuotePackage UX, PDF attachments, and award/replace-self-perform** ship in Milestone 4 (this does not defer the `decision_reason` column).
 - Implement `Calc::Engine` (production math, ST/OT shift splits, equipment ownership+operating, rate lineage resolution, indirect spreads, Dentaku markup formulas, algebraic tiered bond solver, unbalanced bid tracking).
 - **Gate:** 100% pass rate on all `golden_estimates` fixtures bit-for-bit before touching the UI grid.
@@ -215,7 +215,7 @@ Bake lightweight, structured rationale capture into the Milestone 1 & 2 schema s
 - **Schema additions:**
   - `Activity` & `ActivityResource`: optional `rationale_note` (text) and `rationale_tags` (JSONB array, e.g. `["wet_soil", "tight_access", "night_work", "union_rule"]`) — triggered automatically when a user overrides a production rate or kit rate by >10% (non-blocking inline prompt).
   - `Quote`: `decision_reason` (text, e.g. *"Excluded low bidder — missing traffic control & bonding"*) required when rejecting a lower quote in favor of a higher one.
-  - `BidSummary`: `strategy_notes` (text) and `unbalance_rationale` (text) on manual executive pins / unbalanced adjustments.
+  - `BidSummary`: `strategy_notes` (text) and `unbalance_rationale` (text) on manual executive pins / unbalanced adjustments; Assist prose draft fields (`proposal_*`) prefill branded proposals.
   - `KitChangeProposal`: require `rationale` (text) and optional `evidence_refs` (JSONB linking to past bid IDs, vendor quotes, or field notes).
 - **Privacy & tenancy:** All rationale data is strictly tenant-scoped (`tenant_id`) and never leaves the tenant boundary.
 

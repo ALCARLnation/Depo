@@ -35,14 +35,22 @@ class EstimateAssistRunsController < ApplicationController
   end
 
   def apply_suggestion
-    item = EstimateAssist::ApplySimilar.call!(
-      run: @run,
-      suggestion_index: params.require(:suggestion_index),
-      bid_item_id: params[:bid_item_id].presence,
-      by: Current.user
-    )
-    redirect_to estimate_assist_run_path(@run),
-                notice: "Applied suggestion onto item #{item.owner_item_no} — grid recalculated."
+    index = params.require(:suggestion_index)
+
+    if @run.run_type == "proposal_prose"
+      EstimateAssist::ApplyProse.call!(run: @run, suggestion_index: index, by: Current.user)
+      redirect_to estimate_assist_run_path(@run),
+                  notice: "Prose applied to bid summary — it will prefill Generate Proposal."
+    else
+      item = EstimateAssist::ApplySimilar.call!(
+        run: @run,
+        suggestion_index: index,
+        bid_item_id: params[:bid_item_id].presence,
+        by: Current.user
+      )
+      redirect_to estimate_assist_run_path(@run),
+                  notice: "Applied suggestion onto item #{item.owner_item_no} — grid recalculated."
+    end
   rescue StandardError => e
     redirect_to estimate_assist_run_path(@run), alert: e.message
   end
