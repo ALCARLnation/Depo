@@ -38,7 +38,12 @@ class BidRevisionsController < ApplicationController
 
   def freeze
     @revision.freeze!(by: Current.user)
-    redirect_to bid_bid_revision_path(@bid, @revision), notice: "Revision frozen (submitted)."
+    if params[:then] == "proposal"
+      redirect_to new_bid_bid_revision_proposal_artifact_path(@bid, @revision),
+                  notice: "Revision frozen — generate the branded proposal."
+    else
+      redirect_to bid_bid_revision_path(@bid, @revision), notice: "Revision frozen (submitted)."
+    end
   rescue Bids::FrozenError, ArgumentError => e
     redirect_to bid_bid_revision_path(@bid, @revision), alert: e.message
   end
