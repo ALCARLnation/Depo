@@ -58,7 +58,7 @@ Exact URL paths (grid, summary, assist, DiffSet proposal, quotes, proposal PDF, 
 
 ## Suggested walkthrough
 
-0. Sign in as **estimator** → open the grid (standby already hidden; production >15% off kit already highlighted; **Ctrl+D → duplicate** seeded). Optional: Workspace → tweak command-bar prefs.
+0. Sign in as **estimator** → open the grid (standby already hidden; production >15% off kit already highlighted; **Ctrl+D → duplicate** seeded). Optional: Workspace → type a command → **Preview** → **Apply** (or Discard); **Undo last apply** restores prior prefs.
 0b. On the grid, select an activity → **Ctrl+D** duplicates it. Bump an equipment Op rate by >10% — optional rationale prompt appears (Cancel still keeps the override). Edit **Sold $/u** vs read-only **Balanced $/u** to change unbalance (demo already seeds one override). Clearing summary unbalance notes then selling >10% off balanced prompts for **unbalance rationale** (writes BidSummary; Cancel keeps the sold price).
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Open the DiffSet proposal → note rebase warning if HEAD moved → Approve / Reject / Revert.

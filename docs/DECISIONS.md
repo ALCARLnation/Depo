@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-15 — Post-M5: Command-bar preview + instant rollback
+
+**Decision:** Next slice after quote_parse seed is **true command-bar preview** (stash validated patches in session) → **Apply** / **Discard**, plus **Undo last apply** restoring a session snapshot of prior user `WorkspaceProfile.settings`.
+
+**Why:** Architecture Tier B promises preview + instant rollback; the button said “Preview & apply” but applied immediately with no undo. After prefs are seeded (#41), live command-bar demos still felt broken vs Architecture copy. No Calc/golden or WebAuthn risk.
+
+**Consequence:** Workspace → Preview → Apply (or Discard); Undo restores prior prefs for the last apply in-session.
+
+---
+
 ## 2026-12-15 — Post-M5: Demo seed quote_parse Assist (multi-op KitChangeProposal)
 
 **Decision:** Next slice after unbalance rationale prompt is **seed a completed `quote_parse` Assist run** from `demo_rate_sheet.csv` (DZ-01 + TRK-01 operating rates) that opens a **multi-op** `KitChangeProposal` and leaves it `open` (do not approve).

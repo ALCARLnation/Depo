@@ -1,24 +1,24 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Demo seed quote_parse Assist (**in progress**)  
-**Branch:** `cursor/demo-seed-quote-parse-1eda`  
-**Last updated:** 2026-12-15 20:40 America/Denver
+**Current milestone:** Post-M5 polish — Command-bar preview + instant rollback (**in progress**)  
+**Branch:** `cursor/command-bar-rollback-1eda`  
+**Last updated:** 2026-12-15 20:42 America/Denver
 
 ## Completed
 
 ### On master
-- [x] Through unbalance rationale prompt [#42](https://github.com/ALCARLnation/Depo/pull/42)
+- [x] Through demo quote_parse Assist seed [#43](https://github.com/ALCARLnation/Depo/pull/43)
 
 ### This slice
-- [x] Seed completed quote_parse Assist → open multi-op KitChangeProposal (DZ-01 + TRK-01)
-- [x] Fixture CSV + QuoteParse + demo seed specs
-- [x] DEMO/DECISIONS
+- [x] Preview stashes validated patches (no apply yet)
+- [x] Apply / Discard + Undo last apply (session snapshot)
+- [x] Request specs + DEMO/DECISIONS
 
 ## Test output
 
 ```text
 $ bundle exec rspec
-128 examples, 0 failures
+130 examples, 0 failures
 
 $ bundle exec brakeman --no-pager
 0 security warnings
