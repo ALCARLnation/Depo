@@ -13,7 +13,7 @@
   </div>
   <div>
     <%= f.label :status, class: "block text-sm font-medium" %>
-    <%= f.select :status, Quote::STATUSES, {}, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
+    <%= f.select :status, %w[invited received], {}, class: "mt-1 w-full rounded border border-slate-300 px-3 py-2" %>
   </div>
   <div>
     <%= f.label :valid_until, "Valid until", class: "block text-sm font-medium" %>

@@ -2,7 +2,7 @@
 
 <div class="mb-4 flex items-center justify-between">
   <h1 class="text-2xl font-semibold">Quote packages</h1>
-  <%= link_to "New package", new_bid_bid_revision_quote_package_path(@bid, @revision), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+  <%= link_to "New package", new_bid_bid_revision_quote_package_path(@bid, @revision), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" if Current.user.estimate_writer? && !@revision.frozen? %>
 </div>
 <p class="mb-4 text-sm text-slate-600"><%= link_to "← Bid grid", bid_bid_revision_path(@bid, @revision) %> · <%= @bid.name %> rev <%= @revision.revision_number %></p>
 

@@ -14,6 +14,12 @@ module Bids
     end
 
     def call!
+      @revision.with_lock(requires_new: true) { perform_locked! }
+    end
+
+    private
+
+    def perform_locked!
       raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
 
       source = Activity.unscoped_for_tenant(@revision.tenant)
@@ -33,8 +39,6 @@ module Bids
 
       GridSerializer.call(@revision.reload)
     end
-
-    private
 
     def duplicate_activity!(source)
       item = source.bid_item

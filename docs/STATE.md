@@ -1,5 +1,14 @@
 # Build State
 
+## M6.1 — Authorization and revision writes
+
+Branch `feat/m6-authorization`. Hardened Assist, kit proposals and upgrades, quote decisions, summary reads, connector tokens and frozen revision writes. Added transactional save checks, a workstation write queue and stale grid detection. See DECISIONS for scope and compatibility.
+
+Local verification passed 173 Rails examples followed by 13 focused examples including the additional issuer-demotion regression, 17 JS tests, both builds, three unchanged golden fixtures, RuboCop, Brakeman and bundler-audit. Chromium tested layout persistence, keyboard resizing, command search focus, Escape and two editors saving the same bid (200, 409, 200 with original demo value restored). The complete final suite runs in CI. Screen reader testing remains outstanding.
+
+Next atomic task after green CI and merge is a writer-only hierarchy operation endpoint plus native blank-bid item, activity and resource creation. Reuse revision locking, the grid version and authoritative recalculation. No UtilityScope or ERP work.
+
+
 **Current milestone** Post-M5 estimate workstation, ready for review
 
 **Branch** `feat/m5-estimate-workstation`

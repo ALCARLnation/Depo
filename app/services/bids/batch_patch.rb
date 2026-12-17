@@ -39,6 +39,12 @@ module Bids
     end
 
     def call!
+      @revision.with_lock(requires_new: true) { perform_locked! }
+    end
+
+    private
+
+    def perform_locked!
       raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
 
       BidRevision.transaction do
@@ -48,8 +54,6 @@ module Bids
 
       GridSerializer.call(@revision.reload).merge(rationale_prompts: @rationale_prompts)
     end
-
-    private
 
     def apply_one!(patch)
       kind = patch.fetch("kind").to_s

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class KitChangeProposalsController < ApplicationController
+  before_action :require_estimator!, only: %i[ new create ]
   before_action :set_proposal, only: %i[ show approve reject revert ]
   before_action :require_admin!, only: %i[ approve reject revert ]
 

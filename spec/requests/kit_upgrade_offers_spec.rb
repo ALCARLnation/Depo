@@ -47,6 +47,7 @@ RSpec.describe "KitUpgradeOffers", type: :request do
     expect(response).to redirect_to(%r{/kit_upgrade_offers/\d+})
     offer = KitUpgradeOffer.unscoped_for_tenant(tenant).pending.last
     expect(offer).to be_present
+    expect(revision.reload.kit_revision_id).to eq(kit_v1.id)
 
     sign_in_as(estimator)
     post accept_kit_upgrade_offer_path(offer)

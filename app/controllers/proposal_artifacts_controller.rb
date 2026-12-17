@@ -63,10 +63,4 @@ class ProposalArtifactsController < ApplicationController
   def available_templates
     @revision.kit_revision&.proposal_templates&.order(:code) || ProposalTemplate.none
   end
-
-  def require_estimator!
-    return if Current.user&.admin? || Current.user&.estimator?
-
-    redirect_to root_path, alert: "Estimator access required."
-  end
 end

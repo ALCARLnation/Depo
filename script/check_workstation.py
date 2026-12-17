@@ -46,3 +46,15 @@ with sync_playwright() as pw:
     page.keyboard.press("Escape")
     page.wait_for_selector("aside")
     assert not errors, errors
+    separator = page.get_by_role("separator", name="Resize explorer")
+    separator.focus()
+    before = int(separator.get_attribute("aria-valuenow"))
+    page.keyboard.press("ArrowRight")
+    page.wait_for_selector(f'[aria-label="Resize explorer"][aria-valuenow="{before + 10}"]')
+    page.keyboard.press("Control+k")
+    commands = page.get_by_role("dialog", name="Commands")
+    commands.wait_for()
+    assert commands.get_by_role("searchbox").evaluate("el => el === document.activeElement")
+    page.keyboard.press("Escape")
+    commands.wait_for(state="hidden")
+    assert not errors, errors

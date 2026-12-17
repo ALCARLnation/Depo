@@ -68,6 +68,8 @@ module Bids
       raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
       raise ArgumentError, "offer/revision mismatch" unless offer.bid_revision_id == @revision.id
 
+      raise ArgumentError, "offer is stale" unless @revision.kit_revision_id == offer.from_kit_revision_id
+
       BidRevision.transaction do
         apply_kit!(offer.to_kit_revision)
         @revision.recalculate!
@@ -104,7 +106,7 @@ module Bids
 
       after_items = nil
       after_summary = nil
-      BidRevision.transaction do
+      BidRevision.transaction(requires_new: true) do
         apply_kit!(to_kit)
         @revision.recalculate!
         after_items = item_cost_map

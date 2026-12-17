@@ -9,7 +9,7 @@
       · <%= link_to "All runs", bid_bid_revision_estimate_assist_runs_path(@bid, @revision) %>
     </p>
   </div>
-  <% if @run.completed? %>
+  <% if Current.user.estimate_writer? && @run.completed? %>
     <%= button_to "Dismiss suggestions", dismiss_estimate_assist_run_path(@run), method: :post, class: "rounded border border-slate-300 px-3 py-1.5 text-sm" %>
   <% end %>
 </div>
@@ -70,7 +70,7 @@
           </details>
         <% end %>
 
-        <% if @run.completed? && @run.run_type == "draft_from_similar" && s["code"] == "suggested_structure" && s["applied_at"].blank? && !@revision.frozen? %>
+        <% if Current.user.estimate_writer? && @run.completed? && @run.run_type == "draft_from_similar" && s["code"] == "suggested_structure" && s["applied_at"].blank? && !@revision.frozen? %>
           <div class="mt-3 border-t border-slate-100 pt-3">
             <p class="mb-2 font-medium">Apply to bid</p>
             <%= form_with url: apply_suggestion_estimate_assist_run_path(@run), method: :post, class: "flex flex-wrap items-end gap-2" do %>
@@ -90,7 +90,7 @@
               </button>
             <% end %>
           </div>
-        <% elsif @run.completed? && @run.run_type == "proposal_prose" && s["code"] == "prose_draft" && s["applied_at"].blank? %>
+        <% elsif Current.user.estimate_writer? && @run.completed? && @run.run_type == "proposal_prose" && s["code"] == "prose_draft" && s["applied_at"].blank? && !@revision.frozen? %>
           <div class="mt-3 border-t border-slate-100 pt-3">
             <%= button_to "Apply prose to proposal draft",
                   apply_suggestion_estimate_assist_run_path(@run),
@@ -99,7 +99,7 @@
                   class: "rounded bg-slate-800 px-3 py-1.5 text-white",
                   form: { data: { turbo_confirm: "Save inclusions/exclusions/clarifications onto this bid summary for Generate Proposal?" } } %>
           </div>
-        <% elsif @run.completed? && @run.run_type == "outlier_scan" && %w[missing_mob missing_demob].include?(s["code"]) && s["applied_at"].blank? && !@revision.frozen? %>
+        <% elsif Current.user.estimate_writer? && @run.completed? && @run.run_type == "outlier_scan" && %w[missing_mob missing_demob].include?(s["code"]) && s["applied_at"].blank? && !@revision.frozen? %>
           <div class="mt-3 border-t border-slate-100 pt-3">
             <%= button_to "Insert #{s['code'] == 'missing_mob' ? 'mobilization' : 'demobilization'} item",
                   apply_suggestion_estimate_assist_run_path(@run),
@@ -113,9 +113,9 @@
         <% elsif s["applied_at"].present? && @run.run_type == "proposal_prose" %>
           <p class="mt-2 text-xs text-slate-500">
             Applied at <%= s["applied_at"] %>.
-            <% if @revision.frozen? %>
+            <% if Current.user.estimate_writer? && @revision.frozen? %>
               <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "underline" %>
-            <% else %>
+            <% elsif Current.user.estimate_writer? %>
               <%= button_to "Freeze & generate proposal",
                     freeze_bid_bid_revision_path(@bid, @revision),
                     method: :post,

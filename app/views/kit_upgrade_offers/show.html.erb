@@ -66,7 +66,7 @@
   </div>
 </section>
 
-<% if @offer.pending? %>
+<% if @offer.pending? && Current.user.estimate_writer? && !@revision.frozen? %>
   <div class="flex flex-wrap gap-3">
     <%= button_to "Accept upgrade", accept_kit_upgrade_offer_path(@offer), method: :post,
           class: "rounded bg-slate-800 px-3 py-1.5 text-sm text-white",

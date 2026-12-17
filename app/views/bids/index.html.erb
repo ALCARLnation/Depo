@@ -2,7 +2,7 @@
 
 <div class="mb-4 flex items-center justify-between">
   <h1 class="text-2xl font-semibold">Bids</h1>
-  <%= link_to "New bid", new_bid_path, class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+  <%= link_to "New bid", new_bid_path, class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" if Current.user.estimate_writer? %>
 </div>
 
 <p class="mb-4 text-sm text-slate-600">Latest revision totals and margins for executive scan.</p>

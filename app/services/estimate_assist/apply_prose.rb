@@ -9,18 +9,23 @@ module EstimateAssist
 
     def initialize(run, suggestion_index, by)
       @run = run
-      @index = suggestion_index.to_i
+      @index = Integer(suggestion_index.to_s, 10)
+      raise ArgumentError, "invalid suggestion index" if @index.negative?
       @by = by
     end
 
     def call!
+      @run.with_review_lock(by: @by) do |revision|
+        raise Bids::FrozenError, "revision is frozen" if revision.frozen? || !revision.draft?
+
+        apply!(revision)
+      end
+    end
+
+    private
+
+    def apply!(revision)
       raise ArgumentError, "run must be proposal_prose" unless @run.run_type == "proposal_prose"
-      raise ArgumentError, "run must be completed" unless @run.completed?
-
-      prev_tenant = Current.tenant
-      Current.tenant = @run.tenant
-      revision = BidRevision.unscoped_for_tenant(@run.tenant).find(@run.bid_revision_id)
-
       suggestion = Array(@run.suggestions)[@index]
       raise ArgumentError, "suggestion not found" if suggestion.blank?
       raise ArgumentError, "suggestion already applied" if suggestion["applied_at"].present?
@@ -53,11 +58,7 @@ module EstimateAssist
         )
         summary
       end
-    ensure
-      Current.tenant = prev_tenant
     end
-
-    private
 
     def mark_applied!(suggestion)
       suggestions = Array(@run.suggestions).map(&:dup)

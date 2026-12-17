@@ -147,3 +147,26 @@ describe("workstation", () => {
     assert.equal(sortedRows(rows,{key:"label",direction:-1}).length, rows.length)
   })
 })
+
+import { createWriteQueue } from "../../../app/javascript/grid/write_queue.js"
+
+describe("workstation saves", () => {
+  it("sends the preceding successful version even for rapid edits", async () => {
+    const seen = []
+    const queue = createWriteQueue("v0", async (_, options) => {
+      seen.push(options.headers["X-Grid-Version"])
+      return { ok: true, json: async () => ({grid_version: "v" + seen.length}) }
+    })
+    await Promise.all([queue.send("/", {}), queue.send("/", {})])
+    assert.deepEqual(seen, ["v0", "v1"])
+    assert.equal(queue.busy(), false)
+  })
+
+  it("stops after ambiguous network failures without retrying queued writes", async () => {
+    let calls = 0
+    const queue = createWriteQueue("v0", async () => { calls++; throw new Error("offline") })
+    const results = await Promise.allSettled([queue.send("/", {}), queue.send("/", {})])
+    assert.equal(calls, 1)
+    assert.ok(results.every(result => result.status === "rejected"))
+  })
+})

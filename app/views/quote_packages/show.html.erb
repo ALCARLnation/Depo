@@ -9,7 +9,7 @@
     <h1 class="text-2xl font-semibold"><%= @package.name %></h1>
     <p class="text-sm text-slate-600"><%= @package.scope_description %></p>
   </div>
-  <%= link_to "Add quote", new_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+  <%= link_to "Add quote", new_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" if Current.user.estimate_writer? && !@revision.frozen? %>
 </div>
 
 <p class="mb-4 text-xs text-slate-500">
@@ -54,7 +54,7 @@
         </td>
         <td class="py-2 text-right">
           <div class="flex flex-col items-end gap-2">
-            <% unless quote.status == "awarded" %>
+            <% unless !Current.user.estimate_writer? || @revision.frozen? || quote.status == "awarded" %>
               <% if needs_reason %>
                 <%= form_with url: award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, class: "flex flex-wrap items-center justify-end gap-1" do %>
                   <input type="hidden" name="replace_self_perform" value="false" />
@@ -71,7 +71,7 @@
                 <%= button_to "Award + replace self-perform", award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, params: { replace_self_perform: true }, class: "inline text-emerald-800" %>
               <% end %>
             <% end %>
-            <% unless quote.status == "rejected" %>
+            <% unless !Current.user.estimate_writer? || @revision.frozen? || quote.status == "rejected" %>
               <%= form_with url: reject_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, class: "inline-flex items-center gap-1" do %>
                 <input type="text" name="decision_reason" placeholder="Reject reason" required class="rounded border border-slate-300 px-2 py-1 text-xs" />
                 <button type="submit" class="text-red-700">Reject</button>

@@ -33,12 +33,4 @@ class BidsController < ApplicationController
     flash.now[:alert] = e.message
     render :new, status: :unprocessable_entity
   end
-
-  private
-
-  def require_estimator!
-    return if Current.user&.admin? || Current.user&.estimator?
-
-    redirect_to root_path, alert: "Estimator access required."
-  end
 end
