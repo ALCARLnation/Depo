@@ -653,3 +653,11 @@ dialog .results button {
   .totals { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 8px }
   .totals div:last-child { grid-column: span 2; font-size: 14px }
 }
+
+.author label {display:grid;grid-template-columns: 42% minmax(0,1fr);padding:4px 0}
+.author p {color:var(--muted);margin:10px 0;overflow-wrap:anywhere}
+.author p[role=alert] {color:var(--error)}
+.author button:not(.primary) {border:var(--edge)}
+.author .choices {justify-content:flex-start}
+.author h3 {margin:14px 0 8px}
+.author button:focus-visible {outline:2px solid var(--active)}

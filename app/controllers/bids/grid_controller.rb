@@ -3,13 +3,27 @@
 module Bids
   class GridController < ApplicationController
     before_action :set_revision
-    before_action :require_writer!, only: %i[ update insert_assembly duplicate_activity ]
+    before_action :require_writer!, only: %i[ author update insert_assembly duplicate_activity ]
 
     around_action :check_grid_version, except: :show
 
     # GET — full grid JSON (rows as strings for money/qty/rates)
     def show
       render json: Bids::GridSerializer.call(@revision)
+    end
+
+    def author
+      return render json: { error: "Reload this revision" }, status: :conflict if request.headers["X-Grid-Version"].blank?
+
+      input = params.require(:edit).permit(:operation, :kind, :id, :parent_id, :confirm, :description,
+        :owner_item_no, :item_type, :unit, :qty, :lump_amount, :calc_mode, :production_rate,
+        :duration_hours, :resource_class, :resource_code, :rate, :crew_id, :quote_id, :spread_method,
+        :markup_pct, :profit_pct, :tax_pct, :bond_mode, :bond_rate)
+      render json: Bids::Author.new(@revision, input).call!
+    rescue ActiveRecord::RecordNotFound
+      render json: { error: "Row unavailable in this revision" }, status: :unprocessable_content
+    rescue ArgumentError, ActiveRecord::RecordInvalid, ActiveRecord::RangeError => e
+      render json: { error: e.message }, status: :unprocessable_content
     end
 
     # PATCH — batch cell patches then recalculate; returns refreshed grid JSON

@@ -56,7 +56,7 @@ module Calc
             if item.direct?
               item_direct += result[:direct_cost]
               direct_activities << activity
-            elsif !use_lump
+            elsif item.indirect? && !use_lump
               # Activity-priced indirects only — lump items must not double-count children.
               indirect_total += result[:direct_cost]
             end
@@ -83,7 +83,10 @@ module Calc
         allocate_spreads!(direct_activities, direct_total, indirect_total)
 
         markup = ((direct_total + indirect_total) * d(@revision.markup_pct)).round(2)
-        pre_bond = (direct_total + indirect_total + markup).round(2)
+        profit = ((direct_total + indirect_total) * d(@revision.profit_pct)).round(2)
+        taxable = (direct_total + indirect_total + markup + profit).round(2)
+        tax = (taxable * d(@revision.tax_pct)).round(2)
+        pre_bond = taxable + tax
         total = Bond.solve_total_with_bond(pre_bond, @revision.bond_tiers)
         bond = (total - pre_bond).round(2)
 
@@ -98,10 +101,11 @@ module Calc
           markup_total: markup,
           subtotal_pre_bond: pre_bond,
           bond_cost: bond,
-          tax_cost: d("0"),
+          tax_cost: tax,
+          profit_total: profit,
           unbalanced_adjustments: unbalanced,
           total_bid_price: total,
-          margin_pct: margin_pct(direct_total, indirect_total, total)
+          margin_pct: margin_pct(direct_total, indirect_total + tax, total)
         )
         summary
       end
@@ -184,7 +188,7 @@ module Calc
         d(activity.qty)
       when "production"
         rate = d(activity.production_rate)
-        raise "production_rate required" if rate <= 0
+        raise ArgumentError, "production_rate required" if rate <= 0
 
         qty = d(activity.qty)
         case activity.production_unit
@@ -217,14 +221,20 @@ module Calc
     end
 
     def allocate_spreads!(direct_activities, direct_total, indirect_total)
+      @revision.spread_allocations.delete_all
       return if direct_activities.empty? || indirect_total.zero? || direct_total <= 0
 
       case @revision.spread_method
-      when "pro_rata_cost"
+      when "pro_rata_cost", "pro_rata_labor"
+        labor = @revision.spread_method == "pro_rata_labor"
+        weights = direct_activities.to_h { |a| [ a.id, d(labor ? a.labor_cost : a.direct_cost) ] }
+        basis = weights.values.sum
+        raise ArgumentError, "Labor allocation requires direct labor" if basis.zero?
+
         allocated = d("0")
-        sorted = direct_activities.sort_by { |a| [ a.bid_item.position, a.position, a.id ] }
+        sorted = direct_activities.reject { |a| weights[a.id].zero? }.sort_by { |a| [ a.bid_item.position, a.position, a.id ] }
         sorted[0...-1].each do |activity|
-          share = (indirect_total * d(activity.direct_cost) / direct_total).round(2)
+          share = (indirect_total * weights.fetch(activity.id) / basis).round(2)
           activity.update!(spread_allocation: share)
           activity.bid_item.update!(
             spread_allocation: (d(activity.bid_item.spread_allocation) + share).round(2)
@@ -241,7 +251,6 @@ module Calc
         raise "spread method #{@revision.spread_method} not implemented in M2"
       end
 
-      @revision.spread_allocations.delete_all
       @revision.bid_items.where(item_type: "indirect").find_each do |src|
         @revision.spread_allocations.create!(
           tenant: @revision.tenant,
@@ -256,7 +265,10 @@ module Calc
       cost_base = (direct_total + indirect_total).round(2)
       @revision.bid_items.find_each do |item|
         next unless item.direct?
-        next unless d(item.qty) > 0
+        if d(item.qty) <= 0
+          item.update!(balanced_unit_price: d("0"))
+          next
+        end
 
         if cost_base <= 0
           item.update!(balanced_unit_price: d("0"))
@@ -272,6 +284,7 @@ module Calc
     def unbalanced_adjustment_total
       total = d("0")
       @revision.bid_items.find_each do |item|
+        next unless item.direct?
         next if item.sold_unit_price.blank? || item.balanced_unit_price.blank?
 
         total += ((d(item.sold_unit_price) - d(item.balanced_unit_price)) * d(item.qty)).round(2)

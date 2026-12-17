@@ -7,6 +7,7 @@ import BidGridApp from "../grid/BidGridApp"
 export default class extends Controller {
   static targets = ["mount", "toolbar", "assemblySelect", "itemSelect", "status", "summaryBar"]
   static values = {
+    authorUrl: String,
     url: String,
     insertUrl: String,
     duplicateUrl: String,
@@ -22,6 +23,7 @@ export default class extends Controller {
       React.createElement(BidGridApp, {
         initialPayload: this.initialValue,
         gridUrl: this.urlValue,
+        authorUrl: this.authorUrlValue,
         insertUrl: this.insertUrlValue,
         duplicateUrl: this.duplicateUrlValue,
         csrfToken: this.csrfValue,

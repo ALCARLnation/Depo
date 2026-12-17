@@ -10,18 +10,14 @@ module Calc
       remaining = d(duration_hours)
       st_per = d(shift[:st_hrs_per_shift] || shift["st_hrs_per_shift"])
       shift_len = d(shift[:default_shift_hrs] || shift["default_shift_hrs"])
-      st = d("0")
-      ot = d("0")
-      while remaining > 0
-        chunk = [ remaining, shift_len ].min
-        if chunk <= st_per
-          st += chunk
-        else
-          st += st_per
-          ot += (chunk - st_per)
-        end
-        remaining -= chunk
-      end
+      raise ArgumentError, "Shift length must be positive" unless shift_len.positive?
+      return [ d("0"), d("0") ] unless remaining.positive?
+
+      # Split full shifts algebraically so a tiny production rate cannot
+      # turn one grid edit into billions of loop iterations.
+      shifts, tail = remaining.divmod(shift_len)
+      st = shifts * [ st_per, shift_len ].min + [ tail, st_per ].min
+      ot = remaining - st
       [ st.round(4), ot.round(4) ]
     end
   end

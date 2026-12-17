@@ -62,6 +62,15 @@ module Bids
         hotkeys: hotkeys,
         rows: rows,
         summary: summary_payload,
+        awards: @revision.quotes.awarded.order(:id).map { |q|
+          { id: q.id, vendor: q.vendor_name, amount: decimal_s(q.amount, 2) }
+        },
+        crews: @revision.kit_revision&.crews&.order(:code)&.as_json(only: %i[id code description]) || [],
+        pricing: {
+          spread_method: @revision.spread_method, bond_tiers: @revision.bond_tiers,
+          markup_pct: decimal_s(@revision.markup_pct), tax_pct: decimal_s(@revision.tax_pct),
+          profit_pct: decimal_s(@revision.profit_pct)
+        },
         assemblies: assemblies_payload
       }
     end
@@ -121,6 +130,8 @@ module Bids
         depth: 0,
         label: "#{item.owner_item_no} — #{item.description}",
         owner_item_no: item.owner_item_no,
+        lump_amount: decimal_s(item.lump_amount, 2),
+        item_type: item.item_type,
         description: item.description,
         qty: decimal_s(item.qty),
         unit: item.unit,
@@ -142,7 +153,7 @@ module Bids
         balanced_unit_price: item.balanced_unit_price && decimal_s(item.balanced_unit_price),
         rationale_note: nil,
         rationale_tags: nil,
-        editable: EDITABLE["bid_item"],
+        editable: EDITABLE["bid_item"] + [ "owner_item_no", "item_type" ] + (item.indirect? && item.activities.empty? ? [ "lump_amount" ] : []),
         collapsed_by_default: false
       }
     end
@@ -176,7 +187,7 @@ module Bids
         balanced_unit_price: nil,
         rationale_note: activity.rationale_note,
         rationale_tags: Array(activity.rationale_tags),
-        editable: EDITABLE["activity"],
+        editable: activity.calc_mode == "fixed_hours" ? EDITABLE["activity"] : EDITABLE["activity"] - [ "duration_hours" ],
         assembled_from_id: activity.assembled_from_id,
         kit_production_rate: kit_production_rate_for(activity)
       }
@@ -215,7 +226,7 @@ module Bids
         depth: 2,
         label: "#{ar.resource_code} (#{ar.resource_class})",
         description: ar.resource_code,
-        qty: decimal_s(ar.qty),
+        qty: decimal_s(ar.material? ? ar.qty_per_unit || ar.qty : ar.qty),
         unit: nil,
         production_rate: nil,
         duration_hours: nil,
@@ -235,9 +246,17 @@ module Bids
         waste_pct: decimal_s(ar.waste_pct),
         rationale_note: ar.rationale_note,
         rationale_tags: Array(ar.rationale_tags),
-        editable: EDITABLE["activity_resource"],
+        editable: resource_fields(ar),
         bid_item_id: item.id
       }
+    end
+
+    def resource_fields(ar)
+      fields = EDITABLE.fetch("activity_resource")
+      return fields - [ "base_rate" ] if ar.equipment?
+
+      fields -= %w[ownership_rate operating_rate standby_rate use_standby]
+      fields - (ar.material? ? [ "utilization_factor" ] : [ "waste_pct" ])
     end
 
     def effective_rate(ar)
@@ -260,6 +279,8 @@ module Bids
         direct_cost: decimal_s(s.direct_cost, 2),
         indirect_cost: decimal_s(s.indirect_cost, 2),
         markup_total: decimal_s(s.markup_total, 2),
+        profit_total: decimal_s(s.profit_total, 2),
+        tax_cost: decimal_s(s.tax_cost, 2),
         bond_cost: decimal_s(s.bond_cost, 2),
         unbalanced_adjustments: decimal_s(s.unbalanced_adjustments, 2),
         total_bid_price: decimal_s(s.total_bid_price, 2),

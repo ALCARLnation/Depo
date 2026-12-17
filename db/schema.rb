@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_025610) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -182,6 +182,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_025610) do
     t.datetime "frozen_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "profit_pct", precision: 18, scale: 4, default: "0.0", null: false
+    t.decimal "tax_pct", precision: 18, scale: 4, default: "0.0", null: false
     t.index ["bid_id", "revision_number"], name: "index_bid_revisions_on_bid_id_and_revision_number", unique: true
     t.index ["bid_id"], name: "index_bid_revisions_on_bid_id"
     t.index ["kit_revision_id"], name: "index_bid_revisions_on_kit_revision_id"
@@ -207,6 +209,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_025610) do
     t.text "proposal_inclusions"
     t.text "proposal_exclusions"
     t.text "proposal_clarifications"
+    t.decimal "profit_total", precision: 18, scale: 2, default: "0.0", null: false
     t.index ["bid_revision_id"], name: "index_bid_summaries_on_bid_revision_id", unique: true
     t.index ["tenant_id"], name: "index_bid_summaries_on_tenant_id"
   end

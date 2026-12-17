@@ -7,7 +7,7 @@ module Bids
   # Applies a batch of grid cell patches, recalculates via Calc::Engine, returns refreshed grid JSON.
   class BatchPatch
     ALLOWED = {
-      "bid_item" => %w[qty description unit sold_unit_price],
+      "bid_item" => %w[qty description unit sold_unit_price owner_item_no lump_amount item_type],
       "activity" => %w[qty description production_rate duration_hours calc_mode rationale_note rationale_tags],
       "activity_resource" => %w[
         qty base_rate utilization_factor waste_pct
@@ -19,7 +19,7 @@ module Bids
     SUGGESTED_RATIONALE_TAGS = %w[wet_soil tight_access night_work union_rule].freeze
 
     NUMERIC_FIELDS = %w[
-      qty production_rate duration_hours base_rate utilization_factor waste_pct sold_unit_price
+      qty lump_amount production_rate duration_hours base_rate utilization_factor waste_pct sold_unit_price
       ownership_rate operating_rate standby_rate
     ].freeze
 
@@ -68,7 +68,22 @@ module Bids
       record = find_record(kind, record_id)
       before = record.public_send(field) if RATIONALE_WATCH_FIELDS.include?(field) && record.respond_to?(field)
       coerced = coerce(field, value)
+      if field == "lump_amount" && (!record.indirect? || record.activities.exists?)
+        raise ArgumentError, "Only empty indirect items support a lump sum"
+      end
+      if field == "owner_item_no" && @revision.bid_items.where.not(id: record.id).exists?(owner_item_no: coerced)
+        raise ArgumentError, "Item number already exists"
+      end
+      if field == "item_type" && coerced != "indirect" && record.lump_amount.present?
+        raise ArgumentError, "Clear the lump sum before reclassifying this item"
+      end
+      if field == "qty" && kind == "activity_resource" && record.material? && record.qty_per_unit.present?
+        field = "qty_per_unit"
+      end
       attrs = { field => coerced }
+      if field == "item_type" && coerced != "direct"
+        attrs.merge!(balanced_unit_price: "0")
+      end
 
       if kind == "activity_resource" && RATE_FIELDS.include?(field)
         attrs["rate_source_lineage"] = "activity_override"
@@ -166,9 +181,18 @@ module Bids
       return value.to_s if field == "unbalance_rationale"
       return normalize_tags(value) if field == "rationale_tags"
       return value unless NUMERIC_FIELDS.include?(field)
-      return nil if value.nil? || value.to_s.strip.empty?
+      if value.nil? || value.to_s.strip.empty?
+        return nil if %w[production_rate sold_unit_price lump_amount].include?(field)
 
-      BigDecimal(value.to_s)
+        raise ArgumentError, "#{field.humanize} cannot be empty"
+      end
+
+      number = BigDecimal(value.to_s)
+      raise ArgumentError, "Use a finite decimal" unless number.finite?
+      raise ArgumentError, "Production must be positive" if field == "production_rate" && !number.positive?
+      raise ArgumentError, "Lump sum cannot be negative" if field == "lump_amount" && number.negative?
+
+      number
     end
 
     def normalize_tags(value)

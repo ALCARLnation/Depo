@@ -30,3 +30,7 @@ The following Chromium captures use the repository's seeded mass earthwork estim
 ## Scope and further work
 
 Layout preferences are browser-local. Session restoration tracks selection, not exact scroll offsets or unsaved inspector drafts. Apply edits before navigating. The grid uses a single active revision. Independent comparison panes would require multiple isolated selection and write contexts in place of the existing window-level assembly and duplication hooks. There is no transactional undo API. Takeoff is outside the current product scope. Secondary Rails pages retain their own form layouts. Drag reordering remains pointer-based. Browser testing covered the seeded bid and a temporary in-memory 10,000-row filter check (about 330 ms including Playwright overhead). The unit suite covers 10,000-row sorting. Further work includes assistive technology testing, full-scale browser performance profiling and broader role-specific visual coverage.
+
+## M6 authoring
+
+See [Authoring a bid](AUTHORING.md) for hierarchy commands, saving, crew and quote behavior, pricing assumptions, deployment and the independently checked underground utility example.
