@@ -1,36 +1,30 @@
 <% content_for :title, "#{@bid.name} · Rev #{@revision.revision_number}" %>
 <% content_for :wide_layout, true %>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-  <div>
-    <h1 class="text-2xl font-semibold"><%= @bid.name %></h1>
-    <p class="text-sm text-slate-600">
-      Revision <%= @revision.revision_number %> · <%= @revision.status %>
-      <% if @revision.frozen? %>
-        · <span class="text-amber-700">frozen</span>
-      <% end %>
-      · Kit v<%= @revision.kit_revision&.version || "—" %>
-    </p>
-  </div>
-  <div class="flex flex-wrap items-center gap-2 text-sm">
-    <%= link_to "Summary", summary_bid_bid_revision_path(@bid, @revision) %>
-    <%= link_to "Quotes", bid_bid_revision_quote_packages_path(@bid, @revision) %>
-    <%= link_to "Proposals", bid_bid_revision_proposal_artifacts_path(@bid, @revision) %>
-    <%= link_to "Assist", bid_bid_revision_estimate_assist_runs_path(@bid, @revision) %>
+<% content_for :workstation, true %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+<% content_for :actions do %>
+  <details class="files" data-controller="bid-grid"><summary>Revision ▾</summary><div class="fly">
+    <span>Kit v<%= @revision.kit_revision&.version || "—" %></span>
     <%= link_to(@revision.frozen? ? "Export winning budget CSV" : "Export CSV snapshot",
           export_bid_bid_revision_path(@bid, @revision)) %>
     <%= link_to(@revision.frozen? ? "Export winning budget JSON" : "Export JSON snapshot",
           export_json_bid_bid_revision_path(@bid, @revision)) %>
-    <% unless @revision.frozen? %>
+    <% unless @revision.frozen? || Current.user.viewer? %>
       <%= button_to "Freeze revision", freeze_bid_bid_revision_path(@bid, @revision), method: :post, form: { data: { turbo_confirm: "Freeze this revision? It becomes immutable." } }, class: "rounded border border-slate-300 px-2 py-1" %>
     <% end %>
-  </div>
-</div>
-
+    <% unless @revision.frozen? || Current.user.viewer? %>
+      <button data-dialog="csv">Import CSV</button>
+      <button data-action="bid-grid#duplicateActivity">Duplicate activity</button>
+    <% end %>
+  </div></details>
+<% end %>
 <% pending_upgrade = @revision.kit_upgrade_offers.pending.order(created_at: :desc).first %>
 <% head_kit = KitRevision.published.order(version: :desc).first %>
 <% if pending_upgrade %>
-  <div class="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+  <div class="kit">
     Pending kit upgrade:
     v<%= pending_upgrade.from_kit_revision.version %> → v<%= pending_upgrade.to_kit_revision.version %>
     (bid Δ <%= pending_upgrade.impact_preview["total_bid_delta"] %>).
@@ -44,7 +38,7 @@
 <% end %>
 
 
-<% unless @revision.frozen? %>
+<dialog id="csv"><form method="dialog"><button>Close</button></form>
   <div class="mb-4 rounded border border-slate-200 bg-white p-3 text-sm">
     <p class="mb-2 font-medium">Import owner BidItems (CSV)</p>
     <%= form_with url: import_bid_bid_revision_path(@bid, @revision), multipart: true, class: "flex flex-wrap items-end gap-2" do %>
@@ -57,22 +51,22 @@
       (adds alternate line items; safe on the demo haul bid)
     </p>
   </div>
-<% end %>
+</dialog>
 
 <%= tag.div(
-  class: "rounded border border-slate-200 bg-white",
+  class: "island",
   data: {
     controller: "bid-grid",
     bid_grid_url_value: bid_bid_revision_grid_path(@bid, @revision),
     bid_grid_insert_url_value: insert_assembly_bid_bid_revision_grid_path(@bid, @revision),
     bid_grid_duplicate_url_value: duplicate_activity_bid_bid_revision_grid_path(@bid, @revision),
     bid_grid_csrf_value: form_authenticity_token,
-    bid_grid_frozen_value: @revision.frozen?,
+    bid_grid_frozen_value: @revision.frozen? || Current.user.viewer?,
     bid_grid_initial_value: @grid_payload
   }
 ) do %>
 
-  <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm" data-bid-grid-target="toolbar">
+  <dialog id="assembly"><form method="dialog"><button>Close</button></form><div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2 text-sm" data-bid-grid-target="toolbar">
     <label>
       Assembly
       <select data-bid-grid-target="assemblySelect" class="ml-1 rounded border border-slate-300 px-2 py-1">
@@ -86,19 +80,10 @@
       </select>
     </label>
     <button type="button" data-action="bid-grid#insertAssembly" class="rounded bg-slate-900 px-2 py-1 text-white" <%= "disabled" if @revision.frozen? %>>Insert assembly</button>
-    <button type="button" data-action="bid-grid#duplicateActivity" class="rounded border border-slate-300 bg-white px-2 py-1" <%= "disabled" if @revision.frozen? %>>Duplicate activity</button>
-    <span class="text-slate-500" data-bid-grid-target="status"></span>
-  </div>
-  <div data-bid-grid-target="mount" style="height: 640px; width: 100%;"></div>
-  <div class="border-t border-slate-200 px-3 py-2 text-sm" data-bid-grid-target="summaryBar"></div>
+    <span role="status" id="assembly-status"></span>
+  </div></dialog>
+  <div data-bid-grid-target="mount"></div>
+  <footer><span role="status" data-bid-grid-target="status">Ready</span>
+    <span data-bid-grid-target="summaryBar"></span></footer>
 <% end %>
-
-
-<p class="mt-3 text-xs text-slate-500">
-  Keyboard: arrows / Tab / Enter / Esc. Copy-paste and fill-down supported. Duplicate activity (toolbar or Ctrl+D when mapped). Rate lineage colors:
-  <span class="text-emerald-700">pinned_kit</span>,
-  <span class="text-sky-700">bid_override</span>,
-  <span class="text-violet-700">activity_override</span>,
-  <span class="text-slate-500">system_default</span>.
-  Values stay strings — calc runs on the server.
-</p>
+<div id="portal"></div>

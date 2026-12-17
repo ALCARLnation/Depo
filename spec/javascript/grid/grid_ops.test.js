@@ -121,3 +121,29 @@ describe("grid_ops", () => {
     assert.equal(hotkeyMapsDuplicate({}), false)
   })
 })
+
+import { defaults, grouped, loadWorkspace, move, restore, sortedRows } from "../../../app/javascript/grid/layout.js"
+
+describe("workstation", () => {
+  it("rejects incompatible preferences without applying payload fields", () => {
+    assert.deepEqual(restore({left: -1, tools: ["bad"], tabs: [], rows: [], widths:{qty:9999}}), defaults)
+    assert.deepEqual(loadWorkspace("missing"), {current:defaults,saved:[]})
+  })
+  it("reorders without mutating factory presets", () => {
+    assert.equal(move(defaults.tabs, 2, 0)[0], "Resources")
+    assert.equal(defaults.tabs[0], "Estimate detail")
+  })
+  it("preserves decimal precision and parentage", () => {
+    const rows = [
+      {id:"A", parent_id:null, qty:"99999999999999.1235"},
+      {id:"B", parent_id:"A", qty:"1"},
+      {id:"C", parent_id:null, qty:"99999999999999.1234"}
+    ]
+    assert.deepEqual(sortedRows(rows,{key:"qty",direction:1}).map(r=>r.id), ["C","A","B"])
+    assert.equal(grouped("-99999999999999.1230"), "-99,999,999,999,999.1230")
+  })
+  it("keeps all 10000 rows when sorting", () => {
+    const rows = Array.from({length:10000},(_,id)=>({id,parent_id:null,label:String(id)}))
+    assert.equal(sortedRows(rows,{key:"label",direction:-1}).length, rows.length)
+  })
+})

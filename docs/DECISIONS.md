@@ -646,3 +646,7 @@ Log tradeoffs and locked choices made during build. Newest first.
 **Decision:** Store golden estimates as **YAML** under `spec/fixtures/golden_estimates/`, with all money/qty/rate fields as **decimal strings**, plus nested `expected` rollups. A minimal RSpec suite loads fixtures and asserts arithmetic consistency (no `Calc::Engine` until M2).
 
 **Why:** Human-readable, BigDecimal-safe (no YAML float coercion if quoted), bit-for-bit gate for Milestone 2.
+
+## Post-M5 | Estimate workstation
+
+Keep the existing server-authoritative Rails revision workflows and Glide island. Use Turbo links across workflows and React views within a revision. Persist presentation preferences in validated, user-scoped browser storage to keep them independent of WorkspaceProfile patches and company policies. This gives up cross-device synchronization. The inspector shares the existing batch patch path. Documented constraints and screenshots are in [workstation](workstation/README.md).

@@ -80,15 +80,15 @@ export function pastePatches(visibleRows, startRowIndex, columnIds, matrix) {
 export function lineageColor(lineage) {
   switch (lineage) {
     case "pinned_kit":
-      return "#047857"
+      return "#7adeba"
     case "bid_override":
-      return "#0369a1"
+      return "#82cdff"
     case "activity_override":
-      return "#6d28d9"
+      return "#c9afff"
     case "system_default":
-      return "#64748b"
+      return "#a7afba"
     default:
-      return "#334155"
+      return "#ccd3dd"
   }
 }
 

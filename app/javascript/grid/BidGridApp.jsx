@@ -1,21 +1,19 @@
+import Workbench from "./Workbench"
+import { loadWorkspace, grouped, sortedRows, move } from "./layout"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import DataEditor, {
-  GridCellKind,
-  CompactSelection
-} from "@glideapps/glide-data-grid"
+import DataEditor, { GridCellKind, CompactSelection } from "@glideapps/glide-data-grid"
 import {
   activityIdFromSelection,
   buildVisibleRows,
   fillDownPatches,
   findFocusRowIndex,
   focusParamsFromSearch,
-  formatSummaryBar,
   hotkeyMapsDuplicate,
   lineageColor,
   parentsWithChildren,
   pastePatches,
   productionHighlightTheme,
-  toggleCollapsed
+  toggleCollapsed,
 } from "./grid_ops"
 
 const COLUMN_ORDER = [
@@ -39,7 +37,7 @@ const COLUMN_ORDER = [
   "lineage",
   "calc_mode",
   "rationale_note",
-  "rationale_tags"
+  "rationale_tags",
 ]
 
 function indentLabel(row, hasChildren, collapsed) {
@@ -61,25 +59,89 @@ export default function BidGridApp({
   itemSelect,
   statusEl,
   summaryBarEl,
-  onStatus
+  onStatus,
 }) {
   const [payload, setPayload] = useState(initialPayload)
   const [collapsed, setCollapsed] = useState([])
   const [selection, setSelection] = useState({
     columns: CompactSelection.empty(),
-    rows: CompactSelection.empty()
+    rows: CompactSelection.empty(),
   })
   const editorRef = useRef(null)
   const focusApplied = useRef(false)
 
   const rows = payload?.rows || []
-  const visible = useMemo(() => buildVisibleRows(rows, collapsed), [rows, collapsed])
+  const storageKey = "le:studio:1:" + document.body.dataset.profile
+  const [workspace, setWorkspace] = useState(() => loadWorkspace(storageKey))
+  const layout = workspace.current
+  const update = (changes) =>
+    setWorkspace((prev) => ({ ...prev, current: { ...prev.current, ...changes } }))
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ ...workspace, version: 1 }))
+    } catch {
+      onStatus("Layout storage unavailable")
+    }
+  }, [workspace])
+  const positionKey = storageKey + ":revision:" + payload.revision_id
+  const position = useMemo(() => {
+    if (focusParamsFromSearch(location.search)) return {}
+    try {
+      return JSON.parse(sessionStorage.getItem(positionKey)) || {}
+    } catch {
+      return {}
+    }
+  }, [positionKey])
+  const [tab, setTab] = useState(layout.tabs.includes(position.tab) ? position.tab : "Estimate detail")
+  const [filter, setFilter] = useState("")
+  const [sort, setSort] = useState(null)
+  const visible = useMemo(() => {
+    const ordered = sortedRows(rows, sort)
+    const scope =
+      tab === "Estimate detail"
+        ? filter
+          ? ordered
+          : buildVisibleRows(ordered, collapsed)
+        : ordered.filter((r) => r.kind === (tab === "Resources" ? "activity_resource" : "bid_item"))
+    return filter ? scope.filter((r) => r.label.toLowerCase().includes(filter.toLowerCase())) : scope
+  }, [rows, collapsed, tab, filter, sort])
+  const clear = () => setSelection({ columns: CompactSelection.empty(), rows: CompactSelection.empty() })
+  const select = (idx) => {
+    setSelection({
+      columns: CompactSelection.empty(),
+      rows: CompactSelection.empty(),
+      current: { cell: [0, idx], range: { x: 0, y: idx, width: 1, height: 1 }, rangeStack: [] },
+    })
+    requestAnimationFrame(() => editorRef.current?.scrollTo(0, idx))
+  }
   const parentSet = useMemo(() => parentsWithChildren(rows), [rows])
   const readOnly = frozen || payload?.frozen
 
   useEffect(() => {
-    if (summaryBarEl) summaryBarEl.textContent = formatSummaryBar(payload?.summary)
-  }, [payload, summaryBarEl])
+    const selected = visible[selection.current?.cell[1] ?? selection.rows.first() ?? 0]
+    const label = selected ? selected.id.replaceAll("_", " ") : "No matching rows"
+    if (summaryBarEl)
+      summaryBarEl.textContent = [
+        readOnly ? "Read only" : "Blue cells editable",
+        label,
+        filter && "Filtered",
+        visible.length + " rows",
+        payload.summary?.unbalanced_adjustments &&
+          "Unbalanced $" + grouped(payload.summary.unbalanced_adjustments),
+      ]
+        .filter(Boolean)
+        .join("    ·    ")
+    try {
+      sessionStorage.setItem(positionKey, JSON.stringify({ tab, id: selected?.id }))
+    } catch {
+      /* Session restoration is optional */
+    }
+  }, [visible, selection, tab, filter, readOnly, summaryBarEl, positionKey, payload])
+
+  useEffect(() => {
+    const index = visible.findIndex((r) => r.id === position.id)
+    if (index >= 0) select(index)
+  }, [position])
 
   // Assist deep-link: ?focus_activity_id= / ?focus_bid_item_id= selects + scrolls that row once.
   useEffect(() => {
@@ -95,15 +157,15 @@ export default function BidGridApp({
       current: {
         cell: [0, idx],
         range: { x: 0, y: idx, width: 1, height: 1 },
-        rangeStack: []
-      }
+        rangeStack: [],
+      },
     })
     const scroll = () => editorRef.current?.scrollTo?.(0, idx)
     requestAnimationFrame(scroll)
     onStatus?.(
       focus.activityId
         ? `Focused activity #${focus.activityId} from Assist`
-        : `Focused bid item #${focus.bidItemId} from Assist`
+        : `Focused bid item #${focus.bidItemId} from Assist`,
     )
   }, [visible, onStatus])
 
@@ -133,14 +195,33 @@ export default function BidGridApp({
     itemSelect.value = current
   }, [rows, itemSelect])
 
+  const [screenWidth, setScreenWidth] = useState(window.innerWidth)
+  useEffect(() => {
+    const resize = () => setScreenWidth(window.innerWidth)
+    window.addEventListener("resize", resize)
+    return () => window.removeEventListener("resize", resize)
+  }, [])
+
+  const orderedIds = useMemo(() => {
+    const ids = payload.columns.map((c) => c.id)
+    return [...new Set(["label", ...layout.order.filter((id) => ids.includes(id)), ...ids])]
+  }, [payload, layout.order])
   const columns = useMemo(
     () =>
-      (payload?.columns || []).map((c) => ({
-        id: c.id,
-        title: c.title,
-        width: c.width || 100
-      })),
-    [payload]
+      orderedIds
+        .filter((id) => id === "label" || !layout.hidden.includes(id))
+        .map((id) => {
+          const c = payload.columns.find((column) => column.id === id)
+          return {
+            ...c,
+            width:
+              id === "label"
+                ? Math.min(layout.widths[id] || 286, Math.round(screenWidth * 0.42))
+                : layout.widths[id] || c.width,
+            title: c.title + (sort?.key === id ? (sort.direction === 1 ? " ↑" : " ↓") : ""),
+          }
+        }),
+    [orderedIds, layout, payload, sort, screenWidth],
   )
 
   const highlights = payload?.conditional_highlights || []
@@ -161,7 +242,7 @@ export default function BidGridApp({
           data: row.label,
           displayData: indentLabel(row, hasChildren, isCollapsed),
           allowOverlay: false,
-          readonly: true
+          readonly: true,
         }
       }
 
@@ -173,7 +254,7 @@ export default function BidGridApp({
           displayData: text,
           allowOverlay: false,
           readonly: true,
-          themeOverride: text ? { textDark: lineageColor(text) } : undefined
+          themeOverride: text ? { textDark: lineageColor(text) } : undefined,
         }
       }
 
@@ -187,31 +268,33 @@ export default function BidGridApp({
             data: "",
             displayData: "",
             allowOverlay: false,
-            readonly: true
+            readonly: true,
           }
         }
         return {
           kind: GridCellKind.Boolean,
           data: Boolean(row.use_standby),
           allowOverlay: false,
-          readonly: !editable
+          readonly: !editable,
         }
       }
 
       const raw = row[colId]
-      const display =
-        raw == null ? "" : Array.isArray(raw) ? raw.join(", ") : String(raw)
+      const display = raw == null ? "" : Array.isArray(raw) ? raw.join(", ") : String(raw)
 
       return {
         kind: GridCellKind.Text,
         data: display,
-        displayData: display,
+        displayData: ["unit", "rationale_note", "rationale_tags", "calc_mode"].includes(colId)
+          ? display
+          : grouped(display),
+        contentAlign: /^-?\d/.test(display) ? "right" : "left",
         allowOverlay: editable,
         readonly: !editable,
-        themeOverride: highlight
+        themeOverride: highlight || (editable ? { textDark: "#b6dafe", bgCell: "#202d3b" } : undefined),
       }
     },
-    [visible, columns, parentSet, collapsed, readOnly, highlights]
+    [visible, columns, parentSet, collapsed, readOnly, highlights],
   )
 
   const collectRationalePrompts = useCallback(
@@ -224,30 +307,25 @@ export default function BidGridApp({
         const trimmed = String(note).trim()
         if (trimmed) {
           const field =
-            prompt.kind === "bid_summary"
-              ? prompt.field || "unbalance_rationale"
-              : "rationale_note"
+            prompt.kind === "bid_summary" ? prompt.field || "unbalance_rationale" : "rationale_note"
           followUps.push({
             kind: prompt.kind,
             id: prompt.id,
             field,
-            value: trimmed
+            value: trimmed,
           })
         }
         if (prompt.capture_tags && prompt.kind !== "bid_summary") {
           const suggested = Array.isArray(prompt.suggested_tags)
             ? prompt.suggested_tags.join(", ")
             : "wet_soil, tight_access, night_work, union_rule"
-          const tags = window.prompt(
-            `Optional tags (comma-separated). Examples: ${suggested}`,
-            ""
-          )
+          const tags = window.prompt(`Optional tags (comma-separated). Examples: ${suggested}`, "")
           if (tags != null && String(tags).trim()) {
             followUps.push({
               kind: prompt.kind,
               id: prompt.id,
               field: "rationale_tags",
-              value: String(tags).trim()
+              value: String(tags).trim(),
             })
           }
         }
@@ -262,9 +340,9 @@ export default function BidGridApp({
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-CSRF-Token": csrfToken
+          "X-CSRF-Token": csrfToken,
         },
-        body: JSON.stringify({ patches: followUps })
+        body: JSON.stringify({ patches: followUps }),
       })
       const json = await res.json()
       if (!res.ok) {
@@ -274,10 +352,10 @@ export default function BidGridApp({
       setPayload(json)
       onStatus?.("Saved · rationale captured")
     },
-    [gridUrl, csrfToken, readOnly, onStatus]
+    [gridUrl, csrfToken, readOnly, onStatus],
   )
 
-  const persistPatches = useCallback(
+  const sendPatches = useCallback(
     async (patches) => {
       if (!patches.length || readOnly) return
       onStatus?.("Saving…")
@@ -286,9 +364,9 @@ export default function BidGridApp({
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-CSRF-Token": csrfToken
+          "X-CSRF-Token": csrfToken,
         },
-        body: JSON.stringify({ patches })
+        body: JSON.stringify({ patches }),
       })
       const json = await res.json()
       if (!res.ok) {
@@ -299,7 +377,13 @@ export default function BidGridApp({
       onStatus?.("Saved · recalculated")
       await collectRationalePrompts(json.rationale_prompts)
     },
-    [gridUrl, csrfToken, readOnly, onStatus, collectRationalePrompts]
+    [gridUrl, csrfToken, readOnly, onStatus, collectRationalePrompts],
+  )
+
+  const persistPatches = useCallback(
+    (patches) =>
+      sendPatches(patches).catch(() => onStatus("Save could not be confirmed. Reload to verify.")),
+    [sendPatches, onStatus],
   )
 
   const onCellEdited = useCallback(
@@ -318,18 +402,18 @@ export default function BidGridApp({
       }
       persistPatches([{ kind: row.kind, id: row.record_id, field: colId, value }])
     },
-    [visible, columns, readOnly, persistPatches]
+    [visible, columns, readOnly, persistPatches],
   )
 
   const onCellClicked = useCallback(
     (cell) => {
       const [col, rowIdx] = cell
-      if (col !== 0) return
+      if (tab !== "Estimate detail" || filter || col !== 0) return
       const row = visible[rowIdx]
       if (!row || !parentSet.has(row.id)) return
       setCollapsed((prev) => toggleCollapsed(prev, row.id))
     },
-    [visible, parentSet]
+    [visible, parentSet, tab, filter],
   )
 
   const onPaste = useCallback(
@@ -342,7 +426,7 @@ export default function BidGridApp({
       persistPatches(patches)
       return false
     },
-    [visible, columns, readOnly, persistPatches]
+    [visible, columns, readOnly, persistPatches],
   )
 
   const onFillPattern = useCallback(
@@ -365,7 +449,7 @@ export default function BidGridApp({
       const patches = fillDownPatches(visible, colId, srcRow, targets)
       persistPatches(patches)
     },
-    [visible, columns, readOnly, persistPatches]
+    [visible, columns, readOnly, persistPatches],
   )
 
   const duplicateSelectedActivity = useCallback(async () => {
@@ -392,9 +476,9 @@ export default function BidGridApp({
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        "X-CSRF-Token": csrfToken
+        "X-CSRF-Token": csrfToken,
       },
-      body: JSON.stringify({ activity_id: activityId })
+      body: JSON.stringify({ activity_id: activityId }),
     })
     const json = await res.json()
     if (!res.ok) {
@@ -411,8 +495,9 @@ export default function BidGridApp({
       const chord = event.ctrlKey || event.metaKey
       if (!chord || String(event.key).toLowerCase() !== "d") return
       if (!hotkeyMapsDuplicate(payload?.hotkeys)) return
+      if (document.querySelector("dialog[open]") || event.target.closest("input,textarea,select")) return
       event.preventDefault()
-      duplicateSelectedActivity()
+      duplicateSelectedActivity().catch(() => onStatus("Duplicate could not be confirmed"))
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -421,7 +506,7 @@ export default function BidGridApp({
   // Expose duplicate + insert for Stimulus toolbar buttons
   useEffect(() => {
     window.__bidGridDuplicateActivity = () => {
-      duplicateSelectedActivity()
+      duplicateSelectedActivity().catch(() => onStatus("Duplicate could not be confirmed"))
     }
     return () => {
       delete window.__bidGridDuplicateActivity
@@ -440,9 +525,9 @@ export default function BidGridApp({
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "X-CSRF-Token": csrfToken
+          "X-CSRF-Token": csrfToken,
         },
-        body: JSON.stringify({ assembly_id: assemblyId, bid_item_id: bidItemId })
+        body: JSON.stringify({ assembly_id: assemblyId, bid_item_id: bidItemId }),
       })
       const json = await res.json()
       if (!res.ok) {
@@ -450,6 +535,7 @@ export default function BidGridApp({
         return
       }
       setPayload(json)
+      document.getElementById("assembly")?.close()
       onStatus?.("Assembly inserted")
     }
     return () => {
@@ -462,25 +548,103 @@ export default function BidGridApp({
   }
 
   return (
-    <DataEditor
-      ref={editorRef}
-      getCellContent={getCellContent}
-      columns={columns}
-      rows={visible.length}
-      onCellEdited={onCellEdited}
-      onCellClicked={onCellClicked}
-      onPaste={onPaste}
-      onFillPattern={onFillPattern}
-      rowMarkers="number"
-      getCellsForSelection={true}
-      smoothScrollX
-      smoothScrollY
-      width="100%"
-      height="100%"
-      freezeColumns={1}
-      gridSelection={selection}
-      onGridSelectionChange={setSelection}
-      keybindings={{ search: true }}
-    />
+    <Workbench
+      {...{
+        workspace,
+        setWorkspace,
+        update,
+        tab,
+        setTab,
+        filter,
+        setFilter,
+        clear,
+        select,
+        visible,
+        rows,
+        payload,
+        readOnly,
+        persistPatches,
+        parentSet,
+        setCollapsed,
+        collapsed,
+        selection,
+        onStatus,
+        duplicateSelectedActivity,
+      }}
+    >
+      <DataEditor
+        theme={{
+          bgCell: "#14181e",
+          bgCellMedium: "#20262e",
+          bgHeader: "#262c34",
+          bgHeaderHovered: "#333b46",
+          bgHeaderHasFocus: "#373e48",
+          textDark: "#e2e7ec",
+          textMedium: "#b9c3ce",
+          textLight: "#98a4b3",
+          textHeader: "#ccd3dc",
+          borderColor: "#30363e",
+          accentColor: "#ff8000",
+          accentLight: "rgba(255,128,0,.12)",
+          accentFg: "#101215",
+          fontFamily: "Arial, sans-serif",
+          baseFontStyle: "13px",
+          headerFontStyle: "600 12px",
+        }}
+        rowHeight={layout.comfortable ? 39 : 31}
+        headerHeight={34}
+        getRowThemeOverride={(i) =>
+          visible[i]?.depth === 0
+            ? { bgCell: "#282f38", baseFontStyle: "600 13px" }
+            : visible[i]?.depth === 1
+              ? { bgCell: "#1d232b" }
+              : undefined
+        }
+        onColumnResize={(c, width) => update({ widths: { ...layout.widths, [c.id]: width } })}
+        minColumnWidth={60}
+        maxColumnWidth={700}
+        onColumnMoved={(from, to) => {
+          if (!from || !to) return
+          clear()
+          update({
+            order: move(
+              orderedIds,
+              orderedIds.indexOf(columns[from].id),
+              orderedIds.indexOf(columns[to].id),
+            ),
+          })
+        }}
+        onHeaderClicked={(i) => {
+          if (!columns[i]) return
+          clear()
+          const key = columns[i].id
+          setSort(
+            sort?.key !== key
+              ? { key, direction: 1 }
+              : sort.direction === 1
+                ? { key, direction: -1 }
+                : null,
+          )
+        }}
+        ref={editorRef}
+        getCellContent={getCellContent}
+        columns={columns}
+        rows={visible.length}
+        onCellEdited={onCellEdited}
+        onCellClicked={onCellClicked}
+        onPaste={onPaste}
+        onFillPattern={onFillPattern}
+        rowMarkers="number"
+        getCellsForSelection={true}
+        smoothScrollX
+        smoothScrollY
+        width="100%"
+        height="100%"
+        freezeColumns={1}
+        gridSelection={selection}
+        onGridSelectionChange={setSelection}
+        keybindings={{ search: true }}
+      />
+    </Workbench>
   )
 }
