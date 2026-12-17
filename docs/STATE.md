@@ -1,6 +1,6 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Hub Assist multi-link (implemented; CI pending)  
+**Current milestone:** Post-M5 polish — Hub Assist multi-link (implemented; code CI passed)  
 **Branch:** `feat/m5-hub-assist-links`  
 **Last updated:** 2026-12-16 America/Denver
 
@@ -17,12 +17,12 @@
 
 ## Test output
 
-Local execution unavailable: `ruby -v` and `bundle -v` return command not found in this environment. GitHub Actions CI must run the full RSpec, JS and golden-estimate gates; results not yet verified for this branch.
+GitHub Actions [CI run 49965710258](https://github.com/ALCARLnation/Depo/actions/runs/49965710258) passed for code commit `e972ba0`: RSpec, JS grid tests, golden BigDecimal verification, Brakeman, bundler-audit, and RuboCop. Local Ruby/Bundler unavailable; verification performed by CI. This follow-up changes only the state report.
 
 ## Next atomic task
 
-Verify PR CI (RSpec, JS, golden estimates, security scans and lint); address failures before merging. After merge, smoke-test the demo walkthrough with estimator/admin/viewer roles and record remaining gaps. WebAuthn remains deferred.
+Confirm CI on the final PR head, then squash-merge [#66](https://github.com/ALCARLnation/Depo/pull/66). Next, smoke-test the demo walkthrough with estimator/admin/viewer roles and record remaining gaps. WebAuthn remains deferred.
 
 ## Blockers / retry log
 
-Local Rails toolchain unavailable; use CI. No application test failures observed yet.
+Local Rails toolchain unavailable; CI verified the implementation successfully.
