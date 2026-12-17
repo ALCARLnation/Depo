@@ -1,6 +1,26 @@
 # Build State
 
-**Current milestone:** Post-M5 polish — Hub Assist multi-link (implemented; code CI passed)  
+**Current milestone** Post-M5 estimate workstation, ready for review
+
+**Branch** `feat/m5-estimate-workstation`
+
+## Completed
+
+Shared Rails shell, configurable Glide workspace, explorer, inspector, layouts, row views, toolbar, status and command search. See [architecture, limitations and comparison captures](workstation/README.md).
+
+## Local verification
+
+- Rails RSpec, 165 examples with 0 failures. Golden generator verified all three fixtures without diffs.
+- Node 22.24.0, 15 tests passed. Asset builds passed.
+- Chromium smoke passed on an isolated demo database. Checked inspector edit and restoration, layout reload, resize, drag, keyboard, focus, mode restoration and a client-only 10,000-row filter. Captures at 1366, 1920 and 2560 pixels wide.
+
+## Next atomic task
+
+Review the draft with estimator, viewer and admin roles. Verify keyboard and screen reader access to configuration controls before release.
+
+## Previous milestone
+
+**Previous milestone:** Post-M5 polish — Hub Assist multi-link (implemented; code CI passed)
 **Branch:** `feat/m5-hub-assist-links`  
 **Last updated:** 2026-12-16 America/Denver
 
