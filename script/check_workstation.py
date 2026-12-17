@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     page.get_by_text("Factory defaults").click()
     tools = page.locator(".tools button")
     tools.first.drag_to(tools.nth(3))
-    assert tools.nth(3).inner_text() == "Assembly"
+    assert tools.nth(3).inner_text() == "Edit"
     page.click('.tabs button:has-text("Resources")')
     page.click('.modes a:has-text("Summary")')
     page.wait_for_selector("h1")

@@ -62,6 +62,8 @@ module Bids
         "direct_cost" => dec(summary.direct_cost, 2),
         "indirect_cost" => dec(summary.indirect_cost, 2),
         "markup_total" => dec(summary.markup_total, 2),
+        "profit_total" => dec(summary.profit_total, 2),
+        "tax_cost" => dec(summary.tax_cost, 2),
         "bond_cost" => dec(summary.bond_cost, 2),
         "unbalanced_adjustments" => dec(summary.unbalanced_adjustments, 2),
         "total_bid_price" => dec(summary.total_bid_price, 2),

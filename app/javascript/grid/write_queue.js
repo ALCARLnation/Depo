@@ -22,7 +22,7 @@ export function createWriteQueue(version, transport = fetch) {
         return { ok: response.ok, json }
       } catch (error) {
         blocked = true
-        throw error
+        throw new Error("Save could not be confirmed. Reload to verify.", { cause: error })
       } finally {
         pending--
       }

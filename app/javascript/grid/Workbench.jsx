@@ -1,9 +1,12 @@
+import Author from "./Author"
 import React, { useState, useEffect, useRef } from "react"
 import { defaults, move, grouped } from "./layout"
 import { activityIdFromSelection, hotkeyMapsDuplicate } from "./grid_ops"
 
 const icons = {
-  Assembly: "M12 4v16M4 12h16",
+  Edit: "M12 4v16M4 12h16",
+  Pricing: "M3 4h18v16H3zM3 9h18M9 9v11M15 9v11",
+  Assembly: "M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5",
   Duplicate: "M9 9h12v12H9zM5 15H3V3h12v2",
   Collapse: "M6 3l6 6 6-6M6 21l6-6 6 6",
   Expand: "M6 9l6-6 6 6M6 15l6 6 6-6",
@@ -75,7 +78,13 @@ function Panel({ name, side, layout, update, children, hide }) {
 
 function Inspector({ row, payload, readOnly, persistPatches }) {
   if (!row) return <p>Select a row to inspect its properties.</p>
-  const fields = [{ id: "description", title: "Description" }, ...payload.columns.slice(1)]
+  const fields = [
+    { id: "owner_item_no", title: "Item number" },
+    { id: "item_type", title: "Cost type" },
+    { id: "description", title: "Description" },
+    { id: "lump_amount", title: "Lump sum $" },
+    ...payload.columns.slice(1),
+  ]
   return (
     <>
       <div className="object">
@@ -101,12 +110,28 @@ function Inspector({ row, payload, readOnly, persistPatches }) {
         {fields.map(({ id, title }) => {
           const edit = !readOnly && row.editable.includes(id)
           const value = String(row[id] ?? "")
+          if (
+            row.kind === "activity_resource" &&
+            row.calc_mode !== "equipment" &&
+            ["ownership_rate", "operating_rate", "standby_rate", "use_standby"].includes(id)
+          )
+            return null
+          if (id === "calc_mode" && row.kind === "bid_item") return null
           if (!value && !edit) return null
           return (
             <label key={id}>
               {title}
               {edit ? (
-                id === "use_standby" ? (
+                id === "item_type" || id === "calc_mode" ? (
+                  <select name={id} key={value} defaultValue={value}>
+                    {(id === "item_type"
+                      ? ["direct", "indirect", "alternate"]
+                      : ["production", "fixed_hours", "direct_qty"]
+                    ).map((option) => (
+                      <option key={option}>{option}</option>
+                    ))}
+                  </select>
+                ) : id === "use_standby" ? (
                   <select name={id} key={value} defaultValue={value}>
                     <option>true</option>
                     <option>false</option>
@@ -147,6 +172,9 @@ export default function Workbench({
   selection,
   onStatus,
   duplicateSelectedActivity,
+  author,
+  contextRow,
+  setContextRow,
   children,
 }) {
   const l = workspace.current
@@ -158,6 +186,7 @@ export default function Workbench({
     return () => window.removeEventListener("resize", resize)
   }, [])
   const [focus, setFocus] = useState(false)
+  const [clipboard, setClipboard] = useState(null)
   const [menu, setMenu] = useState("")
   const [query, search] = useState("")
   const [start, setStart] = useState(0)
@@ -166,6 +195,32 @@ export default function Workbench({
   const drag = useRef()
   const current = selection.current?.cell[1] ?? selection.rows.first() ?? 0
   const row = visible[current]
+  useEffect(() => {
+    if (contextRow && !readOnly) {
+      setMenu("Edit")
+      setContextRow(null)
+    }
+  }, [contextRow, readOnly])
+  useEffect(() => {
+    function insert(event) {
+      if (
+        readOnly ||
+        event.target.closest("input,textarea,select") ||
+        document.querySelector("dialog[open]")
+      )
+        return
+      if (
+        event.key === "Insert" ||
+        (event.shiftKey && event.key === "F10") ||
+        (event.altKey && event.key.toLowerCase() === "i")
+      ) {
+        event.preventDefault()
+        setMenu("Edit")
+      }
+    }
+    window.addEventListener("keydown", insert)
+    return () => window.removeEventListener("keydown", insert)
+  }, [readOnly])
   useEffect(() => {
     if (menu) {
       dialog.current.showModal()
@@ -205,6 +260,8 @@ export default function Workbench({
     setTab(defaults.tabs[0])
   }
   const actions = {
+    Edit: () => setMenu("Edit"),
+    Pricing: () => setMenu("Pricing"),
     Assembly: () => document.querySelector("#assembly").showModal(),
     Duplicate: () =>
       duplicateSelectedActivity().catch(() => onStatus("Duplicate could not be confirmed")),
@@ -223,12 +280,14 @@ export default function Workbench({
     More: () => setMenu("More"),
   }
   const disabled = (name) =>
-    name === "Assembly"
-      ? readOnly || !payload.assemblies.length
-      : name === "Duplicate" &&
-        (readOnly ||
-          !hotkeyMapsDuplicate(payload.hotkeys) ||
-          !activityIdFromSelection(visible, selection))
+    ["Edit", "Pricing"].includes(name)
+      ? readOnly
+      : name === "Assembly"
+        ? readOnly || !rows.length || !payload.assemblies.length
+        : name === "Duplicate" &&
+          (readOnly ||
+            !hotkeyMapsDuplicate(payload.hotkeys) ||
+            !activityIdFromSelection(visible, selection))
   function draggable(key, i) {
     return {
       draggable: true,
@@ -244,6 +303,7 @@ export default function Workbench({
   function tool(name, i, full = false) {
     const title =
       {
+        Edit: "Edit estimate · Insert or Alt+I",
         Assembly: "Insert assembly",
         Duplicate: "Duplicate activity · Ctrl+D when mapped",
         Commands: "Search commands · Ctrl+K",
@@ -256,7 +316,7 @@ export default function Workbench({
         title={title}
         aria-label={title}
         disabled={disabled(name)}
-        className={name === "Assembly" ? "primary" : ""}
+        className={name === "Edit" ? "primary" : ""}
         onClick={() => {
           setMenu("")
           actions[name]()
@@ -286,6 +346,7 @@ export default function Workbench({
     <div className={"bench" + (l.vertical ? " vertical" : "") + (focus ? " focused" : "")}>
       <div className="tools">
         {l.tools.map((name, i) => tool(name, i))}
+        {!readOnly && !rows.length && !l.tools.includes("Edit") && tool("Edit")}
         {focus && !l.tools.includes("Focus") && tool("Focus")}
         {tool("More")}
         <div className="spacer" />
@@ -346,6 +407,12 @@ export default function Workbench({
                     )}
                     <button
                       title={r.label}
+                      onContextMenu={(e) => {
+                        if (readOnly) return
+                        e.preventDefault()
+                        select(idx)
+                        setMenu("Edit")
+                      }}
                       onClick={() => {
                         select(idx)
                         setDrawer("")
@@ -384,6 +451,8 @@ export default function Workbench({
               ["Direct", "direct_cost"],
               ["Indirect", "indirect_cost"],
               ["Markup", "markup_total"],
+              ...(summary.profit_total !== "0.00" ? [["Profit", "profit_total"]] : []),
+              ...(summary.tax_cost !== "0.00" ? [["Tax", "tax_cost"]] : []),
               ["Bond", "bond_cost"],
               ["Total bid", "total_bid_price"],
             ].map(([title, key]) => (
@@ -412,6 +481,19 @@ export default function Workbench({
             <Icon name="Close" />
           </button>
         </div>
+        {["Edit", "Pricing"].includes(menu) && !readOnly && (
+          <Author
+            key={menu}
+            row={row}
+            rows={rows}
+            payload={payload}
+            submit={author}
+            clipboard={clipboard}
+            setClipboard={setClipboard}
+            initial={menu === "Pricing" ? "pricing" : ""}
+            close={() => setMenu("")}
+          />
+        )}
         {menu === "Layout" && (
           <>
             <div className="choices">
@@ -520,6 +602,17 @@ export default function Workbench({
               }}
             />
             <div className="results">
+              {!readOnly &&
+                [
+                  "Edit estimate · New bid item, activity, resource or crew",
+                  "Edit selection · Copy, paste, move or delete",
+                ]
+                  .filter(matches)
+                  .map((label) => (
+                    <button key={label} onClick={() => setMenu("Edit")}>
+                      {label}
+                    </button>
+                  ))}
               {[...defaults.tools, "Layout"].filter(matches).map((t) => tool(t, null, true))}
               {Array.from(document.querySelectorAll(".account a,.modes>a"))
                 .filter((a) => matches(a.textContent))

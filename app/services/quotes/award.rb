@@ -12,7 +12,7 @@ module Quotes
 
     def initialize(quote, replace_self_perform, decision_reason)
       @quote = quote
-      @replace = ActiveModel::Type::Boolean.new.cast(replace_self_perform)
+      @replace = ActiveModel::Type::Boolean.new.cast(replace_self_perform) || false
       @decision_reason = decision_reason.to_s.strip.presence
     end
 

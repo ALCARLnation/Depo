@@ -10,7 +10,7 @@ export const defaults = {
   hidden: [],
   widths: {},
   order: ["label", "qty", "unit", "direct_cost", "extended_cost", "sold_unit_price"],
-  tools: ["Assembly", "Duplicate", "Collapse", "Expand", "Columns", "Focus"],
+  tools: ["Edit", "Assembly", "Pricing", "Duplicate", "Collapse", "Expand", "Columns", "Focus"],
   tabs: ["Estimate detail", "Bid items", "Resources"],
 }
 

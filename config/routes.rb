@@ -26,6 +26,7 @@ Rails.application.routes.draw do
         post :import
       end
       resource :grid, only: %i[ show update ], controller: "bids/grid" do
+        post :author
         post :insert_assembly
         post :duplicate_activity
       end

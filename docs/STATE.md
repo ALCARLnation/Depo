@@ -1,5 +1,14 @@
 # Build State
 
+## M6.2 — Workstation authoring
+
+M6.1 merged through #68. Branch `feat/m6-estimate-authoring` adds native hierarchy operations, crew and awarded quote snapshots, editable pricing and independently checked underground utility coverage. See [workflow and acceptance arithmetic](workstation/AUTHORING.md). Deployment requires the additive migration, asset builds and a Rails restart.
+
+Local verification passed 179 RSpec examples with zero failures, 17 JavaScript tests, all three golden estimates with unchanged fixtures, JS and CSS builds, RuboCop, Brakeman and bundler-audit. Chromium passed workstation and blank-bid scripts plus viewer and admin control checks. The utility request spec checked a $7,318.18 frozen winning budget and proposal. Test PDF rendering uses the repository stub.
+
+Next atomic task is an assistive-technology walkthrough of the grid and authoring dialogs with an estimator, including focus recovery after deletion and validation failures. Follow with production-size write profiling. Remaining constraints include single-revision clipboard references, legacy unversioned writes, a blanket pre-bond tax assumption and manual reconciliation of replaced self-perform resources. No external integration changes.
+
+
 ## M6.1 — Authorization and revision writes
 
 Branch `feat/m6-authorization`. Hardened Assist, kit proposals and upgrades, quote decisions, summary reads, connector tokens and frozen revision writes. Added transactional save checks, a workstation write queue and stale grid detection. See DECISIONS for scope and compatibility.

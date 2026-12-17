@@ -57,7 +57,7 @@ module Bids
 
     def burden_snapshot
       table = @kit.burden_tables.order(:id).first
-      return {} if table.nil?
+      return { "payroll_tax_pct" => "0", "workers_comp_pct" => "0", "union_fringe_per_hr" => "0" } if table.nil?
 
       {
         "payroll_tax_pct" => table.payroll_tax_pct.to_s("F"),

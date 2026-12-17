@@ -51,6 +51,7 @@ function indentLabel(row, hasChildren, collapsed) {
 
 export default function BidGridApp({
   initialPayload,
+  authorUrl,
   gridUrl,
   insertUrl,
   duplicateUrl,
@@ -555,6 +556,38 @@ export default function BidGridApp({
     }
   }, [insertUrl, csrfToken, readOnly, onStatus])
 
+  const [contextRow, setContextRow] = useState(null)
+  const author = async (edit) => {
+    if (readOnly) throw new Error("Read only")
+    onStatus("Saving…")
+    try {
+      const { ok, json } = await writes.send(authorUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify({ edit }),
+      })
+      if (!ok) throw new Error(json.error || "Could not save edit")
+      setPayload(json)
+      if (edit.operation !== "pricing") {
+        setTab("Estimate detail")
+        setSort(null)
+        setFilter("")
+        setCollapsed([])
+        const idx = json.rows.findIndex((r) => r.id === json.focus_id)
+        if (idx < 0) clear()
+        else select(idx)
+      }
+      onStatus("Saved · recalculated")
+    } catch (error) {
+      onStatus(error.message)
+      throw error
+    }
+  }
+
   if (!payload) {
     return <div style={{ padding: 16 }}>Loading grid…</div>
   }
@@ -582,6 +615,9 @@ export default function BidGridApp({
         selection,
         onStatus,
         duplicateSelectedActivity,
+        author,
+        contextRow,
+        setContextRow,
       }}
     >
       <DataEditor
@@ -644,6 +680,12 @@ export default function BidGridApp({
         rows={visible.length}
         onCellEdited={onCellEdited}
         onCellClicked={onCellClicked}
+        onCellContextMenu={([, idx], event) => {
+          if (readOnly || !visible[idx]) return
+          event.preventDefault()
+          select(idx)
+          setContextRow(visible[idx].id)
+        }}
         onPaste={onPaste}
         onFillPattern={onFillPattern}
         rowMarkers="number"

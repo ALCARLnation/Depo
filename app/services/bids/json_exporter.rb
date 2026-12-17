@@ -40,12 +40,16 @@ module Bids
           "frozen_at" => @revision.frozen_at&.utc&.iso8601,
           "kit_revision_id" => @revision.kit_revision_id,
           "kit_version" => @revision.kit_revision&.version,
+          "markup_pct" => dec(@revision.markup_pct),
+          "profit_pct" => dec(@revision.profit_pct),
+          "tax_pct" => dec(@revision.tax_pct),
           "spread_method" => @revision.spread_method
         },
         "summary" => summary && {
           "direct_cost" => dec(summary.direct_cost, 2),
           "indirect_cost" => dec(summary.indirect_cost, 2),
           "markup_total" => dec(summary.markup_total, 2),
+          "profit_total" => dec(summary.profit_total, 2),
           "bond_cost" => dec(summary.bond_cost, 2),
           "tax_cost" => dec(summary.tax_cost, 2),
           "unbalanced_adjustments" => dec(summary.unbalanced_adjustments, 2),
