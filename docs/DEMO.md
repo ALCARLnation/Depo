@@ -66,7 +66,11 @@ After seed + sign-in, the Dashboard (`/`) shows a **Demo walkthrough** hub with 
 1. Sign in as admin → open the pending kit upgrade → review Δ → Accept or Decline.
 2. Dashboard hub → **DiffSet — EX-336 rebase** → amber **HEAD moved since open** banner → side-by-side Before/After → Approve / Reject / Revert.
 2b. Dashboard hub → **DiffSet — quote parse multi-op** (DZ-01 + TRK-01) → uncheck one op → **Approve selected** (partial approve).
-3. Bid grid → Assist → open seeded **Draft from similar** (Apply structure), **Outlier scan** (Apply mob/demob; **Open in grid** on **zero_dollar** DEMO-Z$ / production outliers / extreme_unbalanced; **Open quote package** on expired Peak Range), or **Quote parse** (**Open KitChangeProposal** → multi-op DZ-01/TRK-01 DiffSet with partial approve). Optional live parse: **Download sample rate sheet** → Parse & open proposal. Also try Proposal prose (already applied onto the summary).
+3. Dashboard hub → **Assist runs** for the complete run list and live forms. Completed runs with relevant suggestions for this revision also have direct links (missing/dismissed runs are omitted; use the index or re-seed).
+3a. **Assist — Draft from similar** → review and Apply structure.
+3b. **Assist — Outlier scan** → Apply mob/demob; **Open in grid** on zero-dollar DEMO-Z$ / production outliers / extreme_unbalanced; **Open quote package** on expired Peak Range.
+3c. **Assist — Quote parse** → **Open KitChangeProposal** for the multi-op DiffSet. Optional live parse from the Assist runs index: **Download sample rate sheet** → Parse & open proposal.
+3d. **Assist — Proposal prose** → review the inclusions/exclusions/clarifications (seeded prose is already applied onto the summary).
 4. Quotes package → open stub PDFs → award Rocky Mountain (higher) with a decision reason (auto-rejects Peak Range); or award the low bidder one-click / replace-self-perform toggle.
 5. Open summary → review **Indirect spread allocations** (pro_rata_cost sources + per-direct Direct / Spread / Rolled base; also read-only **Spread** on the grid) → strategy / unbalance notes (edit optional) → freeze → **Export winning budget CSV** and **JSON** (both include `export_kind`, summary, sold/spread) → generate proposal PDF.
 6. Sign in as **admin** → **Audit** nav → filter freezes / DiffSet approvals / JSON exports (immutable trail).

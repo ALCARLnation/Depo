@@ -17,6 +17,15 @@ RSpec.describe "Dashboard walkthrough hub", type: :request do
     expect(response.body).to include("Demo walkthrough")
     expect(response.body).to include("Bid grid")
     expect(response.body).to include("Assist runs")
+    {
+      "Assist — Draft from similar" => result.similar_run,
+      "Assist — Outlier scan" => result.outlier_run,
+      "Assist — Quote parse" => result.quote_parse_run,
+      "Assist — Proposal prose" => result.prose_run
+    }.each do |title, run|
+      expect(response.body).to include(title)
+      expect(response.body).to include(estimate_assist_run_path(run))
+    end
     expect(response.body).to include(bid_bid_revision_path(result.bid, result.revision))
     expect(response.body).to include(summary_bid_bid_revision_path(result.bid, result.revision))
     expect(response.body).not_to include(">Audit trail<")

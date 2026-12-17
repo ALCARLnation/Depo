@@ -25,7 +25,7 @@ RSpec.describe Demo::WalkthroughHub do
       estimator_steps = described_class.steps_for(tenant: result.tenant, user: result.estimator)
 
       numbers = admin_steps.map(&:number)
-      expect(numbers).to include("0", "0b", "1", "2", "2b", "3", "4", "5", "6", "7")
+      expect(numbers).to include("0", "0b", "1", "2", "2b", "3", "3a", "3b", "3c", "3d", "4", "5", "6", "7")
 
       grid = admin_steps.detect { |s| s.number == "0b" }
       expect(grid.path).to eq(Rails.application.routes.url_helpers.bid_bid_revision_path(result.bid, result.revision))
@@ -48,8 +48,50 @@ RSpec.describe Demo::WalkthroughHub do
         Rails.application.routes.url_helpers.bid_bid_revision_estimate_assist_runs_path(result.bid, result.revision)
       )
 
+      {
+        "3a" => result.similar_run,
+        "3b" => result.outlier_run,
+        "3c" => result.quote_parse_run,
+        "3d" => result.prose_run
+      }.each do |number, run|
+        expect(admin_steps.detect { |step| step.number == number }.path).to eq(
+          Rails.application.routes.url_helpers.estimate_assist_run_path(run)
+        )
+      end
+
       expect(admin_steps.detect { |s| s.number == "6" }).to be_present
       expect(estimator_steps.detect { |s| s.number == "6" }).to be_nil
+    end
+
+    it "links only completed, relevant runs from the selected revision and preserves the index fallback" do
+      result = Seeds::DemoWorkspace.call!(io: StringIO.new)
+      Current.set(tenant: result.tenant) do
+        attrs = {
+          tenant: result.tenant,
+          bid_revision: result.revision,
+          requested_by: result.estimator,
+          run_type: "draft_from_similar",
+          suggestions: [ { "code" => "suggested_structure" } ]
+        }
+        latest = EstimateAssistRun.create!(**attrs, status: "completed")
+        EstimateAssistRun.create!(**attrs, status: "pending")
+        EstimateAssistRun.create!(**attrs, status: "dismissed")
+        EstimateAssistRun.create!(**attrs.merge(suggestions: []), status: "completed")
+
+        other_revision = BidRevision.where.not(id: result.revision.id).first!
+        EstimateAssistRun.create!(**attrs.merge(bid_revision: other_revision), status: "completed")
+
+        steps = described_class.steps_for(tenant: result.tenant)
+        expect(steps.detect { |step| step.number == "3a" }.path).to eq(
+          Rails.application.routes.url_helpers.estimate_assist_run_path(latest)
+        )
+
+        EstimateAssistRun.where(bid_revision: result.revision, run_type: "draft_from_similar")
+          .update_all(status: "dismissed")
+        steps = described_class.steps_for(tenant: result.tenant)
+        expect(steps.map(&:number)).to include("3", "3b", "3c", "3d")
+        expect(steps.map(&:number)).not_to include("3a")
+      end
     end
   end
 end
