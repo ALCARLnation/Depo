@@ -59,7 +59,7 @@ module AgentConnector
       raise AgentConnector::Error, "revision is frozen" if revision.frozen?
 
       preview = nil
-      BidRevision.transaction do
+      revision.with_lock(requires_new: true) do
         Calc::Engine.recalculate!(revision)
         summary = revision.reload.bid_summary
         preview = {

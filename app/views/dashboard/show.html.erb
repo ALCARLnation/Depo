@@ -56,7 +56,7 @@
 <section>
   <div class="mb-2 flex items-center justify-between">
     <h2 class="text-lg font-medium">Open proposals</h2>
-    <%= link_to "New proposal", new_kit_change_proposal_path %>
+    <%= link_to "New proposal", new_kit_change_proposal_path if Current.user.estimate_writer? %>
   </div>
   <% if @open_proposals.any? %>
     <ul class="space-y-2">

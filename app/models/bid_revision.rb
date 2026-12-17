@@ -35,7 +35,15 @@ class BidRevision < ApplicationRecord
   def recalculate!
     raise Bids::FrozenError, "cannot recalculate frozen revision" if frozen?
 
-    Calc::Engine.recalculate!(self)
+    with_lock do
+      raise Bids::FrozenError, "cannot recalculate frozen revision" if frozen?
+
+      Calc::Engine.recalculate!(self).tap { touch }
+    end
+  end
+
+  def grid_version
+    updated_at.utc.iso8601(6)
   end
 
   def freeze!(by:)

@@ -2,7 +2,9 @@
 
 <div class="mb-4 flex items-center justify-between">
   <h1 class="text-2xl font-semibold">Proposal artifacts</h1>
-  <% if @revision.frozen? %>
+  <% if !Current.user.estimate_writer? %>
+    <span>Read only</span>
+  <% elsif @revision.frozen? %>
     <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
   <% else %>
     <span class="text-sm text-amber-700">Freeze the revision before generating a proposal.</span>

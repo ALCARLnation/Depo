@@ -5,6 +5,7 @@
   <%= link_to @bid.name, bid_bid_revision_path(@bid, @revision) %> · Rev <%= @revision.revision_number %>
 </p>
 
+<% if Current.user.estimate_writer? %>
 <section class="mb-8 rounded border border-slate-200 bg-white p-4">
   <h2 class="mb-3 text-lg font-medium">Run analyzer</h2>
   <div class="flex flex-wrap gap-2">
@@ -33,6 +34,7 @@
     </p>
   </div>
 </section>
+<% end %>
 
 <section>
   <h2 class="mb-2 text-lg font-medium">Prior runs</h2>

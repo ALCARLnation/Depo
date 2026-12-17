@@ -1,3 +1,4 @@
+import { createWriteQueue } from "./write_queue"
 import Workbench from "./Workbench"
 import { loadWorkspace, grouped, sortedRows, move } from "./layout"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -61,6 +62,21 @@ export default function BidGridApp({
   summaryBarEl,
   onStatus,
 }) {
+  const [writes] = useState(() => createWriteQueue(initialPayload.grid_version))
+  useEffect(() => {
+    const guard = (event) => {
+      if (!writes.busy()) return
+      event.preventDefault()
+      if (event.type === "beforeunload") event.returnValue = true
+      else onStatus("Saving… Wait before leaving this estimate.")
+    }
+    window.addEventListener("beforeunload", guard)
+    document.addEventListener("turbo:before-visit", guard)
+    return () => {
+      window.removeEventListener("beforeunload", guard)
+      document.removeEventListener("turbo:before-visit", guard)
+    }
+  }, [writes, onStatus])
   const [payload, setPayload] = useState(initialPayload)
   const [collapsed, setCollapsed] = useState([])
   const [selection, setSelection] = useState({
@@ -335,7 +351,7 @@ export default function BidGridApp({
         return
       }
       onStatus?.("Saving rationale…")
-      const res = await fetch(gridUrl, {
+      const { ok, json } = await writes.send(gridUrl, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -344,8 +360,7 @@ export default function BidGridApp({
         },
         body: JSON.stringify({ patches: followUps }),
       })
-      const json = await res.json()
-      if (!res.ok) {
+      if (!ok) {
         onStatus?.(json.error || "Rationale save failed")
         return
       }
@@ -359,7 +374,7 @@ export default function BidGridApp({
     async (patches) => {
       if (!patches.length || readOnly) return
       onStatus?.("Saving…")
-      const res = await fetch(gridUrl, {
+      const { ok, json } = await writes.send(gridUrl, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -368,8 +383,7 @@ export default function BidGridApp({
         },
         body: JSON.stringify({ patches }),
       })
-      const json = await res.json()
-      if (!res.ok) {
+      if (!ok) {
         onStatus?.(json.error || "Save failed")
         return
       }
@@ -471,7 +485,7 @@ export default function BidGridApp({
       return
     }
     onStatus?.("Duplicating activity…")
-    const res = await fetch(duplicateUrl, {
+    const { ok, json } = await writes.send(duplicateUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -480,8 +494,7 @@ export default function BidGridApp({
       },
       body: JSON.stringify({ activity_id: activityId }),
     })
-    const json = await res.json()
-    if (!res.ok) {
+    if (!ok) {
       onStatus?.(json.error || "Duplicate failed")
       return
     }
@@ -520,7 +533,7 @@ export default function BidGridApp({
         return
       }
       onStatus?.("Inserting assembly…")
-      const res = await fetch(insertUrl, {
+      const { ok, json } = await writes.send(insertUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -529,8 +542,7 @@ export default function BidGridApp({
         },
         body: JSON.stringify({ assembly_id: assemblyId, bid_item_id: bidItemId }),
       })
-      const json = await res.json()
-      if (!res.ok) {
+      if (!ok) {
         onStatus?.(json.error || "Insert failed")
         return
       }

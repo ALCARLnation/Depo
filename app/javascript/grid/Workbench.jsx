@@ -405,10 +405,10 @@ export default function Workbench({
           <Inspector {...{ row, payload, readOnly, persistPatches }} />
         </Panel>
       )}
-      <dialog ref={dialog} onClose={() => setMenu("")}>
+      <dialog aria-label={menu} ref={dialog} onClose={() => setMenu("")}>
         <div className="panelTitle">
           {menu}
-          <button title="Close" onClick={() => setMenu("")}>
+          <button aria-label="Close" title="Close" onClick={() => setMenu("")}>
             <Icon name="Close" />
           </button>
         </div>

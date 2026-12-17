@@ -4,7 +4,7 @@
   <h1 class="text-2xl font-semibold">Bid summary</h1>
   <div class="flex flex-wrap gap-3 text-sm">
     <%= link_to "Back to grid", bid_bid_revision_path(@bid, @revision) %>
-    <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "underline" %>
+    <%= link_to "Generate proposal", new_bid_bid_revision_proposal_artifact_path(@bid, @revision), class: "underline" if Current.user.estimate_writer? %>
   </div>
 </div>
 
@@ -93,7 +93,7 @@
   <% end %>
 
   <section class="mt-6 max-w-xl space-y-3 text-sm">
-    <% if @revision.frozen? %>
+    <% if @revision.frozen? || !Current.user.estimate_writer? %>
       <% if @summary.strategy_notes.present? %>
         <div>
           <h2 class="font-medium">Strategy notes</h2>
@@ -137,7 +137,7 @@
           <p class="mt-2 text-xs font-medium text-slate-500">Clarifications</p>
           <pre class="whitespace-pre-wrap text-slate-700"><%= @summary.proposal_clarifications %></pre>
         <% end %>
-        <% unless @revision.frozen? %>
+        <% unless @revision.frozen? || !Current.user.estimate_writer? %>
           <div class="mt-3">
             <%= button_to "Freeze & generate proposal",
                   freeze_bid_bid_revision_path(@bid, @revision),

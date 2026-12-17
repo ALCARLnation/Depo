@@ -17,6 +17,7 @@ class User < ApplicationRecord
 
   scope :admins, -> { where(role: %w[owner admin]) }
 
+  def estimate_writer? = admin? || estimator?
   def owner? = role == "owner"
   def admin? = role.in?(%w[owner admin])
   def estimator? = role == "estimator"

@@ -5,6 +5,8 @@ module Bids
     before_action :set_revision
     before_action :require_writer!, only: %i[ update insert_assembly duplicate_activity ]
 
+    around_action :check_grid_version, except: :show
+
     # GET — full grid JSON (rows as strings for money/qty/rates)
     def show
       render json: Bids::GridSerializer.call(@revision)
@@ -62,13 +64,27 @@ module Bids
 
     private
 
+    def check_grid_version
+      @revision.with_lock(requires_new: true) do
+        version = request.headers["X-Grid-Version"]
+        if @revision.frozen? || !@revision.draft?
+          render json: { error: "Revision is frozen" }, status: :locked
+        elsif version && version != @revision.grid_version
+          render json: { error: "Revision changed. Reload before editing." }, status: :conflict
+        else
+          yield
+          raise ActiveRecord::Rollback if response.status >= 400
+        end
+      end
+    end
+
     def set_revision
       @bid = Bid.find(params[:bid_id])
       @revision = @bid.bid_revisions.find(params[:bid_revision_id])
     end
 
     def require_writer!
-      return if Current.user&.admin? || Current.user&.estimator?
+      return if Current.user&.estimate_writer?
 
       render json: { error: "Estimator access required." }, status: :forbidden
     end

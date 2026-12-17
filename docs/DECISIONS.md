@@ -650,3 +650,11 @@ Log tradeoffs and locked choices made during build. Newest first.
 ## Post-M5 | Estimate workstation
 
 Keep the existing server-authoritative Rails revision workflows and Glide island. Use Turbo links across workflows and React views within a revision. Persist presentation preferences in validated, user-scoped browser storage to keep them independent of WorkspaceProfile patches and company policies. This gives up cross-device synchronization. The inspector shares the existing batch patch path. Documented constraints and screenshots are in [workstation](workstation/README.md).
+
+## M6.1 | Authorization and revision writes
+
+A writer is an owner, admin or estimator. Only admins offer kit upgrades or decide company proposals. Writers can resolve offers, review Assist output and open proposals. Viewer access excludes business writes, including indirect writes on summary/export reads. Personal workspace settings and audit events remain independent. Connector authentication checks the issuer's current tenant and management role.
+
+Lock the revision before each draft mutation and freeze. Lock the reviewed run or offer second, then recheck its state. Preview rollbacks require their own savepoint. Grid recalculation advances the revision timestamp inside the transaction. The workstation queues writes and sends X-Grid-Version so outdated edits receive HTTP 409. Reload after a conflict or ambiguous save. Legacy requests without a version still use row locks but cannot detect stale intent. These guards cover application paths, not raw database updates. A frozen revision can produce proposal artifacts without rewriting the source summary.
+
+Reject awarded status at quote creation so the lower-bid decision rule cannot be skipped. Keep the approved visual system, hide unavailable actions and name dialogs for keyboard and assistive technology users.

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class EstimateAssistRunsController < ApplicationController
+  before_action :require_estimator!, only: %i[ create dismiss apply_suggestion ]
   before_action :set_bid_context, only: %i[ index create sample_rate_sheet ]
   before_action :set_run, only: %i[ show dismiss apply_suggestion ]
 

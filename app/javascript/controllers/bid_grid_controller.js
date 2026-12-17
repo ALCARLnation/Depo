@@ -35,7 +35,7 @@ export default class extends Controller {
             this.statusTarget.textContent = msg || ""
             this.statusTarget.classList.toggle(
               "failure",
-              !/^(Ready|Sav(ed|ing)|Focused|Duplicat(ed|ing)|Inserting|Assembly inserted)/.test(msg),
+              msg.includes("could not be confirmed") || !/^(Ready|Sav(ed|ing)|Focused|Duplicat(ed|ing)|Inserting|Assembly inserted)/.test(msg),
             )
           }
           const feedback = this.element.querySelector("#assembly-status")

@@ -13,6 +13,12 @@ module Bids
     end
 
     def call!
+      @revision.with_lock(requires_new: true) { perform_locked! }
+    end
+
+    private
+
+    def perform_locked!
       raise Bids::FrozenError, "already frozen" if @revision.frozen?
       raise ArgumentError, "only draft revisions can be frozen" unless @revision.draft?
 

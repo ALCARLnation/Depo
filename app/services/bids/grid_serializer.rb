@@ -53,6 +53,7 @@ module Bids
     def as_json
       {
         revision_id: @revision.id,
+        grid_version: @revision.grid_version,
         frozen: @revision.frozen?,
         status: @revision.status,
         columns: visible_columns,
