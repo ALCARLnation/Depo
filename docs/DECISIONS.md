@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## 2026-12-16 — Post-M5: Hub Assist direct links
+
+**Decision:** Keep the Assist index as step 3 and add steps 3a–3d for the four completed Assist run types. For each type, select the newest completed run on the selected demo revision with the corresponding walkthrough suggestion; omit unavailable links.
+
+**Why:** Removes demo navigation guesswork without changing run creation, suggestion application, permissions, calculation or golden fixtures.
+
+**Consequence:** Dashboard links are read-only navigation, scoped to the demo tenant and revision; the index remains available after dismissal or when a run is missing. WebAuthn remains deferred.
+
+---
+
 ## 2026-12-15 — Post-M5: Duplicate activity toolbar button
 
 **Decision:** Next slice after company/division WorkspaceProfile seed is a **Duplicate activity** toolbar button next to Insert assembly. Calls the existing duplicate API / selection helper (same path as Ctrl+D); still gated on workspace hotkey mapping + selection + non-frozen.

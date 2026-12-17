@@ -30,6 +30,7 @@ module Demo
         diffset_rebase_step,
         diffset_partial_step,
         assist_step,
+        *assist_run_steps,
         quotes_step,
         summary_step,
         audit_step,
@@ -148,10 +149,30 @@ module Demo
       Step.new(
         number: "3",
         title: "Assist runs",
-        hint: "Similar / Outlier (zero_dollar Open-in-grid) / Quote parse — Apply ready, not applied.",
+        hint: "All Assist runs and live run forms.",
         path: assist_index_path,
         badge: nil
       )
+    end
+
+    def assist_run_steps
+      runs = EstimateAssistRun.unscoped_for_tenant(tenant)
+        .where(bid_revision_id: revision.id, status: "completed")
+        .order(id: :desc).group_by(&:run_type)
+
+      [
+        [ "3a", "draft_from_similar", "suggested_structure", "Assist — Draft from similar", "Review suggested activities and apply structure when ready." ],
+        [ "3b", "outlier_scan", "zero_dollar_item", "Assist — Outlier scan", "Review risk suggestions; open the zero-dollar item in the grid." ],
+        [ "3c", "quote_parse", "kit_change_proposal_opened", "Assist — Quote parse", "Review rate-sheet suggestions and the linked KitChangeProposal." ],
+        [ "3d", "proposal_prose", "prose_draft", "Assist — Proposal prose", "Review inclusions, exclusions and clarifications for Generate Proposal." ]
+      ].filter_map do |number, run_type, code, title, hint|
+        run = Array(runs[run_type]).find do |candidate|
+          Array(candidate.suggestions).any? { |suggestion| suggestion["code"] == code }
+        end
+        next unless run
+
+        Step.new(number: number, title: title, hint: hint, path: estimate_assist_run_path(run), badge: nil)
+      end
     end
 
     def quotes_step
