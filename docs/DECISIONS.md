@@ -4,6 +4,16 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## M6.3 — Bind company access to a database transaction
+
+Use primary PostgreSQL structure dumps, forced row policies and paired tenant foreign keys alongside Rails scopes. Preserve Ruby schema files for Solid Queue, Cache and Cable. Record the historical policy migration independently of mutable application code so a clean migration replay works. Never silently remove policies on rollback. Apply explicit runtime privileges separately since structure dumps omit deployment-specific grants. The container cannot migrate on web startup. No production demo seeds.
+
+Resolve a single routing ID through exact owner functions, then authenticate within a transaction bound to both company and PostgreSQL transaction ID. This adds an assigned transaction ID to reads and holds a connection through rendering. Measure pool occupancy, long requests and transaction churn before scaling. Scope a background job before fetching records and recheck permissions. Savepoints roll back failed tools, partial approvals and analyzer writes. File metadata has explicit ownership, with generated foreign keys for the two supported attachment parents. Unknown file ownership stops migration.
+
+Validate raw numbers before Active Record coercion. Retain the existing numeric scales, BigDecimal math and financial rounding boundaries. Approval indices must be canonical and an empty form selection cannot authorize all operations. Pin transitive minimatch 11.0.17 after Yarn reported denial-of-service advisories on 9.0.9. Linaria requests major 9 so Yarn issues a resolution warning. Builds, browser tests and audit passed on Node 22. Revisit the override when Linaria supports the patched range.
+
+Defer lifecycle changes and canonical identities. Separate immutable snapshots, submission and owner award in the next contract. Use stable tenant-keyed Project and WorkScope records with explicit historical mappings later. See [recovery and lifecycle design](TENANCY.md).
+
 ## 2026-12-16 — Post-M5: Hub Assist direct links
 
 **Decision:** Keep the Assist index as step 3 and add steps 3a–3d for the four completed Assist run types. For each type, select the newest completed run on the selected demo revision with the corresponding walkthrough suggestion; omit unavailable links.

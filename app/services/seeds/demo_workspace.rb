@@ -51,10 +51,13 @@ module Seeds
     end
 
     def call!
-      Current.reset
-      tenant = find_or_create_tenant!
-      Current.tenant = tenant
+      Tenancy::Rls.with_seed_tenant(TENANT_SLUG, TENANT_NAME) { |tenant| populate!(tenant) }
+    end
 
+    private
+
+    def populate!(tenant)
+      tenant.update!(name: TENANT_NAME) unless tenant.name == TENANT_NAME
       admin = find_or_create_user!(tenant, ADMIN_EMAIL, "Demo Owner", "owner")
       estimator = find_or_create_user!(tenant, ESTIMATOR_EMAIL, "Demo Estimator", "estimator")
       viewer = find_or_create_user!(tenant, VIEWER_EMAIL, "Demo Executive", "viewer")
@@ -111,11 +114,7 @@ module Seeds
         company_workspace_profile: company_workspace,
         division_workspace_profile: division_workspace
       )
-    ensure
-      Current.reset
     end
-
-    private
 
     # Company layer: hide standby for everyone (user/division leave this key blank so company shows).
     def ensure_company_workspace_prefs!(tenant)
@@ -184,14 +183,6 @@ module Seeds
         @io.puts "Seeded estimator WorkspaceProfile (ctrl+d → duplicate)."
       end
       profile.reload
-    end
-
-    def find_or_create_tenant!
-      tenant = Tenant.find_or_initialize_by(slug: TENANT_SLUG)
-      tenant.name = TENANT_NAME
-      tenant.agent_connector_enabled = false if tenant.new_record?
-      tenant.save!
-      tenant
     end
 
     def find_or_create_user!(tenant, email, name, role)
@@ -483,7 +474,7 @@ module Seeds
         input: {},
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       raise "demo outlier_scan assist failed: #{run.error_message}" unless run.completed?
       unless outlier_seed_complete?(
@@ -535,7 +526,7 @@ module Seeds
         },
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       raise "demo quote_parse assist failed: #{run.error_message}" unless run.completed?
       raise "demo quote_parse missing kit_change_proposal_opened / multi-op proposal" unless quote_parse_seed_complete?(run)
@@ -576,7 +567,7 @@ module Seeds
         input: { "query" => "Mass excavate" },
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       raise "demo draft_from_similar assist failed: #{run.error_message}" unless run.completed?
       unless Array(run.suggestions).any? { |s| s["code"] == "suggested_structure" }
@@ -637,7 +628,7 @@ module Seeds
         input: {},
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       raise "demo proposal_prose assist failed: #{run.error_message}" unless run.completed?
 
@@ -719,13 +710,11 @@ module Seeds
       path = Rails.root.join("spec/fixtures/files/demo_subquote.pdf")
       raise "missing demo quote PDF fixture at #{path}" unless path.file?
 
-      File.open(path, "rb") do |io|
-        quote.pdf_attachment.attach(
-          io: io,
-          filename: "#{quote.vendor_name.parameterize}-quote.pdf",
-          content_type: "application/pdf"
-        )
-      end
+      quote.pdf_attachment.attach(
+        io: StringIO.new(path.binread),
+        filename: "#{quote.vendor_name.parameterize}-quote.pdf",
+        content_type: "application/pdf"
+      )
     end
 
     def print_credentials!(tenant, admin, estimator, viewer, bid, revision, proposal, package, upgrade_offer, prose_run, similar_run = nil, outlier_run = nil, quote_parse_run = nil)

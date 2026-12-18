@@ -135,8 +135,8 @@ module AgentConnector
     end
 
     def find_revision!(tenant, id)
-      BidRevision.unscoped_for_tenant(tenant).find(id)
-    rescue ActiveRecord::RecordNotFound
+      BidRevision.unscoped_for_tenant(tenant).find(EstimateInput.id(id))
+    rescue ActiveRecord::RecordNotFound, ArgumentError
       raise AgentConnector::Error, "bid_revision not found in tenant"
     end
   end

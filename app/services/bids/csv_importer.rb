@@ -38,7 +38,7 @@ module Bids
             tenant: @revision.tenant,
             owner_item_no: row["owner_item_no"].to_s.strip,
             description: row["description"].to_s.strip,
-            qty: BigDecimal(row["qty"].to_s.presence || "0"),
+            qty: EstimateInput.decimal(:qty, row["qty"], positive: true),
             unit: (row["unit"].presence || "LS").to_s.strip,
             item_type: (row["item_type"].presence || "direct").to_s.strip,
             position: position

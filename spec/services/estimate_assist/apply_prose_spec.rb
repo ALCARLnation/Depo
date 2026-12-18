@@ -26,7 +26,7 @@ RSpec.describe EstimateAssist::ApplyProse do
         input: {},
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       expect(run).to be_completed
       expect(run.suggestions.first["code"]).to eq("prose_draft")
@@ -67,7 +67,7 @@ RSpec.describe EstimateAssist::ApplyProse do
         input: {},
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       described_class.call!(run: run.reload, suggestion_index: 0, by: estimator)
 
       inclusions = revision.bid_summary.reload.proposal_inclusions

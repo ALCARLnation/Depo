@@ -1,5 +1,19 @@
 # Build State
 
+## M6.3 — Company isolation and estimate inputs
+
+Started from master `b54f48a` on `feat/m6-trust-boundary`. All data used for verification was synthetic in a disposable local PostgreSQL 16 cluster. No production access, deployment or merge.
+
+Before changes, loading the Ruby schema installed zero policies. After installing the original policies a restricted login could read both fictional companies without a tenant, including after an autocommitted local setting expired. An explicitly bound transaction read only the selected bid but accepted a revision referencing the other company's bid. The original table list also omitted crew members.
+
+The primary SQL structure now contains 32 forced tenant policies, three owner-only lookup policies and 48 paired foreign keys. Web requests, Cable authentication, Assist jobs, file metadata, reset mail and MCP use transaction-bound access. The restricted-login script is part of CI. See [company isolation and recovery](TENANCY.md) for the separate release step, required role grants, backup and restore procedure, and operational limits.
+
+Shared input validation covers decimal precision and sign, positive quantities, strict identifiers, CSV and grid rollback, kit rates and approval selections. The workstation design, calculation engine, kit versioning, review gates and golden fixtures remain in place.
+
+Local gates passed with 190 RSpec examples, 17 JS tests, three byte-unchanged golden fixtures, JS and CSS builds, RuboCop, Brakeman, bundler-audit and Yarn audit. Chromium passed both workstation and authoring scripts using the restricted login. The two-company runner passed on fresh SQL initialization, migration replay, an upgrade with existing synthetic sessions and attached files from master, and a populated dump restored under a non-superuser owner. A non-superuser owner also prepared and seeded a fresh database. The test PDF renderer remains stubbed. A PostgreSQL 17 dump client was used locally with its unsupported transaction_timeout setting omitted for PostgreSQL 16.
+
+Next atomic task is to write a transition matrix and failing contract tests for explicit submission and award of an immutable revision. Current exports use frozen state alone for winning-budget labels. Preserve existing format compatibility while designing the transition. Rehearse preflight on approved data before any future rollout. Legacy jobs without tenant IDs, old reset links, and files without a verified owner need operator attention.
+
 ## M6.2 — Workstation authoring
 
 M6.1 merged through #68. Branch `feat/m6-estimate-authoring` adds native hierarchy operations, crew and awarded quote snapshots, editable pricing and independently checked underground utility coverage. See [workflow and acceptance arithmetic](workstation/AUTHORING.md). Deployment requires the additive migration, asset builds and a Rails restart.

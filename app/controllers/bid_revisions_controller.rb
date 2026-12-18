@@ -89,7 +89,7 @@ class BidRevisionsController < ApplicationController
       Bids::CsvImporter.call!(bid_revision: @revision, io: params[:csv].tempfile)
       redirect_to bid_bid_revision_path(@bid, @revision), notice: "Bid items imported."
     end
-  rescue Bids::FrozenError, ArgumentError => e
+  rescue Bids::FrozenError, ArgumentError, ActiveRecord::RecordInvalid, CSV::MalformedCSVError => e
     redirect_to bid_bid_revision_path(@bid, @revision), alert: e.message
   end
 

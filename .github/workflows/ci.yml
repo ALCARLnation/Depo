@@ -68,6 +68,15 @@ jobs:
       - name: Run RSpec
         run: bundle exec rspec
 
+      - name: Verify tenant isolation with a separate login
+        env:
+          RUNTIME_ROLE: le_runtime
+          RUNTIME_PASSWORD: ci_test_only
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE le_runtime LOGIN NOSUPERUSER NOINHERIT NOBYPASSRLS PASSWORD 'ci_test_only'"
+          psql "$DATABASE_URL" -X -v runtime_role="$RUNTIME_ROLE" -f db/runtime.sql
+          bin/rails runner --skip-executor script/check_tenant_boundary.rb
+
       - name: Run JS grid unit tests
         run: yarn test:js
 

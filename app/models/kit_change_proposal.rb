@@ -35,43 +35,56 @@ class KitChangeProposal < ApplicationRecord
   # Approve all ops, or a subset via op_indices (0-based). Skipped ops are recorded in
   # evidence_refs and removed from diff_set so revert matches what was published.
   def approve!(by:, op_indices: nil)
-    raise "not open" unless open?
-    raise "unauthorized" unless by.can_approve_kit_changes?
+    with_lock(requires_new: true) do
+      raise "unauthorized" unless by.tenant_id == tenant_id && Current.tenant&.id == tenant_id
+      raise "not open" unless open?
+      raise "unauthorized" unless by.can_approve_kit_changes?
 
-    select_ops_for_approve!(op_indices) unless op_indices.nil?
-    Kits::DiffSet::Applier.new(self, reviewer: by).approve!
+      select_ops_for_approve!(op_indices) unless op_indices.nil?
+      Kits::DiffSet::Applier.new(self, reviewer: by).approve!
+    end
   end
 
   def reject!(by:, reason: nil)
-    raise "not open" unless open?
-    raise "unauthorized" unless by.can_approve_kit_changes?
+    with_lock(requires_new: true) do
+      raise "unauthorized" unless by.tenant_id == tenant_id && Current.tenant&.id == tenant_id
+      raise "not open" unless open?
+      raise "unauthorized" unless by.can_approve_kit_changes?
 
-    update!(
-      status: "rejected",
-      reviewed_by: by,
-      reviewed_at: Time.current
-    )
-    AuditEvent.record!(
-      action: "kit_change_proposal.rejected",
-      auditable: self,
-      payload: { reason: reason }.compact
-    )
-    self
+      update!(
+        status: "rejected",
+        reviewed_by: by,
+        reviewed_at: Time.current
+      )
+      AuditEvent.record!(
+        action: "kit_change_proposal.rejected",
+        auditable: self,
+        payload: { reason: reason }.compact
+      )
+      self
+    end
   end
 
   def revert!(by:)
-    raise "can only revert approved proposals" unless status == "approved"
-    raise "unauthorized" unless by.can_approve_kit_changes?
-    raise "missing resulting revision" unless resulting_kit_revision
+    with_lock(requires_new: true) do
+      raise "unauthorized" unless by.tenant_id == tenant_id && Current.tenant&.id == tenant_id
+      raise "can only revert approved proposals" unless status == "approved"
+      raise "unauthorized" unless by.can_approve_kit_changes?
+      raise "missing resulting revision" unless resulting_kit_revision
 
-    Kits::DiffSet::Applier.new(self, reviewer: by).revert!
+      Kits::DiffSet::Applier.new(self, reviewer: by).revert!
+    end
   end
 
   private
 
   def select_ops_for_approve!(op_indices)
     ops = Array(diff_set)
-    indices = Array(op_indices).map(&:to_i).uniq.sort
+    indices = Array(op_indices).map do |index|
+      raise ArgumentError, "invalid op index" unless index.to_s.match?(/\A(?:0|[1-9]\d{0,8})\z/)
+
+      Integer(index.to_s, 10)
+    end.uniq.sort
     raise ArgumentError, "select at least one op to approve" if indices.empty?
     raise ArgumentError, "invalid op index" if indices.any? { |i| i.negative? || i >= ops.size }
     return if indices.size == ops.size
@@ -91,7 +104,15 @@ class KitChangeProposal < ApplicationRecord
     Array(diff_set).each_with_index do |op, idx|
       unless op.is_a?(Hash) && Kits::DiffSet::OP_TYPES.include?(op["op"] || op[:op])
         errors.add(:diff_set, "op ##{idx} has unknown or missing type")
+        next
       end
+      next unless op["op"] == "update_resource_rate"
+
+      op.slice("base_rate", "ownership_rate", "operating_rate", "standby_rate").each do |key, value|
+        EstimateInput.decimal(key, value)
+      end
+    rescue ArgumentError => e
+      errors.add(:diff_set, e.message)
     end
   end
 
