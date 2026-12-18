@@ -57,7 +57,7 @@ module Bids
 
     def apply_one!(patch)
       kind = patch.fetch("kind").to_s
-      record_id = patch.fetch("id")
+      record_id = EstimateInput.id(patch.fetch("id"))
       field = patch.fetch("field").to_s
       value = patch["value"]
 
@@ -168,7 +168,7 @@ module Bids
           .where(bid_items: { bid_revision_id: @revision.id }).find(id)
       when "bid_summary"
         summary = @revision.bid_summary
-        raise ActiveRecord::RecordNotFound, "bid_summary missing" if summary.nil? || summary.id != id.to_i
+        raise ActiveRecord::RecordNotFound, "bid_summary missing" if summary.nil? || summary.id != id
 
         summary
       else
@@ -187,12 +187,8 @@ module Bids
         raise ArgumentError, "#{field.humanize} cannot be empty"
       end
 
-      number = BigDecimal(value.to_s)
-      raise ArgumentError, "Use a finite decimal" unless number.finite?
-      raise ArgumentError, "Production must be positive" if field == "production_rate" && !number.positive?
-      raise ArgumentError, "Lump sum cannot be negative" if field == "lump_amount" && number.negative?
-
-      number
+      EstimateInput.decimal(field, value, positive: %w[qty production_rate].include?(field),
+        scale: field == "lump_amount" ? 2 : 4)
     end
 
     def normalize_tags(value)

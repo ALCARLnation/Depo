@@ -2,6 +2,9 @@
 
 class BidRevision < ApplicationRecord
   include TenantScoped
+  include EstimateValues
+
+  estimate_values :markup_pct, :profit_pct, :tax_pct
 
   STATUSES = %w[draft submitted awarded archived].freeze
   SPREAD_METHODS = %w[pro_rata_cost pro_rata_labor custom_pct lump].freeze

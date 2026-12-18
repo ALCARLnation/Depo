@@ -9,6 +9,13 @@ class AuditEvent < ApplicationRecord
 
   validates :action, presence: true
 
+  validate on: :create do
+    if auditable_id || auditable_type
+      owner = auditable.is_a?(Tenant) ? auditable.id : auditable&.tenant_id
+      errors.add(:auditable, "must belong to this company") unless owner && owner == tenant_id
+    end
+  end
+
   def self.record!(action:, auditable: nil, payload: {}, user: Current.user, agent_token: nil)
     create!(
       action: action,

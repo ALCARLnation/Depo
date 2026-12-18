@@ -2,36 +2,34 @@ module Authentication
   extend ActiveSupport::Concern
 
   included do
-    before_action :require_authentication
+    around_action :require_authentication
     helper_method :authenticated?
   end
 
   class_methods do
     def allow_unauthenticated_access(**options)
-      skip_before_action :require_authentication, **options
+      skip_around_action :require_authentication, **options
     end
   end
 
   private
     def authenticated?
-      resume_session
+      Current.session.present?
     end
 
     def require_authentication
-      resume_session || request_authentication
-    end
+      session_id = cookies.signed[:session_id]
+      tenant_id = Tenancy::Rls.from_session(session_id)
+      return request_authentication unless tenant_id
 
-    def resume_session
-      Current.session ||= find_session_by_cookie
-      if Current.session
-        Current.tenant ||= Current.session.user.tenant
-        Tenancy::Rls.set_tenant!(Current.tenant.id) if Current.tenant
+      Tenancy::Rls.with_tenant(tenant_id) do |tenant|
+        Current.session = Session.find_by(id: session_id, tenant_id: tenant.id)
+        if Current.session && Current.user&.tenant_id == tenant.id
+          yield
+        else
+          request_authentication
+        end
       end
-      Current.session
-    end
-
-    def find_session_by_cookie
-      Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
     end
 
     def request_authentication
@@ -44,7 +42,8 @@ module Authentication
     end
 
     def start_new_session_for(user)
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
+      reset_session
+      user.sessions.create!(tenant_id: user.tenant_id, user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
         Current.tenant = user.tenant
         cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
@@ -53,8 +52,8 @@ module Authentication
 
     def terminate_session
       Current.session.destroy
-      Current.reset
-      Tenancy::Rls.clear!
+      Current.session = nil
+      reset_session
       cookies.delete(:session_id)
     end
 

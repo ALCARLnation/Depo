@@ -37,8 +37,7 @@ class AgentToken < ApplicationRecord
   end
 
   def self.authenticate(raw_token)
-    # Digest lookup must bypass tenant default_scope — caller has no Current.tenant yet.
-    token = unscoped.find_by(token_digest: digest(raw_token))
+    token = find_by(token_digest: digest(raw_token))
     return if token.nil? || token.revoked?
 
     issuer = token.created_by_user

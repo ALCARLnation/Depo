@@ -20,6 +20,7 @@ Bundler.require(*Rails.groups)
 
 module Depo
   class Application < Rails::Application
+    config.active_storage.draw_routes = false
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
