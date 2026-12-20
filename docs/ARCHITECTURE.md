@@ -1,6 +1,6 @@
 # Living Estimate — Master Product, Architecture & Build Specification (v2 — Architect Approved)
 
-**Role of this document:** Single source of truth for Grok Build. Save this file as `docs/ARCHITECTURE.md`, derive `AGENTS.md` from Section 9, and execute sequentially from Milestone 0 without blocking on open questions. All MVP decisions are locked below.
+**Authority:** Locked technical invariants. Sections 7–9 preserve the original MVP plan and protocol. Historical phase numbers, setup commands and sequencing are superseded by [ROADMAP](ROADMAP.md) and [AGENTS](../AGENTS.md). Design targets are not verification results.
 
 ---
 
@@ -192,7 +192,7 @@ Tenant (Company)
    - Reject any query on a tenant-scoped model that bypasses `Current.tenant`.
 4. **Testing Requirement:** Every milestone must ship with passing automated tests (`bundle exec rspec` / `bin/rails test` + JS grid unit tests). `golden_estimates` must pass on every single commit.
 5. **Retry Cap:** If a test or build error persists after **3 targeted fix attempts**, stop, document the exact failure trace and root-cause hypothesis in `docs/STATE.md`, and flag for human/Architect review.
-6. **Start Now:** Create `docs/ARCHITECTURE.md`, `AGENTS.md`, `docs/STATE.md`, and `docs/DECISIONS.md`, then begin **Milestone 0**.
+6. Resume from the verified handoff under AGENTS.md. Initial scaffold instructions were fulfilled in M0.
 
 ---
 

@@ -24,7 +24,7 @@ Use a disposable test database ending in `_test` with a fixture administrator. T
 
 The runner reconnects as a separate login. It checks missing, expired and stale transaction context, denied writes, foreign parent links, file isolation, identical email addresses at two companies, password mail routing, login, cross-company reads, logout, job replay and agent token revocation. Run it after both clean initialization and a populated restore. In development use `VERIFY_RUNTIME_ROLE=1` to enforce the production role checks.
 
-## Next milestone
+## Future contracts — bid lifecycle in M6.6 and project identity in M7.0
 
 Today freezing a draft sets `status=submitted` and `frozen_at` together. CSV and JSON exports label every frozen revision a winning budget. A subcontract quote award is independent of the owner's award of a bid. Preserve existing exports until a versioned transition is approved.
 

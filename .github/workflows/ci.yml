@@ -80,6 +80,9 @@ jobs:
       - name: Run JS grid unit tests
         run: yarn test:js
 
+      - name: Validate development governance
+        run: node script/check_governance.mjs
+
       - name: Verify golden estimate BigDecimal math
         run: ruby script/generate_golden_estimates.rb
       

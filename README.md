@@ -34,3 +34,7 @@ ruby script/generate_golden_estimates.rb
 ```
 
 Money, rates, and quantities use Ruby `BigDecimal` / Postgres `NUMERIC` only — never `Float`.
+
+## Development handoff
+
+Start with [AGENTS](AGENTS.md), [roadmap](docs/ROADMAP.md) and [current evidence](docs/STATE.md). Run `node script/check_governance.mjs` from the repository root. Setup above is for development only.
