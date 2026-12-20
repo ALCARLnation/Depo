@@ -61,7 +61,7 @@ end
 
 gem "rspec-rails", "~> 8.1", groups: [ :development, :test ]
 
-gem "dentaku", "~> 3.5"
+gem "dentaku", "~> 4.2"
 gem "csv"
 
 gem "liquid", "5.14.1"
