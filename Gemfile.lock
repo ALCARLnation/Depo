@@ -118,7 +118,7 @@ GEM
       raabro (~> 1.4)
     globalid (1.5.0)
       activesupport (>= 6.1)
-    grover (2.0.0)
+    grover (2.0.1)
       nokogiri (~> 1)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
@@ -404,7 +404,7 @@ DEPENDENCIES
   csv
   debug
   dentaku (~> 4.2)
-  grover (= 2.0)
+  grover (= 2.0.1)
   image_processing (>= 2.0.3)
   jsbundling-rails
   kamal
