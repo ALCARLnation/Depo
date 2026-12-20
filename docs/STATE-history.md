@@ -64,3 +64,31 @@ Confirm CI on the final PR head, then squash-merge [#66](https://github.com/ALCA
 ## Blockers / retry log
 
 Local Rails toolchain unavailable; CI verified the implementation successfully.
+
+# Pending branch reports · #71 at 08cf3f1 including #70 at 9c26c0f
+
+Historical next steps below are superseded by ROADMAP. These are branch reports only.
+
+## M6.4 — Personal pilot, Windows verification pending
+
+Stacked on PR #70 at 9c26c0f. It remained open with test, lint and scan_ruby green, no posted reviews or outstanding comments. Reviewed the SQL structure, irreversible M6.3 migration, preflight and runtime grants. The first real proposal attachment failed with PostgreSQL permission denied on the Active Storage updated_at touch. Added the missing single-column grant and restricted-login regression check. No schema changes, legacy import, demo seeds, external deployment or merge.
+
+See [installation, recovery and limitations](https://github.com/ALCARLnation/Depo/blob/08cf3f1/docs/PILOT.md). Debian 13 x64 Linux tests used an existing toolchain, fresh personal data directories, PostgreSQL 17.12, Ruby 3.3.14, Node 22.24.0, production assets and sandboxed Chromium. Exercised console setup with synthetic data, restricted login, published kit, standby preference, item and activity creation, equipment rate change from 80 to 100 and a 575.00 total. Checked CSV and actual PDF text, including project and total, with script/check_pilot.py. Compared both downloads byte for byte after restart and a fresh restore plus release replay. Retention of one pruned an older snapshot. Invalid snapshot and unwritable destination tests failed safely. Rails printed a libvips warning on this host without the system library. The installer requests libvips and Poppler.
+
+Passed 190 RSpec examples, 17 grid tests, three unchanged golden fixtures, restricted SQL/request/file/job/MCP checks, JS and CSS builds, RuboCop, Brakeman, bundler-audit and Yarn audit. An earlier Puppeteer dependency set had six advisories. The final lock audited clean. The upgraded browser initially printed a blocked-domain page despite a valid PDF signature. Grover now uses a loopback display URL with explicit UTF-8 HTML and restricted content. Both setup and browser tests check extracted text.
+
+Next atomic task is a clean physical Windows 11 x64 run of the full checklist. Neither Windows nor the Debian package bootstrap was executed here. Existing dependency provisioning differs from a clean WSL installation. Keep synthetic data until verification passes. Backup runs at graceful shutdown and before updates. Abrupt exits can skip snapshots. See TENANCY.md for existing installation migration gates.
+
+## M6.3 — Company isolation and estimate inputs
+
+Started from master `b54f48a` on `feat/m6-trust-boundary`. All data used for verification was synthetic in a disposable local PostgreSQL 16 cluster. No production access, deployment or merge.
+
+Before changes, loading the Ruby schema installed zero policies. After installing the original policies a restricted login could read both fictional companies without a tenant, including after an autocommitted local setting expired. An explicitly bound transaction read only the selected bid but accepted a revision referencing the other company's bid. The original table list also omitted crew members.
+
+The primary SQL structure now contains 32 forced tenant policies, three owner-only lookup policies and 48 paired foreign keys. Web requests, Cable authentication, Assist jobs, file metadata, reset mail and MCP use transaction-bound access. The restricted-login script is part of CI. See [company isolation and recovery](https://github.com/ALCARLnation/Depo/blob/9c26c0f/docs/TENANCY.md) for the separate release step, required role grants, backup and restore procedure, and operational limits.
+
+Shared input validation covers decimal precision and sign, positive quantities, strict identifiers, CSV and grid rollback, kit rates and approval selections. The workstation design, calculation engine, kit versioning, review gates and golden fixtures remain in place.
+
+Local gates passed with 190 RSpec examples, 17 JS tests, three byte-unchanged golden fixtures, JS and CSS builds, RuboCop, Brakeman, bundler-audit and Yarn audit. Chromium passed both workstation and authoring scripts using the restricted login. The two-company runner passed on fresh SQL initialization, migration replay, an upgrade with existing synthetic sessions and attached files from master, and a populated dump restored under a non-superuser owner. A non-superuser owner also prepared and seeded a fresh database. The test PDF renderer remains stubbed. A PostgreSQL 17 dump client was used locally with its unsupported transaction_timeout setting omitted for PostgreSQL 16.
+
+Next atomic task is to write a transition matrix and failing contract tests for explicit submission and award of an immutable revision. Current exports use frozen state alone for winning-budget labels. Preserve existing format compatibility while designing the transition. Rehearse preflight on approved data before any future rollout. Legacy jobs without tenant IDs, old reset links, and files without a verified owner need operator attention.
