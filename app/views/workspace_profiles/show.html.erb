@@ -1,11 +1,41 @@
 <% content_for :title, "Workspace" %>
 
 <h1 class="mb-2 text-2xl font-semibold">Workspace profile</h1>
-<p class="mb-6 text-slate-600">Company → Division → User inheritance. Command bar emits validated JSON Patches.</p>
+<p class="mb-6 text-slate-600">Company → Division → User inheritance. Command bar emits validated JSON Patches with preview and instant undo.</p>
 
 <section class="mb-8 rounded border border-slate-200 bg-white p-4">
-  <h2 class="mb-2 text-lg font-medium">Resolved settings</h2>
-  <pre class="overflow-x-auto text-xs"><%= JSON.pretty_generate(@resolved) %></pre>
+  <h2 class="mb-2 text-lg font-medium">Active layers</h2>
+  <% if @layers.any? %>
+    <ul class="mb-3 space-y-1 text-sm">
+      <% @layers.each do |layer| %>
+        <li>
+          <span class="font-medium"><%= layer["scope"] %></span>
+          <% if layer["division_key"].present? %>
+            <span class="text-slate-500">· <%= layer["division_key"] %></span>
+          <% end %>
+          <% if layer["user_id"].present? %>
+            <span class="text-slate-500">· user #<%= layer["user_id"] %></span>
+          <% end %>
+          <span class="font-mono text-xs text-slate-400">#<%= layer["id"] %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mb-3 text-sm text-slate-500">No profiles yet — run <code>bin/rails demo:seed</code> or save prefs via the command bar.</p>
+  <% end %>
+  <p class="mb-4 text-sm text-slate-600">
+    <% if @division_key.present? %>
+      Viewing as division <code class="text-slate-800"><%= @division_key %></code>
+      · <%= link_to "Clear division", workspace_profile_path, class: "underline" %>
+    <% else %>
+      <%= link_to "View as Highway division",
+            workspace_profile_path(division_key: Seeds::DemoWorkspace::DEMO_DIVISION_KEY),
+            class: "underline" %>
+      (adds division layer when seeded)
+    <% end %>
+  </p>
+  <h3 class="mb-2 text-sm font-medium text-slate-700">Resolved settings</h3>
+  <pre class="overflow-x-auto text-xs"><%= JSON.pretty_generate(@resolved["settings"]) %></pre>
 </section>
 
 <section class="rounded border border-slate-200 bg-white p-4">
@@ -13,6 +43,25 @@
   <p class="mb-3 text-sm text-slate-500">Examples: “Hide standby rate columns”, “Highlight any activity where production is &gt;15% off company kit default”, “Map Ctrl+D to duplicate”.</p>
   <%= form_with url: command_workspace_profile_path, method: :post, class: "flex flex-wrap gap-2" do %>
     <input type="text" name="command" required placeholder="Describe a workspace preference…" class="min-w-[20rem] flex-1 rounded border border-slate-300 px-3 py-2 text-sm" />
-    <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-sm text-white">Preview &amp; apply</button>
+    <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-sm text-white">Preview</button>
+  <% end %>
+
+  <% if @pending_command.present? %>
+    <div class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm">
+      <p class="font-medium text-amber-900">Pending preview</p>
+      <p class="mt-1 text-amber-800"><%= @pending_command["command"] %></p>
+      <p class="mt-1 font-mono text-xs text-amber-900"><%= @pending_command["preview"] %></p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <%= button_to "Apply", apply_command_workspace_profile_path, method: :post, class: "rounded bg-emerald-800 px-3 py-1.5 text-sm text-white" %>
+        <%= button_to "Discard", discard_command_workspace_profile_path, method: :post, class: "rounded border border-slate-300 bg-white px-3 py-1.5 text-sm" %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @rollback_available %>
+    <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+      <span class="text-slate-600">Last apply can be undone.</span>
+      <%= button_to "Undo last apply", rollback_workspace_profile_path, method: :post, class: "rounded border border-slate-300 bg-white px-3 py-1.5 text-sm" %>
+    </div>
   <% end %>
 </section>

@@ -10,21 +10,26 @@ module EstimateAssist
 
     def initialize(run, suggestion_index, by, bid_item_id)
       @run = run
-      @index = suggestion_index.to_i
+      @index = Integer(suggestion_index.to_s, 10)
+      raise ArgumentError, "invalid suggestion index" if @index.negative?
       @by = by
       @bid_item_id = bid_item_id
       @revision = run.bid_revision
     end
 
     def call!
+      @run.with_review_lock(by: @by) do |revision|
+        raise Bids::FrozenError, "revision is frozen" if revision.frozen? || !revision.draft?
+
+        apply!(revision)
+      end
+    end
+
+    private
+
+    def apply!(revision)
       raise ArgumentError, "run must be draft_from_similar" unless @run.run_type == "draft_from_similar"
-      raise ArgumentError, "run must be completed" unless @run.completed?
-
-      prev_tenant = Current.tenant
-      Current.tenant = @run.tenant
-      @revision = BidRevision.unscoped_for_tenant(@run.tenant).find(@run.bid_revision_id)
-      raise Bids::FrozenError, "revision is frozen" if @revision.frozen_at.present?
-
+      @revision = revision
       suggestion = Array(@run.suggestions)[@index]
       raise ArgumentError, "suggestion not found" if suggestion.blank?
       raise ArgumentError, "suggestion already applied" if suggestion["applied_at"].present?
@@ -53,15 +58,11 @@ module EstimateAssist
         )
         item
       end
-    ensure
-      Current.tenant = prev_tenant
     end
-
-    private
 
     def resolve_target_item!(suggestion)
       if @bid_item_id.present?
-        item = @revision.bid_items.find(@bid_item_id)
+        item = @revision.bid_items.find(EstimateInput.id(@bid_item_id))
         raise ArgumentError, "target item must be direct" unless item.direct?
 
         return item

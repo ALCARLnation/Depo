@@ -17,11 +17,8 @@ module TenantHelpers
   end
 
   def as_tenant(tenant)
-    prev = Current.tenant
-    Current.tenant = tenant
-    yield
-  ensure
-    Current.tenant = prev
+    actor = Current.session if Current.tenant == tenant
+    Current.set(tenant: tenant, session: actor) { yield }
   end
 
   def sign_in_as(user)

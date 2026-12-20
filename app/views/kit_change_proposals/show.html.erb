@@ -22,18 +22,79 @@
 
 <section class="mb-6">
   <h2 class="mb-2 font-medium">Domain-language diff</h2>
-  <ul class="list-disc space-y-1 pl-5 text-sm">
-    <% @proposal.preview_rows.each do |row| %>
-      <li><%= row %></li>
+  <% rows = @proposal.side_by_side_rows %>
+  <% if @proposal.open? && Current.user&.admin? && rows.size > 1 %>
+    <p class="mb-2 text-sm text-slate-500">Uncheck ops to skip them (partial approve). Skipped ops are recorded; only checked ops publish.</p>
+    <%= form_with url: approve_kit_change_proposal_path(@proposal), method: :post, class: "space-y-4" do %>
+      <%= hidden_field_tag :select_ops, "1" %>
+      <% rows.each_with_index do |row, idx| %>
+        <div class="rounded border border-slate-200 bg-white p-3 text-sm">
+          <label class="mb-2 flex items-start gap-2 font-medium">
+            <input type="checkbox" name="op_indices[]" value="<%= idx %>" id="op_<%= idx %>" checked class="mt-1" />
+            <span><%= row["label"] %></span>
+          </label>
+          <table class="mt-2 w-full text-left text-xs">
+            <thead class="text-slate-500">
+              <tr>
+                <th class="py-1 pr-3 font-medium">Field</th>
+                <th class="py-1 pr-3 font-medium">Before</th>
+                <th class="py-1 font-medium">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% Array(row["changes"]).each do |change| %>
+                <tr class="border-t border-slate-100">
+                  <td class="py-1 pr-3 font-mono"><%= change["field"] %></td>
+                  <td class="py-1 pr-3 font-mono text-slate-600"><%= change["before"].presence || "—" %></td>
+                  <td class="py-1 font-mono text-emerald-900"><%= change["after"].presence || "—" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+      <div class="flex flex-wrap gap-3 pt-1">
+        <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 text-sm text-white">Approve selected</button>
+      </div>
     <% end %>
-  </ul>
+    <div class="mt-3">
+      <%= button_to "Reject", reject_kit_change_proposal_path(@proposal), method: :post, class: "rounded border border-slate-300 px-3 py-1.5 text-sm" %>
+    </div>
+  <% else %>
+    <div class="space-y-3">
+      <% rows.each do |row| %>
+        <div class="rounded border border-slate-200 bg-white p-3 text-sm">
+          <p class="mb-2 font-medium"><%= row["label"] %></p>
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500">
+              <tr>
+                <th class="py-1 pr-3 font-medium">Field</th>
+                <th class="py-1 pr-3 font-medium">Before</th>
+                <th class="py-1 font-medium">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% Array(row["changes"]).each do |change| %>
+                <tr class="border-t border-slate-100">
+                  <td class="py-1 pr-3 font-mono"><%= change["field"] %></td>
+                  <td class="py-1 pr-3 font-mono text-slate-600"><%= change["before"].presence || "—" %></td>
+                  <td class="py-1 font-mono text-emerald-900"><%= change["after"].presence || "—" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+    <% if @proposal.open? && Current.user&.admin? %>
+      <div class="mt-4 flex gap-3">
+        <%= button_to "Approve", approve_kit_change_proposal_path(@proposal), method: :post %>
+        <%= button_to "Reject", reject_kit_change_proposal_path(@proposal), method: :post %>
+      </div>
+    <% end %>
+  <% end %>
 </section>
 
-<% if @proposal.open? && Current.user&.admin? %>
-  <div class="flex gap-3">
-    <%= button_to "Approve", approve_kit_change_proposal_path(@proposal), method: :post %>
-    <%= button_to "Reject", reject_kit_change_proposal_path(@proposal), method: :post %>
-  </div>
-<% elsif @proposal.status == "approved" && Current.user&.admin? %>
+<% if @proposal.status == "approved" && Current.user&.admin? %>
   <%= button_to "Revert (inverse ops)", revert_kit_change_proposal_path(@proposal), method: :post %>
 <% end %>

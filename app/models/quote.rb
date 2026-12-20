@@ -2,6 +2,9 @@
 
 class Quote < ApplicationRecord
   include TenantScoped
+  include EstimateValues
+
+  estimate_values :amount
 
   STATUSES = %w[invited received awarded rejected].freeze
 
@@ -15,10 +18,23 @@ class Quote < ApplicationRecord
 
   scope :awarded, -> { where(status: "awarded") }
   scope :received, -> { where(status: "received") }
+  scope :expired, -> {
+    where.not(valid_until: nil).where("valid_until < ?", Date.current)
+      .where(status: %w[received invited])
+  }
 
-  def award!(replace_self_perform: false)
-    Quotes::Award.call!(quote: self, replace_self_perform: replace_self_perform)
+  def expired?
+    valid_until.present? && valid_until < Date.current && status.in?(%w[received invited])
   end
+
+  def award!(replace_self_perform: false, decision_reason: nil)
+    Quotes::Award.call!(
+      quote: self,
+      replace_self_perform: replace_self_perform,
+      decision_reason: decision_reason
+    )
+  end
+
 
   def reject!(reason:)
     update!(status: "rejected", decision_reason: reason, replaces_self_perform: false)

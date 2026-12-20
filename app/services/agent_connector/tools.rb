@@ -59,7 +59,7 @@ module AgentConnector
       raise AgentConnector::Error, "revision is frozen" if revision.frozen?
 
       preview = nil
-      BidRevision.transaction do
+      revision.with_lock(requires_new: true) do
         Calc::Engine.recalculate!(revision)
         summary = revision.reload.bid_summary
         preview = {
@@ -135,8 +135,8 @@ module AgentConnector
     end
 
     def find_revision!(tenant, id)
-      BidRevision.unscoped_for_tenant(tenant).find(id)
-    rescue ActiveRecord::RecordNotFound
+      BidRevision.unscoped_for_tenant(tenant).find(EstimateInput.id(id))
+    rescue ActiveRecord::RecordNotFound, ArgumentError
       raise AgentConnector::Error, "bid_revision not found in tenant"
     end
   end

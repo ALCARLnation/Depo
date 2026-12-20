@@ -40,9 +40,11 @@ class AgentConnectorSettingsController < ApplicationController
   end
 
   def revoke_token
-    token = Current.tenant.agent_tokens.find(params[:id])
+    token = Current.tenant.agent_tokens.find(EstimateInput.id(params[:id]))
     token.revoke!
     AuditEvent.record!(action: "agent_token.revoked", auditable: token)
     redirect_to agent_connector_settings_path, notice: "Token revoked."
+  rescue ArgumentError
+    head :not_found
   end
 end

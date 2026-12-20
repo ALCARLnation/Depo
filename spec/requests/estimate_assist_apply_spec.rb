@@ -33,7 +33,7 @@ RSpec.describe "EstimateAssist apply suggestion", type: :request do
         input: { "query" => "Earthwork" },
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
     end
 

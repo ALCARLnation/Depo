@@ -21,7 +21,7 @@ class EstimateAssistRun < ApplicationRecord
   def dismissed? = status == "dismissed"
 
   def enqueue!
-    EstimateAssistRunJob.perform_later(id)
+    EstimateAssistRunJob.perform_later(id, tenant_id: tenant_id)
   end
 
   def perform!
@@ -39,23 +39,41 @@ class EstimateAssistRun < ApplicationRecord
     )
     self
   rescue StandardError => e
+    record_failure!(e)
+    raise
+  end
+
+  def record_failure!(e)
     update!(status: "failed", error_message: e.message, completed_at: Time.current)
     AuditEvent.record!(
       action: "estimate_assist_run.failed",
       auditable: self,
       payload: { run_type: run_type, error: e.message }
     )
-    raise
+  end
+
+  def with_review_lock(by:)
+    raise ActiveRecord::RecordNotFound unless Current.tenant&.id == tenant_id && by.tenant_id == tenant_id
+    raise ArgumentError, "Estimator access required" unless by.estimate_writer?
+
+    revision = BidRevision.find(bid_revision_id)
+    revision.with_lock do
+      lock!
+      raise ArgumentError, "run must be completed" unless completed?
+      yield revision
+    end
   end
 
   def dismiss!(by:)
-    update!(status: "dismissed")
-    AuditEvent.record!(
-      action: "estimate_assist_run.dismissed",
-      auditable: self,
-      user: by,
-      payload: { run_type: run_type }
-    )
+    with_review_lock(by: by) do
+      update!(status: "dismissed")
+      AuditEvent.record!(
+        action: "estimate_assist_run.dismissed",
+        auditable: self,
+        user: by,
+        payload: { run_type: run_type }
+      )
+    end
     self
   end
 end

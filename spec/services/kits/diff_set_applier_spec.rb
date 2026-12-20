@@ -82,4 +82,43 @@ RSpec.describe Kits::DiffSet::Applier do
       expect(proposal.errors[:rationale]).to be_present
     end
   end
+
+  it "partially approves selected ops and records skipped ops" do
+    as_tenant(tenant) do
+      dz = kit.resources.find_by!(code: "DZ-01")
+      trk = kit.resources.find_by!(code: "TRK-01")
+      proposal = KitChangeProposal.create!(
+        tenant: tenant,
+        base_kit_revision: kit,
+        author_type: "ai_agent",
+        title: "Multi rate bump",
+        rationale: "Vendor sheet",
+        diff_set: [
+          {
+            "op" => "update_resource_rate",
+            "code" => "DZ-01",
+            "operating_rate" => "72.0000",
+            "before_operating_rate" => dz.operating_rate.to_s("F")
+          },
+          {
+            "op" => "update_resource_rate",
+            "code" => "TRK-01",
+            "operating_rate" => "48.0000",
+            "before_operating_rate" => trk.operating_rate.to_s("F")
+          }
+        ]
+      )
+
+      new_kit = proposal.approve!(by: admin, op_indices: [ 0 ])
+      proposal.reload
+
+      expect(proposal.status).to eq("approved")
+      expect(proposal.diff_set.size).to eq(1)
+      expect(proposal.diff_set.first["code"]).to eq("DZ-01")
+      skipped = proposal.evidence_refs.detect { |r| r["source"] == "partial_approve" }
+      expect(skipped["skipped_ops"].map { |op| op["code"] }).to eq([ "TRK-01" ])
+      expect(new_kit.resources.find_by!(code: "DZ-01").operating_rate).to eq(BigDecimal("72.0000"))
+      expect(new_kit.resources.find_by!(code: "TRK-01").operating_rate).to eq(trk.operating_rate)
+    end
+  end
 end

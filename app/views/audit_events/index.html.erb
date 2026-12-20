@@ -1,0 +1,60 @@
+<% content_for :title, "Audit trail" %>
+
+<h1 class="mb-2 text-2xl font-semibold">Audit trail</h1>
+<p class="mb-6 text-slate-600">Immutable tenant events (kit publish, DiffSet approve/revert, freezes, exports, Assist). Newest 100.</p>
+
+<%= form_with url: audit_events_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-2" do %>
+  <div>
+    <label class="block text-xs font-medium text-slate-500" for="action_name">Action</label>
+    <select name="action_name" id="action_name" class="mt-1 rounded border border-slate-300 px-2 py-1.5 text-sm">
+      <option value="">All actions</option>
+      <% @known_actions.each do |action| %>
+        <option value="<%= action %>" <%= "selected" if action == @action_filter %>><%= action %></option>
+      <% end %>
+    </select>
+  </div>
+  <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 text-sm text-white">Filter</button>
+<% end %>
+
+<% if @events.any? %>
+  <div class="overflow-x-auto rounded border border-slate-200 bg-white">
+    <table class="min-w-full text-left text-sm">
+      <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-3 py-2">When</th>
+          <th class="px-3 py-2">Action</th>
+          <th class="px-3 py-2">Actor</th>
+          <th class="px-3 py-2">Auditable</th>
+          <th class="px-3 py-2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @events.each do |event| %>
+          <tr class="border-b border-slate-100">
+            <td class="whitespace-nowrap px-3 py-2 text-slate-600"><%= event.created_at.utc.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
+            <td class="px-3 py-2 font-medium"><%= event.action %></td>
+            <td class="px-3 py-2 text-slate-600">
+              <% if event.user %>
+                <%= event.user.name %>
+              <% elsif event.agent_token_id %>
+                agent_token #<%= event.agent_token_id %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+            <td class="px-3 py-2 text-slate-600">
+              <% if event.auditable_type.present? %>
+                <%= event.auditable_type %> #<%= event.auditable_id %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+            <td class="px-3 py-2"><%= link_to "View", audit_event_path(event), class: "text-emerald-800 underline" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="text-slate-500">No audit events yet.</p>
+<% end %>

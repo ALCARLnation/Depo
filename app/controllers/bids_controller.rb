@@ -4,7 +4,7 @@ class BidsController < ApplicationController
   before_action :require_estimator!, only: %i[ new create ]
 
   def index
-    @bids = Bid.order(updated_at: :desc)
+    @bids = Bid.includes(bid_revisions: :bid_summary).order(updated_at: :desc)
   end
 
   def show
@@ -18,7 +18,7 @@ class BidsController < ApplicationController
   end
 
   def create
-    kit = KitRevision.published.find(params.require(:bid)[:kit_revision_id])
+    kit = KitRevision.published.find(EstimateInput.id(params.require(:bid)[:kit_revision_id]))
     @bid = Bids::Creator.call!(
       tenant: Current.tenant,
       name: params.require(:bid)[:name],
@@ -32,13 +32,5 @@ class BidsController < ApplicationController
     @kits = KitRevision.published.order(version: :desc)
     flash.now[:alert] = e.message
     render :new, status: :unprocessable_entity
-  end
-
-  private
-
-  def require_estimator!
-    return if Current.user&.admin? || Current.user&.estimator?
-
-    redirect_to root_path, alert: "Estimator access required."
   end
 end

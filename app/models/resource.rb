@@ -2,6 +2,9 @@
 
 class Resource < ApplicationRecord
   include TenantScoped
+  include EstimateValues
+
+  estimate_values :base_rate, :operating_rate, :ownership_rate, :standby_rate
 
   RESOURCE_CLASSES = %w[labor equipment material subcontract trucking other].freeze
 

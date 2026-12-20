@@ -4,6 +4,476 @@ Log tradeoffs and locked choices made during build. Newest first.
 
 ---
 
+## M6.3 — Bind company access to a database transaction
+
+Use primary PostgreSQL structure dumps, forced row policies and paired tenant foreign keys alongside Rails scopes. Preserve Ruby schema files for Solid Queue, Cache and Cable. Record the historical policy migration independently of mutable application code so a clean migration replay works. Never silently remove policies on rollback. Apply explicit runtime privileges separately since structure dumps omit deployment-specific grants. The container cannot migrate on web startup. No production demo seeds.
+
+Resolve a single routing ID through exact owner functions, then authenticate within a transaction bound to both company and PostgreSQL transaction ID. This adds an assigned transaction ID to reads and holds a connection through rendering. Measure pool occupancy, long requests and transaction churn before scaling. Scope a background job before fetching records and recheck permissions. Savepoints roll back failed tools, partial approvals and analyzer writes. File metadata has explicit ownership, with generated foreign keys for the two supported attachment parents. Unknown file ownership stops migration.
+
+Validate raw numbers before Active Record coercion. Retain the existing numeric scales, BigDecimal math and financial rounding boundaries. Approval indices must be canonical and an empty form selection cannot authorize all operations. Pin transitive minimatch 11.0.17 after Yarn reported denial-of-service advisories on 9.0.9. Linaria requests major 9 so Yarn issues a resolution warning. Builds, browser tests and audit passed on Node 22. Revisit the override when Linaria supports the patched range.
+
+Defer lifecycle changes and canonical identities. Separate immutable snapshots, submission and owner award in the next contract. Use stable tenant-keyed Project and WorkScope records with explicit historical mappings later. See [recovery and lifecycle design](TENANCY.md).
+
+## 2026-12-16 — Post-M5: Hub Assist direct links
+
+**Decision:** Keep the Assist index as step 3 and add steps 3a–3d for the four completed Assist run types. For each type, select the newest completed run on the selected demo revision with the corresponding walkthrough suggestion; omit unavailable links.
+
+**Why:** Removes demo navigation guesswork without changing run creation, suggestion application, permissions, calculation or golden fixtures.
+
+**Consequence:** Dashboard links are read-only navigation, scoped to the demo tenant and revision; the index remains available after dismissal or when a run is missing. WebAuthn remains deferred.
+
+---
+
+## 2026-12-15 — Post-M5: Duplicate activity toolbar button
+
+**Decision:** Next slice after company/division WorkspaceProfile seed is a **Duplicate activity** toolbar button next to Insert assembly. Calls the existing duplicate API / selection helper (same path as Ctrl+D); still gated on workspace hotkey mapping + selection + non-frozen.
+
+**Why:** DEMO step 0b led with Ctrl+D, but the toolbar only exposed Insert assembly — demos had to discover a hotkey. Highest remaining grid walkthrough reliability polish after Workspace layers (#64); ranks above Hub Assist multi-link (estimator UX vs meta links). No Calc/golden/WebAuthn.
+
+**Consequence:** DEMO step 0b; Stimulus `duplicateActivity` → `__bidGridDuplicateActivity`.
+
+---
+
+## 2026-12-15 — Post-M5: Seed Company/Division WorkspaceProfile layers
+
+**Decision:** Next slice after duration_hours is seed **company** + **highway division** WorkspaceProfiles alongside the estimator user layer — company owns `hidden_columns` (standby), division owns `conditional_highlights` (prod >10% off kit), user keeps `hotkeys` (Ctrl+D). Workspace show lists active layers and links `?division_key=highway`.
+
+**Why:** Architecture already defines Company → Division → User; demo only seeded user, so inheritance was invisible. Highest demo polish after Duration hrs without Calc/golden/WebAuthn. Division highlights stay off the default grid until the highway link is used.
+
+**Consequence:** DEMO step 0; re-seed fills blank keys only (estimator edits survive). Legacy user profiles that still hold hide/highlight keys remain valid overlays.
+
+---
+
+## 2026-12-15 — Post-M5: Editable duration_hours grid column
+
+**Decision:** Next slice after hub DiffSet dual-link is expose **`duration_hours` (Duration hrs)** as an editable activity column. Calc `fixed_hours` already reads it; BatchPatch/COLUMNS/grid did not.
+
+**Why:** Same backend-ready / UI dead-end class as Util/Waste / use_standby. DEMO-Z$ and fuel-standby rows are `fixed_hours` — estimators could not demo duration scaling from the grid. No Calc formula or golden expected-value changes; WebAuthn deferred.
+
+**Consequence:** DEMO step 0b; doubling Duration hrs doubles equipment extended cost on fixed_hours activities.
+
+---
+
+## 2026-12-15 — Post-M5: Hub DiffSet dual-link (rebase + partial approve)
+
+**Decision:** Next slice after rationale_tags is split Dashboard DiffSet hub into **2** (EX-336 rebase banner) and **2b** (quote_parse multi-op DZ-01/TRK-01 → Approve selected).
+
+**Why:** Hub step 2 previously linked only EX-336 while DEMO also demos partial approve on the multi-op proposal — demos still hunted Assist → Open KitChangeProposal. Pure demo polish; no Calc/golden/WebAuthn.
+
+**Consequence:** `Demo::WalkthroughHub` resolves both open proposals by title; DEMO steps 2 / 2b.
+
+---
+
+## 2026-12-15 — Post-M5: Rate-override rationale_tags capture
+
+**Decision:** Next slice after DiffSet rebase seed is complete Architecture §10.2 **rationale_tags** on rate overrides — BatchPatch/EDITABLE/COLUMNS + grid Tags column; >10% override prompt offers optional note then optional comma-separated tags (`wet_soil`, `tight_access`, …). Skip prompt when note **or** tags already present.
+
+**Why:** Schema + ApplySimilar already wrote tags; grid only captured `rationale_note`. Ranks above hub quote_parse dual-link (domain “why” vs meta links). No Calc/golden/WebAuthn.
+
+**Consequence:** DEMO step 0b; tags normalize to lowercase snake tokens.
+
+---
+
+## 2026-12-15 — Post-M5: Seed DiffSet rebase warning (EX-336 behind HEAD)
+
+**Decision:** Next slice after sign-in personas is seed the open EX-336 DiffSet **behind published HEAD** so the amber rebase banner demos one-click. Open proposal is created before the kit-upgrade EX-336 HEAD bump; legacy seeds that opened after the bump get a lasting **DZ-01** HEAD bump (`REBASE_BUMP_TITLE`) so EX-336 DiffSet content stays intact.
+
+**Why:** Architecture Tier A + DEMO step 2 already advertise the banner; UI existed but seed always based the open proposal on current HEAD. No Calc/golden/WebAuthn.
+
+**Consequence:** DEMO step 2 + hub DiffSet hint; re-seed is idempotent (approved rebase bump, open count unchanged).
+
+---
+
+## 2026-12-15 — Post-M5: Demo sign-in persona quick-fills
+
+**Decision:** Next slice after Dashboard walkthrough hub is **persona quick-fill links** on `/session/new` when `demo-civil` exists — Estimator / Admin / Viewer prefill `tenant_slug` + email; shared password shown for paste.
+
+**Why:** Hub removes post-login hunting; first-mile still required typing slug/email/password from DEMO.md. Highest remaining demo friction without Calc/golden or WebAuthn risk. Hidden when demo tenant absent.
+
+**Consequence:** `Demo::SignInPersonas` + session form strip; DEMO Sign-in section updated.
+
+---
+
+## 2026-12-15 — Post-M5: Dashboard demo walkthrough hub
+
+**Decision:** Next slice after zero_dollar Assist seed is a **Demo walkthrough** section on the Dashboard for `demo-civil` — numbered deep-links matching `docs/DEMO.md` (workspace, grid, kit upgrade, DiffSet, Assist, quotes, summary, Audit for admins, viewer hint).
+
+**Why:** Seed prints URLs to stdout; demos still hunted paths after sign-in. Hub ranks above WebAuthn as pure demo polish with no Calc/golden risk. Hidden for non-demo tenants.
+
+**Consequence:** `Demo::WalkthroughHub` + root Dashboard; `demo:seed` prints `dashboard: /`.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed zero_dollar Assist item
+
+**Decision:** Next slice after Util/Waste grid columns is seed a **$0 direct BidItem** (`DEMO-Z$`) with an activity (no resources) so OutlierAuditor flags `zero_dollar_item` and Open-in-grid is one-click. Position first so pro_rata spread remainder stays on haul directs.
+
+**Why:** Auditor + Open-in-grid already work; demo outlier seed never produced a $0 direct. Ranks above Dashboard hub (domain Assist gap vs meta links). No Calc formula / golden fixture edits; WebAuthn deferred.
+
+**Consequence:** DEMO step 3; re-seed recreates outlier_scan when the suggestion was missing.
+
+---
+
+## 2026-12-15 — Post-M5: Editable utilization_factor + waste_pct grid columns
+
+**Decision:** Next slice after winning-budget CSV enrichment is expose **`utilization_factor` (Util) and `waste_pct` (Waste %)** as editable grid columns on resource rows. BatchPatch + Calc already consume them; COLUMNS / BidGridApp did not.
+
+**Why:** Same backend-ready / UI dead-end class as use_standby (#53). Estimators could not demo crew utilization or material waste from the grid. No Calc formula or golden expected-value changes.
+
+**Consequence:** DEMO step 0b; halving Util halves equipment extended cost via existing Calc path.
+
+---
+
+## 2026-12-15 — Post-M5: Winning-budget CSV enrichment
+
+**Decision:** Next slice after Assist rate-sheet sample is enrich **`Bids::CsvExporter`** to Ops/PM parity with JSON (#46): `export_kind` / `winning_budget` meta, summary totals, and per-item `spread_allocation` / sold / balanced columns; rename frozen download to “Export winning budget CSV”.
+
+**Why:** Architecture §2 asks for frozen winning-budget CSV/**JSON**; JSON landed, CSV stayed a thin hierarchy dump. Completes the Ops escape hatch without Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO step 5 exports both formats; draft filenames stay `*-estimate.csv`.
+
+---
+
+## 2026-12-15 — Post-M5: Assist sample rate-sheet CSV download
+
+**Decision:** Next slice after use_standby grid column is **Download sample rate sheet** on the Assist quote_parse form — serve existing `demo_rate_sheet.csv` (DZ-01/TRK-01) via `GET …/estimate_assist_runs/sample_rate_sheet`.
+
+**Why:** Same dead end as owner BidItems before #51: fixture + seed exist, but live CSV upload still required hand-crafting headers. Completes the quote_parse walkthrough without Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO step 3; demos can re-run Parse without hunting the fixture path.
+
+---
+
+## 2026-12-15 — Post-M5: Editable use_standby grid column
+
+**Decision:** Next slice after Executive viewer seed is expose **`use_standby` as an editable boolean column** on equipment resource rows (Architecture §3 standby path). BatchPatch + serializer already supported it; COLUMNS / BidGridApp did not.
+
+**Why:** Haul_spread demo seeds fuel-truck standby with `use_standby: true`, but the grid could not show or toggle the flag — same backend-ready / UI dead-end class as sold prices / spreads. No Calc formula or golden expected-value changes.
+
+**Consequence:** DEMO step 0b; Glide Boolean cell; effective Rate column follows standby when checked.
+
+---
+
+## 2026-12-15 — Post-M5: Seed Executive viewer login
+
+**Decision:** Next slice after sample owner BidItems CSV is seed **`viewer@demo-civil.local`** (role `viewer`) in `Seeds::DemoWorkspace` so the Architecture Executive/Auditor persona can walk read-only bids + margin summaries without an estimator account.
+
+**Why:** Roles already included `viewer`; writers gate mutations; DEMO only listed admin + estimator. Completes the Executive wedge after #48 margins / #47 Audit (Audit remains admin-only). No Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO credentials + step 7; re-seed is idempotent.
+
+---
+
+## 2026-12-15 — Post-M5: Sample owner BidItems CSV download
+
+**Decision:** Next slice after Bid Summary spreads is a **Download sample CSV** next to Import owner BidItems — static fixture `demo_owner_bid_items.csv` (alternate curb/striping rows) served via `GET …/sample_owner_items`.
+
+**Why:** Architecture M3 CSV import was live but demos still had to hand-craft headers; only rate-sheet/PDF fixtures existed. Alternates keep import from mutating the haul_spread direct totals. No Calc/golden or WebAuthn risk.
+
+**Consequence:** DEMO step 0b; import of the sample adds two `alternate` BidItems.
+
+---
+
+## 2026-12-15 — Post-M5: Bid Summary spread allocations
+
+**Decision:** Next slice after DiffSet side-by-side is **surface indirect → direct spread allocations** on Bid Summary (method + source indirects + per-direct Direct / Spread / Rolled base), with matching read-only grid **Spread** column and JSON export fields. Display existing Calc decimals as strings — do not change `allocate_spreads!` or goldens.
+
+**Why:** Demo golden `mass_earthwork_haul_spread` and Architecture §3/§7 center on spreads; Summary only showed lump Indirect. Same “backend ready, UI dead end” class as sold prices. Highest remaining demo polish without Calc/golden or WebAuthn risk.
+
+**Consequence:** Summary walkthrough step 5 shows haul/traffic/fuel absorption; grid Spread column + winning-budget JSON carry the same strings.
+
+---
+
+## 2026-12-15 — Post-M5: DiffSet side-by-side domain diff
+
+**Decision:** Next slice after bid list margins is **domain-language side-by-side Before/After** on `KitChangeProposal` show via `Kits::DiffSet.side_by_side` (Architecture Tier A Review UX). Keep string `preview` for audits.
+
+**Why:** Partial approve (#45) + quote_parse multi-op seed made DiffSet demos live, but review was still a single-line list. Side-by-side matches Architecture copy without Calc/golden or WebAuthn risk.
+
+**Consequence:** Proposal show renders Field / Before / After tables; multi-op checkboxes wrap each op card.
+
+---
+
+## 2026-12-15 — Post-M5: Bid list margin summaries
+
+**Decision:** Next slice after AuditEvent viewer is **total + margin on the Bids index** from each bid’s latest `BidSummary` (Architecture Executive “read-only bid list, margin summaries”).
+
+**Why:** Audit trails landed; bid list still showed only name/status. Closes the Executive persona MVP wedge without Calc/golden or WebAuthn risk.
+
+**Consequence:** `/bids` table shows Total and Margin %; DEMO step 7.
+
+---
+
+## 2026-12-15 — Post-M5: Admin AuditEvent viewer
+
+**Decision:** Next slice after winning-budget JSON export is a **read-only admin Audit trail** (`/audit_events`) listing recent immutable `AuditEvent`s with action filter + detail payload view.
+
+**Why:** Architecture Executive/Auditor persona needs revision & approval audit trails; events were write-only. Highest remaining demo polish without Calc/golden or WebAuthn risk. Admin-only (owner/admin).
+
+**Consequence:** Admin nav **Audit** → filter freezes / DiffSet / exports; demo walkthrough step 6.
+
+---
+
+## 2026-12-15 — Post-M5: Frozen winning-budget JSON export stub
+
+**Decision:** Next slice after DiffSet partial approve is **`Bids::JsonExporter`** + `GET …/export_json` — Architecture Ops/PM “frozen winning budget CSV/JSON export stub.” Draft exports as `estimate_snapshot`; frozen exports as `winning_budget`. String decimals only.
+
+**Why:** CSV export already existed; JSON was the missing half of the escape hatch. Clean demo after freeze→proposal without Calc/golden or WebAuthn risk.
+
+**Consequence:** Revision show links “Export JSON snapshot” / “Export winning budget JSON”; audit `bid_revision.json_exported`.
+
+---
+
+## 2026-12-15 — Post-M5: DiffSet partial op approval
+
+**Decision:** Next slice after command-bar rollback is **partial DiffSet approval** — multi-op proposals show per-op checkboxes; approving a subset publishes only those ops, records skipped ops in `evidence_refs`, and narrows `diff_set` so Revert matches what published.
+
+**Why:** Architecture Tier A lists partial op approval; quote_parse seed (#43) opened a multi-op DZ-01/TRK-01 proposal so the UX is demoable. No Calc/golden or WebAuthn risk.
+
+**Consequence:** Admin opens multi-op proposal → uncheck ops → Approve selected. Single-op proposals keep one-click Approve.
+
+---
+
+## 2026-12-15 — Post-M5: Command-bar preview + instant rollback
+
+**Decision:** Next slice after quote_parse seed is **true command-bar preview** (stash validated patches in session) → **Apply** / **Discard**, plus **Undo last apply** restoring a session snapshot of prior user `WorkspaceProfile.settings`.
+
+**Why:** Architecture Tier B promises preview + instant rollback; the button said “Preview & apply” but applied immediately with no undo. After prefs are seeded (#41), live command-bar demos still felt broken vs Architecture copy. No Calc/golden or WebAuthn risk.
+
+**Consequence:** Workspace → Preview → Apply (or Discard); Undo restores prior prefs for the last apply in-session.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed quote_parse Assist (multi-op KitChangeProposal)
+
+**Decision:** Next slice after unbalance rationale prompt is **seed a completed `quote_parse` Assist run** from `demo_rate_sheet.csv` (DZ-01 + TRK-01 operating rates) that opens a **multi-op** `KitChangeProposal` and leaves it `open` (do not approve).
+
+**Why:** Last Assist `run_type` with working UI/service but no demo seed or specs; CSV upload was a demo dead end. Non-EX-336 codes keep the single-op DiffSet proposal distinct and soft-unlock a later partial-approve slice. No Calc/golden or WebAuthn risk.
+
+**Consequence:** `demo:seed` prints Assist + multi-op proposal links; re-seed is idempotent when the proposal stays open.
+
+---
+
+## 2026-12-15 — Post-M5: Unbalance rationale prompt on sold >10% off balanced
+
+**Decision:** Next slice after workspace prefs seed is **non-blocking `BidSummary.unbalance_rationale` capture** when grid patches set `sold_unit_price` more than **10%** off `balanced_unit_price` (same bar as rate overrides / extreme_unbalanced), if summary rationale is blank. BatchPatch accepts `bid_summary` / `unbalance_rationale` follow-up patches.
+
+**Why:** Architecture §10.2 pins unbalance rationale on BidSummary for unbalanced adjustments; sold edits were silent while rate overrides already prompted. Closes the sold → rationale loop without Calc/golden or WebAuthn risk.
+
+**Consequence:** Editing Sold $/u >10% off balanced queues one optional prompt per batch; Cancel keeps the sold price. Demo seed still pre-fills summary notes so the summary walkthrough stays one-click.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed estimator hide-standby + production highlights
+
+**Decision:** Next slice after Ctrl+D hotkeys is **seed estimator `hidden_columns` / `conditional_highlights`** (standby hidden; production >15% off kit) alongside the existing ctrl+d mapping so DEMO step 0 is visible without typing.
+
+**Why:** Grid already honors those prefs (#30/#34); demos still required the command bar. Fill blanks only. WebAuthn still deferred.
+
+**Consequence:** Sign in as estimator → open grid with standby hidden and production highlights active out of the box.
+
+---
+
+## 2026-12-15 — Post-M5: Grid hotkeys Ctrl+D → duplicate activity
+
+**Decision:** Next slice after extreme_unbalanced is **honor workspace `hotkeys`** — expose them on grid JSON, wire Ctrl/Cmd+D when mapped to `duplicate`, and add `Bids::ActivityDuplicator` (+ grid POST). Demo seeds estimator `ctrl+d → duplicate`.
+
+**Why:** Command bar already persisted hotkeys; Architecture Tier B example advertises Ctrl+D. Same prefs-not-honored pattern as hidden_columns/highlights. No Calc/golden changes. WebAuthn still deferred.
+
+**Consequence:** Select an activity (or resource) row → Ctrl+D duplicates it under the same BidItem and recalculates. Unmapped hotkeys are ignored (status hint).
+
+---
+
+## 2026-12-15 — Post-M5: OutlierAuditor extreme_unbalanced flag
+
+**Decision:** Next slice after sold/balanced grid columns is **`extreme_unbalanced`** on OutlierAuditor when `|sold − balanced| / balanced > 10%` (same bar as rate-override rationale), with `bid_item_id` for Open-in-grid. Demo sold seed bumps to ~15% and runs before the outlier Assist seed.
+
+**Why:** Architecture Tier C lists extreme unbalanced spreads; sold prices are now editable/seeded so the flag is demoable. No Calc/golden changes. WebAuthn still deferred.
+
+**Consequence:** Assist outlier review shows extreme_unbalanced + Open in grid; re-seed refreshes the outlier run when the flag is missing.
+
+---
+
+## 2026-12-15 — Post-M5: Sold / balanced unit price on bid grid
+
+**Decision:** Next slice after Assist Open-in-grid is **expose `sold_unit_price` (editable) and `balanced_unit_price` (read-only)** on the Glide bid grid, surface `unbalanced_adjustments` on the summary bar, and seed one demo sold override so unbalance is visible without typing.
+
+**Why:** BatchPatch/Calc already track sold vs balanced; grid omitted the columns — same “backend ready, UI dead end” class as hidden_columns. Unlocks Architecture bid-balancing demos next to seeded strategy/unbalance notes. No Calc formula or golden expected-value changes.
+
+**Consequence:** Estimators can unbalance from the grid; demo seed sets one `sold_unit_price` when blank. WebAuthn still deferred.
+
+---
+
+## 2026-12-15 — Post-M5: Assist outlier Open-in-grid deep-link
+
+**Decision:** Next slice after summary notes seed is **link `zero_dollar_item` / `production_outlier` Assist suggestions** to the bid grid via `focus_activity_id` / `focus_bid_item_id` query params (select + scroll).
+
+**Why:** Architecture Tier C asks for “linking directly to the offending rows.” Expired quotes already deep-link; demo outlier seed already surfaces production outliers with ids. Closes the Assist → grid jump without Calc/golden risk. WebAuthn still deferred.
+
+**Consequence:** Assist show renders “Open in grid”; BidGridApp focuses the matching visible row once on load.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed BidSummary strategy / unbalance notes
+
+**Decision:** Next slice after Assist expired_quote deep-link is **seed `strategy_notes` / `unbalance_rationale`** on the demo BidSummary so the summary walkthrough shows executive pins without typing.
+
+**Why:** Editing UI already landed; demos still opened a blank notes form. Highest remaining demo polish without Calc/golden or WebAuthn risk. Fill blanks only so estimator edits survive re-seed.
+
+**Consequence:** `demo:seed` prints when notes are seeded; summary page shows strategy + unbalance copy out of the box. WebAuthn still deferred.
+
+---
+
+## 2026-12-15 — Post-M5: Assist expired_quote deep-link to quote package
+
+**Decision:** Next slice after production highlights is **link `expired_quote` Assist suggestions** to the QuotePackage (and quote show when `quote_id` present).
+
+**Why:** Outlier seed already flags expired Peak Range, but Assist review still required hunting the package URL. Closes Architecture “linking directly to the offending rows” for expired subs without Calc risk. WebAuthn still deferred.
+
+**Consequence:** Assist show renders “Open quote package” / “Open quote” for `expired_quote` codes.
+
+---
+
+## 2026-12-15 — Post-M5: Honor workspace production_rate highlights in grid
+
+**Decision:** Next slice after expired outlier seed is **wire `conditional_highlights` (`pct_off_kit`)** into the bid grid so command-bar “highlight production >N% off company kit” is visible.
+
+**Why:** Command bar already persisted highlights; grid ignored them (same gap as hidden_columns before #30). Kit baseline comes from the activity’s `assembled_from` assembly template production_rate. No Calc/golden changes.
+
+**Consequence:** Grid JSON includes `conditional_highlights` + per-activity `kit_production_rate`; Glide tints Prod rate cells that exceed the threshold. Activities without assembly lineage are not highlighted for `pct_off_kit`.
+
+---
+
+## 2026-12-15 — Post-M5: Demo outlier seed includes expired_quote
+
+**Decision:** After `valid_until` landed, refresh **demo `outlier_scan` seed** so a completed run includes `expired_quote` when Peak Range is expired (not only missing_mob/demob).
+
+**Why:** #32 added expiry + auditor flag, but idempotent outlier seed returned the pre-#32 run without `expired_quote`. Demos of Assist risk would miss the new story until a manual re-run.
+
+**Consequence:** Seed treats a completed outlier run as sufficient only when it has mob/demob **and** (if expired quotes exist) `expired_quote`. May create a second run once for existing demo tenants; still does not auto-apply.
+
+---
+
+## 2026-12-15 — Post-M5: Quote valid_until + expired outlier flag
+
+**Decision:** Next slice after rate-override rationale is **`Quote.valid_until`** (date) plus OutlierAuditor **`expired_quote`** suggestions for received/invited quotes past that date — Architecture §4 Tier C / Pre-Bid Risk.
+
+**Why:** Auditor already mentioned expired sub quotes but had no column. Demo Peak Range seeds as expired so award-above-low + risk scan share one story. No Calc/golden changes. WebAuthn still deferred.
+
+**Consequence:** Package UI shows Valid until / Expired; form accepts optional date; seed sets Peak Range expired and Rocky Mountain future.
+
+---
+
+## 2026-12-15 — Post-M5: Non-blocking >10% rate override rationale prompt
+
+**Decision:** Next slice after workspace grid columns is **non-blocking rationale capture** when grid patches change `production_rate` or resource rate fields by **>10%** vs the prior value — Architecture §10.2 lock.
+
+**Why:** Columns/`rationale_note` already exist; demos and audits had no prompt when estimators overrode rates. Server emits `rationale_prompts` on BatchPatch; client optionally collects a note. Edit always persists (non-blocking). No Calc/golden changes.
+
+**Consequence:** Empty cancel leaves the override saved without a note. Prompt skipped when prior value is zero/blank or rationale already present.
+
+---
+
+## 2026-12-15 — Post-M5: Honor workspace hidden_columns in bid grid
+
+**Decision:** Next slice after Assist demo seeds is **wire `WorkspaceProfiles::Resolver` `hidden_columns` into `Bids::GridSerializer`** so command-bar prefs (e.g. Hide standby) actually change the Glide grid.
+
+**Why:** Command bar already persisted `hidden_columns`, but the grid ignored them — DEMO workspace step was a dead end. Highest remaining demo polish without schema/WebAuthn/calc risk. `label` is never hidden.
+
+**Consequence:** Grid JSON columns filter per Current.user resolved workspace; payload includes `hidden_columns` for transparency. No Current.user → all columns (seeds/specs).
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed completed outlier_scan Assist run
+
+**Decision:** Next slice after draft_from_similar seed is **seed a completed `outlier_scan` Assist run** with `missing_mob` / `missing_demob` suggestions ready (**do not** auto-apply — that would mutate the golden revision).
+
+**Why:** Golden mass-earthwork demo has no mob/demob text, so ApplyOutlier is demoable after one click once a run exists. Same seed pattern as similar/prose without calc risk. WebAuthn still deferred.
+
+**Consequence:** Seed prints the outlier Assist URL; Apply mob/demob stays estimator-driven. Idempotent by completed outlier run containing those codes.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed completed draft_from_similar Assist run
+
+**Decision:** Next slice after quote PDF seed is **seed a completed `draft_from_similar` Assist run** (suggestions ready; **do not** auto-apply structure onto the golden revision).
+
+**Why:** DEMO walkthrough step 3 still required a manual Assist click; prose is already pre-applied. Past I-70 bid exists for matches. Highest demo value among remaining in-scope options without touching Calc/goldens. Auto-apply would mutate golden totals — intentionally skipped.
+
+**Consequence:** Seed prints the Assist run URL with Apply structure ready. Idempotent by completed `draft_from_similar` run on the demo revision. WebAuthn still deferred.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed quote PDF attachments + download
+
+**Decision:** Next slice after second demo quote is **attach stub PDFs** to seeded Demo Haul Subquotes and add a **quote PDF download** action (mirroring proposal artifacts).
+
+**Why:** Package table already shows a PDF column that stayed "—" after two-quote seed; demos of subcontractor comparison felt incomplete. Fixture attach is zero calc risk. Download closes the M4 attach→open loop that quote show only named.
+
+**Consequence:** Re-seed attaches PDFs when missing (including awarded/rejected). `GET …/quotes/:id/download` serves the attachment. WebAuthn still deferred.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed second quote for award-above-low
+
+**Decision:** Next slice after award `decision_reason` is **demo seed a second lower received quote** in “Demo Haul Subquotes” so award-above-low is walkthrough-ready without manual quote entry.
+
+**Why:** #25 shipped the award-above-low gate, but the seed only had one received quote — demos could not show “why not the low bidder” without setup. Same pattern as seeding applied Assist prose after ApplyProse. WebAuthn stays deferred (heavier; TOTP already covers connector MFA). No Calc/golden changes.
+
+**Consequence:** Package seeds two received quotes (low + high); awarding the high one in the UI requires a reason and auto-rejects the low. Idempotent by vendor name.
+
+---
+
+## 2026-12-15 — Post-M5: Award-above-low requires decision_reason
+
+**Decision:** Next slice after freeze→proposal is **Quotes::Award** requiring `decision_reason` when awarding a quote above lower received/invited siblings, auto-rejecting those lowers with the same reason.
+
+**Why:** Architecture locks `decision_reason` for skipping lower quotes; reject UI already existed but award-above-low did not enforce the narrative. High demo value for “why not the low bidder.” No Calc/golden changes.
+
+**Consequence:** Lowest received award stays one-click; non-lowest award forms require a reason field.
+
+---
+
+## 2026-12-15 — Post-M5: Freeze & generate proposal one-click
+
+**Decision:** Next slice after summary notes is **`freeze?then=proposal`** — one action freezes the revision and opens Generate Proposal (summary, Assist applied-prose, and proposal#new when draft).
+
+**Why:** Closes the Assist prose → freeze → PDF demo gap; estimators were bounced between pages. No Calc/golden changes.
+
+**Consequence:** Proposal form is visually disabled until frozen; freeze CTA on draft redirects back with prefills intact.
+
+---
+
+## 2026-12-15 — Post-M5: Editable BidSummary strategy / unbalance notes
+
+**Decision:** Next slice after ApplyOutlier is **summary note editing** — estimators save `strategy_notes` / `unbalance_rationale` on BidSummary from the summary page (read-only when frozen).
+
+**Why:** Architecture locks executive pins on BidSummary; fields existed but were display-only. High demo value for “why this bid” without Calc/golden risk. Notes survive recalculate (cost-only `update!`).
+
+**Consequence:** `PATCH …/update_summary`; Generate Proposal link surfaced on summary when Assist prose is present.
+
+---
+
+## 2026-12-15 — Post-M5: Apply outlier missing_mob / missing_demob
+
+**Decision:** Next slice after demo-seed ApplyProse is **EstimateAssist::ApplyOutlier** — insert lump-sum MOB/DEMOB BidItems from `outlier_scan` suggestions (not production_outlier / zero_dollar auto-fixes).
+
+**Why:** Closes another Assist → estimate loop with clear demo UX; safer than inventing production rates. No Calc::Engine / golden changes.
+
+**Consequence:** Apply marks `applied_at` + `applied_to_bid_item_id`; frozen revisions blocked via `Bids::FrozenError`.
+
+---
+
+## 2026-12-15 — Post-M5: Demo seed applies Assist proposal prose
+
+**Decision:** After MFA landed, next slice is **demo seed ApplyProse** — seed a completed `proposal_prose` Assist run and apply it onto the demo bid summary so Generate Proposal prefills out of the box.
+
+**Why:** Highest demo value among remaining in-scope options: the prose→PDF loop was shipped but required manual Assist clicks. Seed keeps goldens untouched and stays idempotent.
+
+**Consequence:** `Seeds::DemoWorkspace` prints the applied Assist run URL; re-seed does not duplicate prose runs.
+
+---
+
 ## 2026-12-15 — Post-M5: TOTP MFA for Agent Connector admin actions
 
 **Decision:** Ship **ROTP TOTP MFA** for admin Agent Connector enable + token mint (session re-confirm, 10-minute TTL). Kill Switch and token revoke stay MFA-free for emergency cutover. WebAuthn deferred.
@@ -186,3 +656,23 @@ Log tradeoffs and locked choices made during build. Newest first.
 **Decision:** Store golden estimates as **YAML** under `spec/fixtures/golden_estimates/`, with all money/qty/rate fields as **decimal strings**, plus nested `expected` rollups. A minimal RSpec suite loads fixtures and asserts arithmetic consistency (no `Calc::Engine` until M2).
 
 **Why:** Human-readable, BigDecimal-safe (no YAML float coercion if quoted), bit-for-bit gate for Milestone 2.
+
+## Post-M5 | Estimate workstation
+
+Keep the existing server-authoritative Rails revision workflows and Glide island. Use Turbo links across workflows and React views within a revision. Persist presentation preferences in validated, user-scoped browser storage to keep them independent of WorkspaceProfile patches and company policies. This gives up cross-device synchronization. The inspector shares the existing batch patch path. Documented constraints and screenshots are in [workstation](workstation/README.md).
+
+## M6.1 | Authorization and revision writes
+
+A writer is an owner, admin or estimator. Only admins offer kit upgrades or decide company proposals. Writers can resolve offers, review Assist output and open proposals. Viewer access excludes business writes, including indirect writes on summary/export reads. Personal workspace settings and audit events remain independent. Connector authentication checks the issuer's current tenant and management role.
+
+Lock the revision before each draft mutation and freeze. Lock the reviewed run or offer second, then recheck its state. Preview rollbacks require their own savepoint. Grid recalculation advances the revision timestamp inside the transaction. The workstation queues writes and sends X-Grid-Version so outdated edits receive HTTP 409. Reload after a conflict or ambiguous save. Legacy requests without a version still use row locks but cannot detect stale intent. These guards cover application paths, not raw database updates. A frozen revision can produce proposal artifacts without rewriting the source summary.
+
+Reject awarded status at quote creation so the lower-bid decision rule cannot be skipped. Keep the approved visual system, hide unavailable actions and name dialogs for keyboard and assistive technology users.
+
+## M6.2 | Native hierarchy editing and bid assumptions
+
+Use the existing Stimulus-mounted Glide workspace, a revision-scoped authoring service and the M6.1 save queue. Structural mutations require a grid version. Load parent, source, crew and quote records through the current tenant and revision or pinned kit. Save each change, recalculation and audit entry together. Tree copies use saved source records within one revision. Crew members and awarded amounts become editable estimate data with pinned lineage or a quote reference. Award decisions alone never add costs.
+
+The previous engine counted activity-priced alternates in indirects and retained allocations after removing the last indirect. Exclude alternates from the base on recalculation and clear old allocations before early returns. Frozen snapshots stay intact. Allocate overhead by direct cost or direct labor dollars, with cent rounding and a deterministic remainder. Labor spreading rejects a positive cost base with indirects and no labor basis.
+
+Profit is an additive rate on cost, independent of markup. The optional blanket tax applies to cost plus both additions before bond. This is an estimating assumption, not a jurisdiction-specific tax engine. Flat bond rates must be less than one. Standard tiers and existing schedules still use Calc::Bond. Zero-default decimal columns preserve prior assumptions. Shift splitting uses decimal division and remainder to avoid iteration proportional to duration. See [authoring](workstation/AUTHORING.md) for the independent calculation.

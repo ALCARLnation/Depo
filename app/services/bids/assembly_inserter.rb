@@ -17,6 +17,12 @@ module Bids
     end
 
     def call!
+      @revision.with_lock(requires_new: true) { perform_locked! }
+    end
+
+    private
+
+    def perform_locked!
       raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
       raise ArgumentError, "assembly kit mismatch" unless @assembly.kit_revision_id == @revision.kit_revision_id
 
@@ -33,8 +39,6 @@ module Bids
 
       GridSerializer.call(@revision.reload)
     end
-
-    private
 
     def create_activity_from_template!(tmpl, position)
       kit = @revision.kit_revision

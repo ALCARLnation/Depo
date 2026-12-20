@@ -16,6 +16,8 @@ RSpec.describe "Bid revision workflow", type: :request do
     get bid_bid_revision_path(bid, revision)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("data-controller=\"bid-grid\"")
+    expect(response.body).to include("Duplicate activity")
+    expect(response.body).to include("bid-grid#duplicateActivity")
 
     get summary_bid_bid_revision_path(bid, revision)
     expect(response).to have_http_status(:ok)

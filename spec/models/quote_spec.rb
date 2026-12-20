@@ -20,7 +20,18 @@ RSpec.describe Quote do
     end
   end
 
-  it "awards with replace-self-perform and unawards siblings in the package" do
+  it "treats past valid_until received quotes as expired" do
+    as_tenant(tenant) do
+      quote = revision.quotes.create!(
+        vendor_name: "StaleCo", amount: "1000.00", status: "received", valid_until: Date.current - 2
+      )
+      expect(quote).to be_expired
+      quote.update!(status: "awarded")
+      expect(quote).not_to be_expired
+    end
+  end
+
+  it "awards with replace-self-perform; switching to a higher quote requires a reason" do
     as_tenant(tenant) do
       pkg = revision.quote_packages.create!(tenant: tenant, name: "Pipe supply")
       a = pkg.quotes.create!(tenant: tenant, bid_revision: revision, vendor_name: "A", amount: "900.00", status: "received")
@@ -30,10 +41,32 @@ RSpec.describe Quote do
       expect(a.reload.status).to eq("awarded")
       expect(a.replaces_self_perform).to eq(true)
 
-      b.award!(replace_self_perform: false)
+      expect { b.award!(replace_self_perform: false) }.to raise_error(Quotes::Award::MissingDecisionReason)
+
+      b.award!(replace_self_perform: false, decision_reason: "A lacked bonding")
       expect(b.reload.status).to eq("awarded")
-      expect(a.reload.status).to eq("received")
+      expect(a.reload.status).to eq("rejected")
+      expect(a.decision_reason).to include("bonding")
       expect(a.replaces_self_perform).to eq(false)
+    end
+  end
+
+
+  it "requires decision_reason when awarding above a lower received quote and rejects the lower" do
+    as_tenant(tenant) do
+      pkg = revision.quote_packages.create!(tenant: tenant, name: "Haul")
+      low = pkg.quotes.create!(tenant: tenant, bid_revision: revision, vendor_name: "LowCo", amount: "800.00", status: "received")
+      high = pkg.quotes.create!(tenant: tenant, bid_revision: revision, vendor_name: "HighCo", amount: "1000.00", status: "received")
+
+      expect {
+        high.award!
+      }.to raise_error(Quotes::Award::MissingDecisionReason)
+
+      high.award!(decision_reason: "Excluded low bidder — missing traffic control")
+      expect(high.reload.status).to eq("awarded")
+      expect(high.decision_reason).to include("traffic control")
+      expect(low.reload.status).to eq("rejected")
+      expect(low.decision_reason).to include("traffic control")
     end
   end
 end

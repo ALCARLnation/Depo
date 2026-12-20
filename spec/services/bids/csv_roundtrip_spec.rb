@@ -24,6 +24,8 @@ RSpec.describe "Bids CSV import/export" do
       expect(out).to include("Mass excavate")
       expect(out).to include("1000.0000")
       expect(out.lines.first).to include("owner_item_no")
+      expect(out.lines.first).to include("spread_allocation")
+      expect(out).to include("estimate_snapshot")
     end
   end
 end

@@ -14,6 +14,18 @@ RSpec.describe "Agent Connector MCP", type: :request do
     { "jsonrpc" => "2.0", "id" => id, "method" => method, "params" => params }
   end
 
+  it "rejects previously issued tokens after an administrator becomes a viewer" do
+    tenant = create_tenant!
+    admin = create_user!(tenant: tenant, role: "admin")
+    tenant.enable_agent_connector!
+    _token, raw = as_tenant(tenant) do
+      AgentToken.mint!(name: "bot", scopes: AgentToken::ALLOWED_SCOPES, created_by_user: admin)
+    end
+    admin.update!(role: "viewer")
+    mcp_post(raw, rpc("tools/list"))
+    expect(response).to have_http_status(:unauthorized)
+  end
+
   it "rejects when connector disabled" do
     tenant = create_tenant!
     admin = create_user!(tenant: tenant, role: "admin")

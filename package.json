@@ -1,6 +1,9 @@
 {
   "name": "app",
   "private": true,
+  "resolutions": {
+    "minimatch": "11.0.17"
+  },
   "devDependencies": {
     "esbuild": "^0.28.2"
   },

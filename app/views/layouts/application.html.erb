@@ -14,29 +14,44 @@
 
   </head>
 
-  <body class="min-h-screen bg-slate-50 text-slate-900">
+  <body class="<%= authenticated? ? "studio" : "login" %> <%= "editing" if content_for?(:workstation) %>" data-profile="<%= Current.user&.id %>">
     <% if authenticated? %>
-      <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex <%= content_for?(:wide_layout) ? "max-w-7xl" : "max-w-5xl" %> items-center justify-between gap-4 px-4 py-3">
-          <div class="flex items-center gap-4">
-            <strong class="text-lg tracking-tight">Living Estimate</strong>
-            <nav class="flex gap-3 text-sm">
+      <header class="global">
+        <a href="/" class="identity"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff8000" d="M2 26 13 5h6L8 26zm9 0L22 5h7L18 26z"/><path fill="white" d="m21 26 3-6h7l-3 6z"/></svg>Living Estimate</a>
+        <%= link_to "Bids", bids_path, class: "switcher" %>
+        <% if @bid&.persisted? %>
+          <%= link_to @bid.name, bid_path(@bid), class: "project" %>
+          <% if @revision&.persisted? %><small>REV <%= @revision.revision_number %> · <%= @revision.status %></small><% end %>
+        <% end %>
+        <details class="account">
+          <summary><%= Current.user.name %> ▾</summary>
+          <nav class="fly">
+            <span><%= Current.tenant.name %> · <%= Current.user.role %></span>
               <%= link_to "Dashboard", root_path %>
               <%= link_to "Bids", bids_path %>
               <%= link_to "Workspace", workspace_profile_path %>
               <%= link_to "Kit Revisions", kit_revisions_path %>
               <%= link_to "Change Proposals", kit_change_proposals_path %>
               <% if Current.user&.admin? %>
+                <%= link_to "Audit", audit_events_path %>
                 <%= link_to "Agent Connector", agent_connector_settings_path %>
               <% end %>
-            </nav>
-          </div>
-          <div class="flex items-center gap-3 text-sm">
-            <span><%= Current.tenant&.name %> · <%= Current.user&.name %> (<%= Current.user&.role %>)</span>
             <%= button_to "Sign out", session_path, method: :delete %>
-          </div>
-        </div>
+          </nav>
+        </details>
       </header>
+      <% if @bid&.persisted? && @revision&.persisted? %>
+        <nav class="modes">
+          <% { "Estimate" => bid_bid_revision_path(@bid,@revision),
+               "Summary" => summary_bid_bid_revision_path(@bid,@revision),
+               "Quotes" => bid_bid_revision_quote_packages_path(@bid,@revision),
+               "Proposals" => bid_bid_revision_proposal_artifacts_path(@bid,@revision),
+               "Assist" => bid_bid_revision_estimate_assist_runs_path(@bid,@revision) }.each do |name, path| %>
+            <%= link_to name, path, aria: { current: request.path == path ? "page" : nil } %>
+          <% end %>
+          <%= yield :actions %>
+        </nav>
+      <% end %>
     <% end %>
 
     <main class="mx-auto <%= content_for?(:wide_layout) ? "max-w-7xl" : "max-w-5xl" %> px-4 py-6">

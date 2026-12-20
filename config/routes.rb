@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resources :passwords, param: :token
 
   resources :kit_revisions, only: %i[ index show ]
+  resources :audit_events, only: %i[ index show ]
   resources :kit_change_proposals, only: %i[ index show new create ] do
     member do
       post :approve
@@ -17,18 +18,24 @@ Rails.application.routes.draw do
     resources :bid_revisions, only: %i[ show ] do
       member do
         get :summary
+        patch :update_summary
         post :freeze
         get :export
+        get :export_json
+        get :sample_owner_items
         post :import
       end
       resource :grid, only: %i[ show update ], controller: "bids/grid" do
+        post :author
         post :insert_assembly
+        post :duplicate_activity
       end
       resources :quote_packages, only: %i[ index show new create ] do
         resources :quotes, only: %i[ new create show ] do
           member do
             post :award
             post :reject
+            get :download
           end
         end
       end
@@ -37,7 +44,11 @@ Rails.application.routes.draw do
           get :download
         end
       end
-      resources :estimate_assist_runs, only: %i[ index create ]
+      resources :estimate_assist_runs, only: %i[ index create ] do
+        collection do
+          get :sample_rate_sheet
+        end
+      end
       resources :kit_upgrade_offers, only: %i[ create ]
     end
   end
@@ -74,6 +85,9 @@ Rails.application.routes.draw do
 
   resource :workspace_profile, only: %i[ show ] do
     post :command
+    post :apply_command
+    post :discard_command
+    post :rollback
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

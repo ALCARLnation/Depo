@@ -1,10 +1,18 @@
 # frozen_string_literal: true
 
 module EstimateAssist
-  # Flags zero-dollar items, missing mob/demob, and production outliers vs tenant history.
+  # Flags zero-dollar items, missing mob/demob, production outliers, expired quotes,
+  # and extreme sold-vs-balanced unbalance.
   class OutlierAuditor
+    # Same 10% bar as rate-override rationale; sold $/u beyond this vs balanced is "extreme".
+    EXTREME_UNBALANCE_PCT = BigDecimal("0.10")
+
     def self.call(bid_revision)
       new(bid_revision).call
+    end
+
+    def self.extreme_unbalance?(item)
+      new(item.bid_revision).extreme_unbalance?(item)
     end
 
     def initialize(bid_revision)
@@ -22,6 +30,20 @@ module EstimateAssist
             code: "zero_dollar_item",
             bid_item_id: item.id,
             message: "Direct item #{item.owner_item_no} has $0.00 direct cost with activities present."
+          )
+        end
+
+        if extreme_unbalance?(item)
+          bal = item.balanced_unit_price.to_d
+          sold = item.sold_unit_price.to_d
+          pct = ((sold - bal).abs / bal * 100).round(1)
+          suggestions << suggestion(
+            severity: "high",
+            code: "extreme_unbalanced",
+            bid_item_id: item.id,
+            message: "Bid item #{item.owner_item_no} sold #{Bids::DecimalFormat.call(sold)} " \
+                     "deviates #{pct}% from balanced #{Bids::DecimalFormat.call(bal)} " \
+                     "(threshold #{(EXTREME_UNBALANCE_PCT * 100).to_i}%)."
           )
         end
       end
@@ -71,7 +93,28 @@ module EstimateAssist
         )
       end
 
+      @revision.quotes.expired.find_each do |quote|
+        suggestions << suggestion(
+          severity: "high",
+          code: "expired_quote",
+          quote_id: quote.id,
+          quote_package_id: quote.quote_package_id,
+          message: "Sub quote from #{quote.vendor_name} expired on #{quote.valid_until} " \
+                   "(amount #{Bids::DecimalFormat.call(quote.amount, 2)})."
+        )
+      end
+
       suggestions
+    end
+
+    def extreme_unbalance?(item)
+      return false unless item.direct?
+      return false if item.sold_unit_price.blank? || item.balanced_unit_price.blank?
+
+      bal = item.balanced_unit_price.to_d
+      return false if bal.zero?
+
+      ((item.sold_unit_price.to_d - bal).abs / bal) > EXTREME_UNBALANCE_PCT
     end
 
     private

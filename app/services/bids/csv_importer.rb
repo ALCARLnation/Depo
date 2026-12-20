@@ -19,6 +19,12 @@ module Bids
     end
 
     def call!
+      @revision.with_lock(requires_new: true) { perform_locked! }
+    end
+
+    private
+
+    def perform_locked!
       raise Bids::FrozenError, "revision is frozen" if @revision.frozen?
 
       table = CSV.parse(@io.read, headers: true)
@@ -32,12 +38,13 @@ module Bids
             tenant: @revision.tenant,
             owner_item_no: row["owner_item_no"].to_s.strip,
             description: row["description"].to_s.strip,
-            qty: BigDecimal(row["qty"].to_s.presence || "0"),
+            qty: EstimateInput.decimal(:qty, row["qty"], positive: true),
             unit: (row["unit"].presence || "LS").to_s.strip,
             item_type: (row["item_type"].presence || "direct").to_s.strip,
             position: position
           )
         end
+        @revision.recalculate!
         AuditEvent.record!(
           action: "bid_revision.csv_imported",
           auditable: @revision,

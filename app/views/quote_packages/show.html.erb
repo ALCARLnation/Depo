@@ -1,12 +1,20 @@
 <% content_for :title, @package.name %>
+<% quotes = @package.quotes.order(:amount, :id).to_a %>
+<% competing = quotes.select { |q| q.status.in?(%w[received invited awarded]) } %>
+<% lowest_competing = competing.min_by { |q| [ q.amount.to_d, q.id ] } %>
+
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
   <div>
     <h1 class="text-2xl font-semibold"><%= @package.name %></h1>
     <p class="text-sm text-slate-600"><%= @package.scope_description %></p>
   </div>
-  <%= link_to "Add quote", new_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" %>
+  <%= link_to "Add quote", new_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package), class: "rounded bg-slate-900 px-3 py-2 text-sm text-white" if Current.user.estimate_writer? && !@revision.frozen? %>
 </div>
+
+<p class="mb-4 text-xs text-slate-500">
+  Awarding above a lower received quote requires a decision reason; those lower quotes are rejected automatically.
+</p>
 
 <table class="w-full border-collapse text-sm">
   <thead>
@@ -14,30 +22,62 @@
       <th class="py-2">Vendor</th>
       <th class="py-2">Amount</th>
       <th class="py-2">Status</th>
+      <th class="py-2">Valid until</th>
       <th class="py-2">Self-perform</th>
+      <th class="py-2">Decision</th>
       <th class="py-2">PDF</th>
       <th class="py-2"></th>
     </tr>
   </thead>
   <tbody>
-    <% @package.quotes.order(:amount, :id).each do |quote| %>
+    <% quotes.each do |quote| %>
+      <% needs_reason = lowest_competing && quote.id != lowest_competing.id && quote.status.in?(%w[received invited]) && quote.amount.to_d > lowest_competing.amount.to_d %>
       <tr class="border-b border-slate-100">
         <td class="py-2"><%= link_to quote.vendor_name, bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote) %></td>
         <td class="py-2 font-mono"><%= quote.amount %></td>
         <td class="py-2"><%= quote.status %></td>
+        <td class="py-2">
+          <% if quote.valid_until.present? %>
+            <span class="<%= quote.expired? ? 'text-red-700' : '' %>"><%= quote.valid_until %><%= " · expired" if quote.expired? %></span>
+          <% else %>
+            —
+          <% end %>
+        </td>
         <td class="py-2"><%= quote.replaces_self_perform? ? "replaces" : "—" %></td>
-        <td class="py-2"><%= quote.pdf_attachment.attached? ? "attached" : "—" %></td>
-        <td class="py-2 text-right space-x-2">
-          <% unless quote.status == "awarded" %>
-            <%= button_to "Award", award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, params: { replace_self_perform: false }, class: "inline text-emerald-700" %>
-            <%= button_to "Award + replace self-perform", award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, params: { replace_self_perform: true }, class: "inline text-emerald-800" %>
+        <td class="py-2 max-w-xs truncate"><%= quote.decision_reason.presence || "—" %></td>
+        <td class="py-2">
+          <% if quote.pdf_attachment.attached? %>
+            <%= link_to "PDF", download_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), class: "text-emerald-800 underline" %>
+          <% else %>
+            —
           <% end %>
-          <% unless quote.status == "rejected" %>
-            <%= form_with url: reject_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, class: "inline-flex items-center gap-1" do %>
-              <input type="text" name="decision_reason" placeholder="Reject reason" required class="rounded border border-slate-300 px-2 py-1 text-xs" />
-              <button type="submit" class="text-red-700">Reject</button>
+        </td>
+        <td class="py-2 text-right">
+          <div class="flex flex-col items-end gap-2">
+            <% unless !Current.user.estimate_writer? || @revision.frozen? || quote.status == "awarded" %>
+              <% if needs_reason %>
+                <%= form_with url: award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, class: "flex flex-wrap items-center justify-end gap-1" do %>
+                  <input type="hidden" name="replace_self_perform" value="false" />
+                  <input type="text" name="decision_reason" required placeholder="Why not lower?" class="rounded border border-slate-300 px-2 py-1 text-xs" />
+                  <button type="submit" class="text-emerald-700">Award</button>
+                <% end %>
+                <%= form_with url: award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, class: "flex flex-wrap items-center justify-end gap-1" do %>
+                  <input type="hidden" name="replace_self_perform" value="true" />
+                  <input type="text" name="decision_reason" required placeholder="Why not lower?" class="rounded border border-slate-300 px-2 py-1 text-xs" />
+                  <button type="submit" class="text-emerald-800">Award + replace self-perform</button>
+                <% end %>
+              <% else %>
+                <%= button_to "Award", award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, params: { replace_self_perform: false }, class: "inline text-emerald-700" %>
+                <%= button_to "Award + replace self-perform", award_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, params: { replace_self_perform: true }, class: "inline text-emerald-800" %>
+              <% end %>
             <% end %>
-          <% end %>
+            <% unless !Current.user.estimate_writer? || @revision.frozen? || quote.status == "rejected" %>
+              <%= form_with url: reject_bid_bid_revision_quote_package_quote_path(@bid, @revision, @package, quote), method: :post, class: "inline-flex items-center gap-1" do %>
+                <input type="text" name="decision_reason" placeholder="Reject reason" required class="rounded border border-slate-300 px-2 py-1 text-xs" />
+                <button type="submit" class="text-red-700">Reject</button>
+              <% end %>
+            <% end %>
+          </div>
         </td>
       </tr>
     <% end %>

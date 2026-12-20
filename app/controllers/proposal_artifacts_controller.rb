@@ -21,7 +21,7 @@ class ProposalArtifactsController < ApplicationController
   end
 
   def create
-    template = available_templates.find(params.require(:proposal_template_id))
+    template = available_templates.find(EstimateInput.id(params.require(:proposal_template_id)))
     @inclusions = params[:inclusions].to_s
     @exclusions = params[:exclusions].to_s
     @clarifications = params[:clarifications].to_s
@@ -62,11 +62,5 @@ class ProposalArtifactsController < ApplicationController
 
   def available_templates
     @revision.kit_revision&.proposal_templates&.order(:code) || ProposalTemplate.none
-  end
-
-  def require_estimator!
-    return if Current.user&.admin? || Current.user&.estimator?
-
-    redirect_to root_path, alert: "Estimator access required."
   end
 end

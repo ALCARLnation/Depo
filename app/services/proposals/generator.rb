@@ -76,6 +76,8 @@ module Proposals
         "indirect_cost" => decimal(summary&.indirect_cost),
         "markup_total" => decimal(summary&.markup_total),
         "bond_cost" => decimal(summary&.bond_cost),
+        "profit_total" => decimal(summary&.profit_total),
+        "tax_cost" => decimal(summary&.tax_cost),
         "inclusions" => @inclusions,
         "exclusions" => @exclusions,
         "bid_items" => @revision.bid_items.order(:position, :id).map { |item|

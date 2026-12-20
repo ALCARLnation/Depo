@@ -1,11 +1,20 @@
 # frozen_string_literal: true
 
 class EstimateAssistRunsController < ApplicationController
-  before_action :set_bid_context, only: %i[ index create ]
+  before_action :require_estimator!, only: %i[ create dismiss apply_suggestion ]
+  before_action :set_bid_context, only: %i[ index create sample_rate_sheet ]
   before_action :set_run, only: %i[ show dismiss apply_suggestion ]
 
   def index
     @runs = @revision.estimate_assist_runs.order(created_at: :desc)
+  end
+
+  def sample_rate_sheet
+    path = Rails.root.join("spec/fixtures/files/demo_rate_sheet.csv")
+    send_file path,
+              filename: "demo_rate_sheet.csv",
+              type: "text/csv",
+              disposition: "attachment"
   end
 
   def show
@@ -22,7 +31,7 @@ class EstimateAssistRunsController < ApplicationController
       status: "pending"
     )
     # Solid Queue job path; perform_now keeps UI synchronous in all envs.
-    EstimateAssistRunJob.perform_now(run.id)
+    EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
     run.reload
     redirect_to estimate_assist_run_path(run), notice: "Assist run #{run.run_type} → #{run.status}."
   rescue StandardError => e
@@ -37,10 +46,15 @@ class EstimateAssistRunsController < ApplicationController
   def apply_suggestion
     index = params.require(:suggestion_index)
 
-    if @run.run_type == "proposal_prose"
+    case @run.run_type
+    when "proposal_prose"
       EstimateAssist::ApplyProse.call!(run: @run, suggestion_index: index, by: Current.user)
       redirect_to estimate_assist_run_path(@run),
                   notice: "Prose applied to bid summary — it will prefill Generate Proposal."
+    when "outlier_scan"
+      item = EstimateAssist::ApplyOutlier.call!(run: @run, suggestion_index: index, by: Current.user)
+      redirect_to estimate_assist_run_path(@run),
+                  notice: "Inserted #{item.owner_item_no} — #{item.description}. Grid recalculated."
     else
       item = EstimateAssist::ApplySimilar.call!(
         run: @run,
@@ -54,6 +68,7 @@ class EstimateAssistRunsController < ApplicationController
   rescue StandardError => e
     redirect_to estimate_assist_run_path(@run), alert: e.message
   end
+
 
   private
 
