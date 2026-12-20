@@ -15,8 +15,16 @@ module Proposals
     end
 
     def call
+      raise "Install Chromium for local proposals" if ENV["PILOT_STORAGE"] && !use_grover?
+
       if use_grover?
-        Grover.new(@html, format: "Letter", emulate_media: "screen").to_pdf
+        document = <<~HTML
+          <!DOCTYPE html><html><head><meta charset="utf-8">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+          </head><body>#{@html}</body></html>
+        HTML
+        Grover.new(document, display_url: "http://127.0.0.1:3471/", executable_path: chrome_path,
+          format: "Letter", emulate_media: "screen").to_pdf
       else
         stub_pdf
       end

@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:/usr/lib/postgresql/17/bin:$PATH"
+export RAILS_ENV=production CHROME_PATH=/usr/bin/chromium
+unset PILOT_LOGIN DATABASE_URL PRIMARY_DATABASE_URL CACHE_DATABASE_URL CABLE_DATABASE_URL QUEUE_DATABASE_URL PGUSER PGPASSWORD GROVER_NO_SANDBOX PROPOSALS_PDF_STUB
+root=${PILOT_HOME:-$HOME/.living-estimate}
+export PGHOST="$root" PGDATA="$root/db" PILOT_STORAGE="$root/files"
+action=${1:-start}
+fail() { echo "$*" >&2; exit 1; }
+trap 'echo "Failed during $action at line $LINENO. Check errors above, disk space and $root/postgres.log" >&2' ERR
+[[ "$root" =~ ^/[a-zA-Z0-9_./-]+$ && ${#root} -lt 85 ]] || fail "Use a short absolute Linux data path."
+mkdir -p "$root"
+[[ -O "$root" && $(stat -c %a "$root") == 700 ]] || fail "Use a private Linux directory owned by your account (mode 700)."
+if [[ -f "$root/destination" ]]; then BACKUP_DIR=${BACKUP_DIR:-$(cat "$root/destination")}; fi
+if [[ -f "$root/retention" ]]; then KEEP_BACKUPS=${KEEP_BACKUPS:-$(cat "$root/retention")}; fi
+exec 9>"$root/lock"
+flock -n 9 || fail "Close Living Estimate before maintenance."
+admin() { PGPASSWORD=$(cat "$root/admin") "$@" -U postgres; }
+sql() { admin psql -At -X -v ON_ERROR_STOP=1 -d "${1:-postgres}"; }
+secret() { openssl rand -hex 48; }
+online() {
+  pg_ctl status >/dev/null || pg_ctl -l "$root/postgres.log" -w start 9>&-
+  sql <<<"SELECT 1" >/dev/null
+}
+databases=(depo_production depo_production_cache depo_production_queue depo_production_cable)
+init() {
+  for key in admin owner runtime aux rails; do secret >"$root/$key"; done
+  initdb -U postgres -A scram-sha-256 --pwfile="$root/admin" --encoding=UTF8 --locale=C.UTF-8 >/dev/null
+  printf "listen_addresses = ''\nunix_socket_directories = '%s'\n" "$root" >>"$PGDATA/postgresql.conf"
+  online
+  sql <<SQL
+CREATE ROLE le_owner LOGIN PASSWORD '$(cat "$root/owner")';
+CREATE ROLE depo_runtime LOGIN NOINHERIT PASSWORD '$(cat "$root/runtime")';
+CREATE ROLE depo LOGIN PASSWORD '$(cat "$root/aux")';
+CREATE DATABASE depo_production OWNER le_owner;
+SQL
+  for db in "${databases[@]:1}"; do admin createdb -O depo "$db"; done
+  for db in "${databases[@]}"; do sql <<<"REVOKE CONNECT ON DATABASE $db FROM PUBLIC"; done
+  sql <<<"GRANT CONNECT ON DATABASE depo_production TO depo_runtime"
+  mkdir "$PILOT_STORAGE"
+  touch "$root/initialized"
+}
+backup() {
+  dest=${BACKUP_DIR:-$root/backups}
+  keep=${KEEP_BACKUPS:-14}
+  [[ "$dest" = /* && "$keep" =~ ^[1-9][0-9]{0,3}$ ]] || fail "Use an absolute backup path and retention of 1 to 9999."
+  mkdir -p "$dest"
+  dest=$(realpath "$dest")
+  [[ "$dest/" != "$PILOT_STORAGE/"* && "$dest/" != "$PGDATA/"* ]] || fail "Select a separate backup folder."
+  stage=$(mktemp -d "$dest/.partial.XXXXXXXX")
+  for db in "${databases[@]}"; do
+    admin pg_dump -Fc -f "$stage/$db" "$db"
+    pg_restore -f /dev/null "$stage/$db"
+  done
+  tar -C "$root" -cf "$stage/storage.tar" files rails
+  (cd "$stage"; sha256sum "${databases[@]}" storage.tar > sums)
+  target="$dest/le-$(date -u +%Y%m%dT%H%M%S%NZ)"
+  (cd "$stage"; sha256sum -c sums)
+  mv -T "$stage" "$target"
+  echo "Backup saved to $target"
+  mapfile -t copies < <(find "$dest" -regextype posix-extended -maxdepth 1 -type d -regex '.*/le-[0-9]{8}T[0-9]{15}Z' | sort -r)
+  for old in "${copies[@]:keep}"; do
+    if [[ -f "$old/sums" ]]; then rm -- "$old"/{depo_production{,_cache,_queue,_cable},storage.tar,sums}; rmdir "$old"; fi
+  done
+}
+release() {
+  PILOT_LOGIN=le_owner DEPO_DATABASE_PASSWORD=$(cat "$root/owner") bin/rails db:prepare
+  PGPASSWORD=$(cat "$root/owner") psql -X -U le_owner -d depo_production -v runtime_role=depo_runtime -f db/runtime.sql
+}
+configure() {
+  # Ephemeral provisioning login. Never launch the web server with these grants.
+  pass=$(secret)
+  sql <<<"CREATE ROLE le_setup LOGIN NOINHERIT PASSWORD '$pass'; GRANT CONNECT ON DATABASE depo_production TO le_setup"
+  trap 'cleanup_setup; stop_database' EXIT
+  PGPASSWORD=$(cat "$root/owner") psql -X -U le_owner -d depo_production -v runtime_role=le_setup -f db/runtime.sql
+  sql depo_production <<SQL
+GRANT INSERT ON tenants, users TO le_setup;
+GRANT USAGE ON SEQUENCE tenants_id_seq, users_id_seq TO le_setup;
+SQL
+  PILOT_LOGIN=le_setup DEPO_DATABASE_PASSWORD="$pass" bin/rails runner pilot/setup.rb
+  cleanup_setup
+  trap stop_database EXIT
+}
+cleanup_setup() {
+  sql depo_production <<<"REVOKE CONNECT ON DATABASE depo_production FROM le_setup; DROP OWNED BY le_setup; DROP ROLE le_setup"
+}
+stop_database() {
+  if pg_ctl status >/dev/null; then pg_ctl -w stop; fi
+}
+if [[ "$action" == restore ]]; then
+  src=$(realpath "${2:?Specify trusted snapshot directory}")
+  (cd "$src"; sha256sum "${databases[@]}" storage.tar | cmp - sums) || fail "Invalid backup. Check the selected directory and checksums."
+fi
+[[ ! -f "$root/restoring" ]] || fail "Incomplete restore. Preserve this directory and restore into a fresh PILOT_HOME."
+case "$action" in
+  install|restore)
+    if [[ ! -e "$root/initialized" ]]; then
+      [[ ! -e "$PGDATA" && ! -e "$root/admin" ]] || fail "Incomplete initialization. Preserve $root and inspect postgres.log."
+      init
+    elif [[ "$action" == restore ]]; then fail "Restore requires a fresh PILOT_HOME."; fi ;;
+  start|backup|update|check) [[ -e "$root/ready" ]] || fail "Run install or complete the interrupted release first." ;;
+  *) fail "Use install, start, check, backup, restore or update." ;;
+esac
+trap stop_database EXIT
+online
+if [[ "$action" == restore ]]; then
+  touch "$root/restoring"
+  for db in "${databases[@]}"; do
+    role=depo
+    if [[ "$db" == depo_production ]]; then role=le_owner; fi
+    admin pg_restore -e -O -x --role="$role" -d "$db" "$src/$db"
+  done
+  tar -C "$root" -xf "$src/storage.tar"
+  mv "$root/restoring" "$root/restored"
+fi
+export SECRET_KEY_BASE=$(cat "$root/rails") PILOT_AUX_PASSWORD=$(cat "$root/aux") DEPO_DATABASE_PASSWORD=$(cat "$root/runtime")
+if [[ "$action" == backup ]]; then backup; exit; fi
+if [[ "$action" =~ ^(install|restore|update)$ ]]; then
+  if [[ -f "$root/ready" ]]; then backup; mv "$root/ready" "$root/updating"; fi
+  release
+  if [[ "$action" == install && $(sql depo_production <<<"SELECT count(*) FROM tenants") == 0 ]]; then configure; fi
+fi
+bin/rails runner 'abort "Missing company" unless Tenancy::Rls.from_slug("personal")'
+if [[ "$action" != start ]]; then
+  bin/rails runner pilot/check_pdf.rb
+  touch "$root/ready"
+  exit
+fi
+ruby -rsocket -e 'TCPServer.new("127.0.0.1", 3471).close' || fail "Port 3471 is busy. Stop the other program first."
+export SOLID_QUEUE_IN_PUMA=1
+bin/rails server -b 127.0.0.1 -p 3471 >>"$root/server.log" 2>&1 &
+server=$!
+shutdown() {
+  trap '' INT TERM
+  kill -TERM "$server" 2>/dev/null || true
+  wait "$server" || true
+  (set -e; backup) &
+  local status=0
+  wait $! || status=$?
+  stop_database
+  if ((status)); then fail "Backup failed. Check destination permissions and free space. Run backup again."; fi
+}
+trap shutdown EXIT
+trap 'exit 0' INT TERM
+for attempt in {1..90}; do
+  kill -0 "$server" || fail "Check $root/server.log and port 3471."
+  if curl --noproxy '*' -fs --max-time 2 http://127.0.0.1:3471/session/new | grep -q tenant_slug; then
+    if command -v explorer.exe >/dev/null; then explorer.exe 'http://127.0.0.1:3471/session/new?tenant_slug=personal' || true; fi
+    echo "Open http://127.0.0.1:3471 (slug personal). Press Enter here to save a backup and stop."
+    while kill -0 "$server" 2>/dev/null; do
+      if read -r -t 3; then exit 0; elif (( $? < 128 )); then exit 0; fi
+    done
+    fail "Server stopped unexpectedly. Inspect $root/server.log."
+  fi
+  sleep 1
+done
+fail "Startup timed out. Check $root/server.log."

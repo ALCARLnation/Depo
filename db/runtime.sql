@@ -31,6 +31,8 @@ GRANT SELECT, UPDATE (password_digest, otp_secret, otp_enabled_at, updated_at) O
 GRANT SELECT, INSERT, DELETE ON sessions TO :"runtime_role";
 GRANT SELECT, INSERT, UPDATE (revoked_at, last_used_at, updated_at) ON agent_tokens TO :"runtime_role";
 GRANT SELECT, INSERT ON audit_events, proposal_artifacts TO :"runtime_role";
+-- Active Storage touches its parent after attaching the PDF.
+GRANT UPDATE (updated_at) ON proposal_artifacts TO :"runtime_role";
 GRANT SELECT, INSERT, UPDATE ON bids, bid_revisions, kit_change_proposals, kit_upgrade_offers,
   estimate_assist_runs, workspace_profiles, quotes, quote_packages, bid_summaries,
   kit_revisions, assemblies, burden_tables, cost_codes, crews, formula_rules,

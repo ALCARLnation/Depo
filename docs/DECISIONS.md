@@ -1,5 +1,16 @@
 # Architectural Decisions
 
+## M6.4 — Single-user source installation
+
+Choose WSL2 with a dedicated Debian 13 user environment for the Windows 11 x64 pilot. Native packaging needs Windows Ruby extensions, PostgreSQL service lifecycle management and a separate browser build path. Compose gives repeatable isolation but adds a daemon, volume management and desktop runtime licensing checks. The existing Kamal image lacks Chromium and removes the Node runtime used by Grover. Leave that deployment path separate. WSL2 lets us use Linux packages and run the existing Rails process with Solid Queue under Puma. No required paid API, Docker, hosted component, analytics or AI service. Network access is required for installation and updates.
+
+Use a licensed Windows installation with WSL permitted under the applicable Microsoft terms. WSL2 and Debian require no additional subscription. Debian packages retain their individual licenses including GPL tools. PostgreSQL uses the PostgreSQL License, Ruby the Ruby or BSD terms, Rails and Node MIT terms with bundled notices, Chromium BSD-style and third-party terms, and Puppeteer Core Apache-2.0. Install from upstream repositories. Retain notices and review source distribution obligations before redistributing binaries. This release provides scripts and source only.
+
+Separate immutable release folders from private pilot state. Use PostgreSQL 17 over a user-only Unix socket with SCRAM and generated credentials. Separate the cluster administrator, primary migration owner, secondary database login, short-lived setup login and restricted web login. The setup login gets explicit inserts and sequences for company and owner creation, runs with the same bound tenant transaction and production role verifier, then is dropped. The normal runtime cannot create either record. Reapply db/runtime.sql after preparation and restore. Active Storage touches proposal_artifacts.updated_at when attaching the PDF, so grant only that column for updates and test that rendered_html remains protected. Keep demonstration tasks disabled in production.
+
+Stop Puma and its workers before snapshotting all four databases, uploads and the signing secret. Read back each dump and hash the files before publishing the directory. Restore with new database passwords and original signing key into a new private cluster. Archives are sensitive and must be trusted. A single OS user owns the entire installation. Neither the database grants nor checksums protect against compromise of that user. The console setup avoids an unauthenticated bootstrap route. The browser uses the existing grid and compiled CSS, omitting raw Tailwind imports that caused production asset 404s.
+
+
 Log tradeoffs and locked choices made during build. Newest first.
 
 ---

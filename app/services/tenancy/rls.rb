@@ -37,8 +37,17 @@ module Tenancy
       end
     end
 
-    # A local schema owner is still subject to FORCE RLS. Reserve the new ID
-    # before inserting, using the same policy and transaction as normal reads.
+    # Only the offline setup login can allocate and insert the first company.
+    def create_personal_company!(name)
+      raise IsolationError if from_slug("personal")
+
+      id = Tenant.connection.select_value("SELECT nextval(pg_get_serial_sequence('public.tenants', 'id'))")
+      bound_transaction(id) do
+        Tenant.create!(id: id, slug: "personal", name: name, agent_connector_enabled: false)
+        with_tenant(id) { |tenant| yield tenant }
+      end
+    end
+
     def with_seed_tenant(slug, name)
       raise IsolationError unless Rails.env.development? || Rails.env.test?
 
