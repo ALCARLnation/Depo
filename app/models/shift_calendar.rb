@@ -2,6 +2,10 @@
 
 class ShiftCalendar < ApplicationRecord
   include TenantScoped
+  include EstimateValues
+
+  estimate_values :default_shift_hrs, positive: true
+  estimate_values :st_hrs_per_shift, :ot_hrs_per_shift
 
   belongs_to :kit_revision
   has_many :crews, foreign_key: :default_shift_calendar_id, inverse_of: :default_shift_calendar, dependent: :nullify

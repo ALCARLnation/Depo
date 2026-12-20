@@ -18,7 +18,7 @@ class KitChangeProposalsController < ApplicationController
   end
 
   def create
-    base = KitRevision.published.find(params.require(:kit_change_proposal)[:base_kit_revision_id])
+    base = KitRevision.published.find(EstimateInput.id(params.require(:kit_change_proposal)[:base_kit_revision_id]))
     ops = parse_ops(params.require(:kit_change_proposal)[:diff_set_json])
 
     @proposal = KitChangeProposal.new(
@@ -40,12 +40,14 @@ class KitChangeProposalsController < ApplicationController
       flash.now[:alert] = @proposal.errors.full_messages.to_sentence
       render :new, status: :unprocessable_entity
     end
+  rescue ArgumentError
+    head :unprocessable_content
   end
 
   def approve
     # When the DiffSet form posts op_indices, honor the selection (empty => error).
     # Legacy/simple approve posts without op_indices => all ops.
-    indices = params.key?(:op_indices) ? Array(params[:op_indices]) : nil
+    indices = Array(params[:op_indices]) if params.key?(:op_indices) || params.key?(:select_ops)
     @proposal.approve!(by: Current.user, op_indices: indices)
     @proposal.reload
     partial = Array(@proposal.evidence_refs).any? { |r| r.is_a?(Hash) && r["source"] == "partial_approve" }

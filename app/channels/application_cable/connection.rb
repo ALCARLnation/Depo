@@ -8,8 +8,13 @@ module ApplicationCable
 
     private
       def set_current_user
-        if session = Session.find_by(id: cookies.signed[:session_id])
-          self.current_user = session.user
+        id = cookies.signed[:session_id]
+        tenant_id = Tenancy::Rls.from_session(id)
+        return unless tenant_id
+
+        Tenancy::Rls.with_tenant(tenant_id) do |tenant|
+          user = Session.find_by(id: id, tenant_id: tenant.id)&.user
+          self.current_user = user if user&.tenant_id == tenant.id
         end
       end
   end

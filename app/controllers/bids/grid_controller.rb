@@ -39,8 +39,8 @@ module Bids
 
     # POST — insert kit assembly under a bid item
     def insert_assembly
-      item = @revision.bid_items.find(params.require(:bid_item_id))
-      assembly = @revision.kit_revision.assemblies.find(params.require(:assembly_id))
+      item = @revision.bid_items.find(EstimateInput.id(params.require(:bid_item_id)))
+      assembly = @revision.kit_revision.assemblies.find(EstimateInput.id(params.require(:assembly_id)))
       payload = Bids::AssemblyInserter.call!(
         bid_revision: @revision,
         bid_item: item,
@@ -54,7 +54,7 @@ module Bids
       render json: payload
     rescue Bids::FrozenError => e
       render json: { error: e.message }, status: :locked
-    rescue ArgumentError, ActiveRecord::RecordNotFound => e
+    rescue ArgumentError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
       render json: { error: e.message }, status: :unprocessable_entity
     end
 
@@ -62,7 +62,7 @@ module Bids
     def duplicate_activity
       payload = Bids::ActivityDuplicator.call!(
         bid_revision: @revision,
-        activity_id: params.require(:activity_id)
+        activity_id: EstimateInput.id(params.require(:activity_id))
       )
       AuditEvent.record!(
         action: "bid_revision.activity_duplicated",
@@ -72,7 +72,7 @@ module Bids
       render json: payload
     rescue Bids::FrozenError => e
       render json: { error: e.message }, status: :locked
-    rescue ArgumentError, ActiveRecord::RecordNotFound => e
+    rescue ArgumentError, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => e
       render json: { error: e.message }, status: :unprocessable_entity
     end
 

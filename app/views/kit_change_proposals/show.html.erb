@@ -26,6 +26,7 @@
   <% if @proposal.open? && Current.user&.admin? && rows.size > 1 %>
     <p class="mb-2 text-sm text-slate-500">Uncheck ops to skip them (partial approve). Skipped ops are recorded; only checked ops publish.</p>
     <%= form_with url: approve_kit_change_proposal_path(@proposal), method: :post, class: "space-y-4" do %>
+      <%= hidden_field_tag :select_ops, "1" %>
       <% rows.each_with_index do |row, idx| %>
         <div class="rounded border border-slate-200 bg-white p-3 text-sm">
           <label class="mb-2 flex items-start gap-2 font-medium">

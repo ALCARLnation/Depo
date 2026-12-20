@@ -22,7 +22,7 @@ module Bids
       @name = name
       @project_code = project_code
       @kit = kit_revision || KitRevision.published.order(version: :desc).first
-      @markup_pct = markup_pct
+      @markup_pct = EstimateInput.decimal(:markup_pct, markup_pct)
     end
 
     def call!

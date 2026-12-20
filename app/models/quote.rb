@@ -2,6 +2,9 @@
 
 class Quote < ApplicationRecord
   include TenantScoped
+  include EstimateValues
+
+  estimate_values :amount
 
   STATUSES = %w[invited received awarded rejected].freeze
 

@@ -41,14 +41,7 @@ module Bids
     end
 
     def decimal(key, positive: false, scale: 4)
-      raw = @input[key]
-      unless raw.is_a?(String) && raw.match?(/\A\d{1,14}(?:\.\d{1,#{scale}})?\z/)
-        raise ArgumentError, "#{key.to_s.humanize} requires a nonnegative decimal with up to #{scale} decimal places"
-      end
-      number = BigDecimal(raw)
-      raise ArgumentError, "#{key.to_s.humanize} must be positive" if positive && number.zero?
-
-      number
+      EstimateInput.decimal(key, @input[key], positive: positive, scale: scale)
     end
 
     def activities
@@ -57,9 +50,9 @@ module Bids
 
     def source
       case @input[:kind]
-      when "bid_item" then @revision.bid_items.find(@input[:id])
-      when "activity" then activities.find(@input[:id])
-      when "activity_resource" then ActivityResource.where(activity_id: activities.select(:id)).find(@input[:id])
+      when "bid_item" then @revision.bid_items.find(EstimateInput.id(@input[:id]))
+      when "activity" then activities.find(EstimateInput.id(@input[:id]))
+      when "activity_resource" then ActivityResource.where(activity_id: activities.select(:id)).find(EstimateInput.id(@input[:id]))
       else raise ArgumentError, "Select an estimate row"
       end
     end
@@ -85,7 +78,7 @@ module Bids
     end
 
     def target_item
-      item = @revision.bid_items.find(@input[:parent_id])
+      item = @revision.bid_items.find(EstimateInput.id(@input[:parent_id]))
       raise ArgumentError, "Lump sum items cannot contain activities" if item.lump_amount.present?
 
       item
@@ -102,10 +95,10 @@ module Bids
     end
 
     def add_resource
-      resources = activities.find(@input[:parent_id]).activity_resources
+      resources = activities.find(EstimateInput.id(@input[:parent_id])).activity_resources
       kind = @input[:resource_class]
       if @input[:quote_id].present?
-        quote = @revision.quotes.awarded.find(@input[:quote_id])
+        quote = @revision.quotes.awarded.find(EstimateInput.id(@input[:quote_id]))
         return resources.create!(resource_code: quote.vendor_name, resource_class: "subcontract",
           qty: "1", base_rate: quote.amount, rate_source_lineage: "bid_override", position: next_position(resources),
           rationale_note: "Awarded quote ##{quote.id} · #{quote.vendor_name}")
@@ -118,8 +111,8 @@ module Bids
     end
 
     def add_crew
-      activity = activities.find(@input[:parent_id])
-      crew = @revision.kit_revision.crews.find(@input[:crew_id])
+      activity = activities.find(EstimateInput.id(@input[:parent_id]))
+      crew = @revision.kit_revision.crews.find(EstimateInput.id(@input[:crew_id]))
       members = crew.crew_members.includes(:resource).order(:id)
       raise ArgumentError, "Crew has no members" if members.empty?
 
@@ -178,7 +171,7 @@ module Bids
       parent = case record
       when BidItem then @revision.bid_items
       when Activity then target_item.activities
-      when ActivityResource then activities.find(@input[:parent_id]).activity_resources
+      when ActivityResource then activities.find(EstimateInput.id(@input[:parent_id])).activity_resources
       end
       clone_tree(record, parent, next_position(parent))
     end

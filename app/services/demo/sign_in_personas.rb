@@ -27,7 +27,7 @@ module Demo
     ].freeze
 
     def self.available?
-      Tenant.exists?(slug: Seeds::DemoWorkspace::TENANT_SLUG)
+      !Rails.env.production? && Tenancy::Rls.from_slug(Seeds::DemoWorkspace::TENANT_SLUG).present?
     end
 
     def self.tenant_slug

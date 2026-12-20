@@ -27,7 +27,7 @@ RSpec.describe "EstimateAssist apply outlier", type: :request do
         input: {},
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
     end
 

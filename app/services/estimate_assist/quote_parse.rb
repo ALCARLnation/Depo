@@ -34,7 +34,7 @@ module EstimateAssist
         ops << {
           "op" => "update_resource_rate",
           "code" => resource.code,
-          "operating_rate" => Bids::DecimalFormat.call(rate),
+          "operating_rate" => Bids::DecimalFormat.call(EstimateInput.decimal(:rate, rate)),
           "before_operating_rate" => Bids::DecimalFormat.call(resource.operating_rate)
         }
       end

@@ -34,7 +34,9 @@ module AgentConnector
       raise AgentConnector::Error, "JSON-RPC 2.0 required" unless request["jsonrpc"] == "2.0"
 
       id = request["id"]
-      result = dispatch(request["method"], request["params"] || {})
+      result = ApplicationRecord.transaction(requires_new: true) do
+        dispatch(request["method"], request["params"] || {})
+      end
       { "jsonrpc" => "2.0", "id" => id, "result" => result }
     rescue AgentConnector::Error => e
       { "jsonrpc" => "2.0", "id" => request.is_a?(Hash) ? request["id"] : nil, "error" => { "code" => e.code, "message" => e.message } }
