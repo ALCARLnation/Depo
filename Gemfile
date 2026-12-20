@@ -59,7 +59,7 @@ group :development do
   gem "web-console"
 end
 
-gem "rspec-rails", "~> 7.0", groups: [ :development, :test ]
+gem "rspec-rails", "~> 8.1", groups: [ :development, :test ]
 
 gem "dentaku", "~> 3.5"
 gem "csv"
