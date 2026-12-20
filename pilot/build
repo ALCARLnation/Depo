@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Run from the extracted source tree as the normal Debian WSL user.
+set -Eeuo pipefail
+trap 'echo "Installation stopped at line $LINENO. Check the preceding error and available disk space." >&2' ERR
+grep -qx 'VERSION_ID="13"' /etc/os-release && [[ $(uname -m) == x86_64 && $UID != 0 ]] || {
+  echo "Use Debian 13 x64 with your regular Linux account."; exit 1;
+}
+sudo apt-get update
+# Skip creation of a separate, unused system cluster.
+sudo apt-get install -y postgresql-common
+sudo mkdir -p /etc/postgresql-common/createcluster.d
+override=$(sudo mktemp /etc/postgresql-common/createcluster.d/le-XXXXXXXX.conf)
+trap 'sudo unlink "$override"' EXIT
+echo 'create_main_cluster = false' | sudo tee "$override" >/dev/null
+sudo apt-get install -y postgresql-17 postgresql-client-17 ruby-full ruby-dev libpq-dev libyaml-dev \
+  libvips42t64 build-essential pkg-config git chromium chromium-sandbox poppler-utils fonts-liberation \
+  nodejs npm curl ca-certificates openssl
+sudo unlink "$override"
+trap - EXIT
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$HOME/.local/bin"
+gem install --user-install --bindir "$HOME/.local/bin" bundler -v 2.5.22 --no-document
+npm install --prefix "$HOME/.local" -g node@22.24.0 yarn@1.22.22
+hash -r
+node --version
+umask 077
+mkdir -p "$HOME/le-releases"
+release=$(mktemp -d "$HOME/le-releases/build.XXXXXXXX")
+tar -cf - app bin config db lib public script spec vendor pilot Gemfile Gemfile.lock Rakefile config.ru package.json yarn.lock | tar -C "$release" -xf -
+cd "$release"
+mkdir -p tmp/pids log storage app/assets/builds
+chmod +x bin/* pilot/control
+bundle config set --local path vendor/bundle
+bundle config set --local frozen true
+bundle install
+yarn install --frozen-lockfile
+RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile
+pilot/control install
+ln -s "$release" "$release/current"
+mv -Tf "$release/current" "$HOME/living-estimate"
+echo "Installed. Launch Living Estimate from your desktop."

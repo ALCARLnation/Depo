@@ -1,5 +1,7 @@
 # Living Estimate
 
+[Personal pilot installer and recovery guide](docs/PILOT.md) · Windows verification pending.
+
 Cloud-native heavy-civil estimating platform (HCSS HeavyBid / B2W Estimate class) built on an Omarchy-style living configuration architecture.
 
 **Spec:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Agent protocol:** [`AGENTS.md`](AGENTS.md) · **State:** [`docs/STATE.md`](docs/STATE.md)

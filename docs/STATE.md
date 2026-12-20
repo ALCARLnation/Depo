@@ -1,5 +1,15 @@
 # Build State
 
+## M6.4 — Personal pilot, Windows verification pending
+
+Stacked on PR #70 at 9c26c0f. It remained open with test, lint and scan_ruby green, no posted reviews or outstanding comments. Reviewed the SQL structure, irreversible M6.3 migration, preflight and runtime grants. The first real proposal attachment failed with PostgreSQL permission denied on the Active Storage updated_at touch. Added the missing single-column grant and restricted-login regression check. No schema changes, legacy import, demo seeds, external deployment or merge.
+
+See [installation, recovery and limitations](PILOT.md). Debian 13 x64 Linux tests used an existing toolchain, fresh personal data directories, PostgreSQL 17.12, Ruby 3.3.14, Node 22.24.0, production assets and sandboxed Chromium. Exercised console setup with synthetic data, restricted login, published kit, standby preference, item and activity creation, equipment rate change from 80 to 100 and a 575.00 total. Checked CSV and actual PDF text, including project and total, with script/check_pilot.py. Compared both downloads byte for byte after restart and a fresh restore plus release replay. Retention of one pruned an older snapshot. Invalid snapshot and unwritable destination tests failed safely. Rails printed a libvips warning on this host without the system library. The installer requests libvips and Poppler.
+
+Passed 190 RSpec examples, 17 grid tests, three unchanged golden fixtures, restricted SQL/request/file/job/MCP checks, JS and CSS builds, RuboCop, Brakeman, bundler-audit and Yarn audit. An earlier Puppeteer dependency set had six advisories. The final lock audited clean. The upgraded browser initially printed a blocked-domain page despite a valid PDF signature. Grover now uses a loopback display URL with explicit UTF-8 HTML and restricted content. Both setup and browser tests check extracted text.
+
+Next atomic task is a clean physical Windows 11 x64 run of the full checklist. Neither Windows nor the Debian package bootstrap was executed here. Existing dependency provisioning differs from a clean WSL installation. Keep synthetic data until verification passes. Backup runs at graceful shutdown and before updates. Abrupt exits can skip snapshots. See TENANCY.md for existing installation migration gates.
+
 ## M6.3 — Company isolation and estimate inputs
 
 Started from master `b54f48a` on `feat/m6-trust-boundary`. All data used for verification was synthetic in a disposable local PostgreSQL 16 cluster. No production access, deployment or merge.

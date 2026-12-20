@@ -27,6 +27,8 @@ Tenancy::Rls.verify_runtime!(db)
 raise "Excess privileges" if db.select_value(<<~SQL)
   SELECT has_column_privilege('users', 'role', 'UPDATE')
     OR has_table_privilege('audit_events', 'UPDATE, DELETE')
+    OR NOT has_column_privilege('proposal_artifacts', 'updated_at', 'UPDATE')
+    OR has_column_privilege('proposal_artifacts', 'rendered_html', 'UPDATE')
     OR has_table_privilege('schema_migrations', 'INSERT')
     OR has_table_privilege('tenants', 'INSERT, DELETE')
 SQL
