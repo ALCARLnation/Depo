@@ -1,8 +1,14 @@
 # Living Estimate — Agent Execution Protocol
 
 This repository implements the **Living Estimate** heavy-civil estimating platform.  
-**Single source of truth:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).  
-**Session state:** [`docs/STATE.md`](docs/STATE.md). **Tradeoffs:** [`docs/DECISIONS.md`](docs/DECISIONS.md).
+Applies to human developers, Codex, Grok Build and future agents. Start every session from the repository, independent of chat history.
+
+1. Read this file, then [vision](docs/VISION.md) for direction, [architecture](docs/ARCHITECTURE.md) for technical invariants, [roadmap](docs/ROADMAP.md) for scope and sequence and [state](docs/STATE.md) for actual progress, in order.
+2. Review relevant [approved technical decisions](docs/DECISIONS.md), [debt](docs/TECHNICAL_DEBT.md), [security requirements](docs/SECURITY.md) and [completion gates](docs/ACCEPTANCE.md). Treat historical next steps as archival.
+3. Fetch and verify default branch and SHA, working changes, relevant branch ancestry, open PR bases, reviews and CI on exact heads. Record unavailable evidence as unknown. Identify current owner authorization, dependencies and blockers. Select the first eligible task in STATE within that authorization. Resolve conflicts by document ownership, escalate unresolved scope or safety conflicts before dependent work.
+4. Use feature branches and reviewable PRs only. Never push directly to the default branch. Preserve data, reproducible migrations, documented restore and compatibility. No paid dependency, stack replacement or unnecessary architectural change. Any paid service requires prior explicit owner approval. Architectural exceptions require a justified decision record and prior owner approval.
+5. Require company isolation, server authorization on every path, source and approval audit history, immutable submissions and authorized human review of consequential AI proposals. Add regression tests for fixes. Require green applicable CI. Never weaken controls, tests or fixtures for a pass.
+6. End each meaningful session by refreshing STATE with evidence, blockers (exact redacted trace, attempts, hypothesis and recommended action), pending human checks and next task. Update roadmap status, debt, decisions and [user changelog](docs/CHANGELOG.md) as applicable. Run `node script/check_governance.mjs`. At retry cap stop the failing work, continue independent authorized tasks.
 
 ## Stack (locked)
 
@@ -37,7 +43,7 @@ This repository implements the **Living Estimate** heavy-civil estimating platfo
    - Reject any query on a tenant-scoped model that bypasses `Current.tenant`.
 4. **Testing:** Every milestone ships with passing automated tests (`bundle exec rspec` + JS grid unit tests when applicable). `golden_estimates` must pass on every commit.
 5. **Retry cap:** If a test or build error persists after **3 targeted fix attempts**, stop, document the exact failure trace and root-cause hypothesis in `docs/STATE.md`, and flag for human/Architect review.
-6. **Sequential milestones:** Execute Milestone 0 → 1 → 2 → … without blocking on open questions. MVP decisions in `docs/ARCHITECTURE.md` are locked. Do not start the next milestone until the current one is complete and PR’d.
+6. **Sequence:** Follow ROADMAP. Require completion evidence, reviewed merge and applicable acceptance before advancing. Pre-existing stacked work must be reconciled in dependency order. An agent statement cannot confer acceptance. Serialize primary SQL structure changes like schema changes.
 
 ## Out of scope for MVP
 
