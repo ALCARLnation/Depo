@@ -62,7 +62,7 @@ module EstimateAssist
 
     def resolve_target_item!(suggestion)
       if @bid_item_id.present?
-        item = @revision.bid_items.find(@bid_item_id)
+        item = @revision.bid_items.find(EstimateInput.id(@bid_item_id))
         raise ArgumentError, "target item must be direct" unless item.direct?
 
         return item

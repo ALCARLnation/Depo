@@ -1,6 +1,9 @@
 {
   "name": "app",
   "private": true,
+  "resolutions": {
+    "minimatch": "11.0.17"
+  },
   "devDependencies": {
     "esbuild": "^0.28.2"
   },
@@ -9,7 +12,6 @@
     "build:css": "npx @tailwindcss/cli -i ./app/assets/stylesheets/application.tailwind.css -o ./app/assets/builds/application.css --minify",
     "test:js": "node --experimental-default-type=module --test spec/javascript/grid/grid_ops.test.js"
   },
-
   "dependencies": {
     "@glideapps/glide-data-grid": "^6.0.3",
     "@hotwired/stimulus": "^3.2.2",
@@ -17,6 +19,7 @@
     "@tailwindcss/cli": "^4.3.5",
     "lodash": "^4.18.1",
     "marked": "4",
+    "puppeteer-core": "26.3.0",
     "react": "18",
     "react-dom": "18",
     "react-responsive-carousel": "^3.2.23",

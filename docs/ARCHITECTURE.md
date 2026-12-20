@@ -123,7 +123,7 @@ Tenant (Company)
 ## 6. Multi-Tenancy & Security (MVP Bar)
 
 - **Row-Level Tenancy:** Every business table has a non-null `tenant_id` indexed as the leading key on composite indexes.
-- **Enforcement:** Mandatory `Current.tenant` scoping in application models + automated tenancy isolation tests on every controller, background job, and AI retrieval query. Add Postgres RLS policies in Milestone 5.
+- **Enforcement:** Mandatory `Current.tenant` scoping in application models + automated tenancy isolation tests on every controller, background job, and AI retrieval query. See [company isolation and recovery](TENANCY.md) for transaction-bound PostgreSQL policies, runtime grants, and the future Project and WorkScope boundary.
 - **Audit Log:** Immutable `AuditEvent` records for kit publishes, diff approvals/reverts, bid freezes/submissions, and exports.
 
 ---

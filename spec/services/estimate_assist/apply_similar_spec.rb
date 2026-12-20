@@ -34,7 +34,7 @@ RSpec.describe EstimateAssist::ApplySimilar do
         input: { "query" => "Mass" },
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       expect(run).to be_completed
       expect(run.suggestions.first["code"]).to eq("suggested_structure")

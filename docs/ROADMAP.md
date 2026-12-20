@@ -31,8 +31,8 @@ Approved scope and sequence. Future scope grants no implementation authority. [S
 |M6.0|Configurable estimating workstation|Merged|M5|Keep bid context visible|Layouts, inspector and toolbar|Reload layout and restore keyboard focus|Local preferences lost|d156acd #67|
 |M6.1|Authorization and revision protection|Merged|M6.0|Prevent unauthorized overwrites|Role gates, locks and version queue|Reject viewer writes and stale edits with conflict on stale version|Legacy clients|87c41cf #68|
 |M6.2|Estimate authoring and pricing|Merged|M6.1|Price a blank utility bid|Hierarchy, crew and quote snapshots, pricing|Reproduce 7318.18 utility example|Manual replacement reconciliation|b54f48a #69|
-|M6.3|Company isolation and input integrity|Implemented on branch|M6.2|Protect company records and pricing|Forced isolation and strict parsing|Reject foreign parents and invalid batches atomically|Irreversible upgrade|9c26c0f #70|
-|M6.4|Local installation, backup and recovery|Awaiting review|M6.3|Recover personal work after failure|Windows launcher, upgrade and snapshots|Restore identical downloads after restart|Lost keys or incomplete backup|08cf3f1 #71|
+|M6.3|Company isolation and input integrity|Merged|M6.2|Protect company records and pricing|Forced isolation and strict parsing|Reject foreign parents and invalid batches atomically|Irreversible upgrade|6eb0225 #70|
+|M6.4|Local installation, backup and recovery|Acceptance pending|M6.3|Recover personal work after failure|Windows launcher, upgrade and snapshots|Restore identical downloads after restart|Lost keys or incomplete backup|0e35c25 #71|
 |M6.5|Company onboarding and Excel library imports|Planned|M6.4|Reuse estimator rate books|Company setup and staged library import|Publish reviewed rates once and reproduce old bid|Unit mismatch|None|
 |M6.6|Bid revisions, submission, award and loss|Planned|M6.5|Identify exactly what won|Revision history and decision ledger|Only explicitly awarded snapshots qualify|False historic awards|None|
 |M6.7|Commercial Excel exports and proposals|Planned|M6.6|Issue consistent customer packages|Workbook and PDF outputs|Reconcile both to submitted totals|Margin disclosure|None|

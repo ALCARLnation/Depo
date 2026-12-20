@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe Demo::SignInPersonas do
   describe ".all" do
     it "returns empty when demo-civil is missing" do
-      allow(Tenant).to receive(:exists?).with(slug: Seeds::DemoWorkspace::TENANT_SLUG).and_return(false)
+      allow(Tenancy::Rls).to receive(:from_slug).with(Seeds::DemoWorkspace::TENANT_SLUG).and_return(nil)
       expect(described_class.all).to eq([])
     end
 

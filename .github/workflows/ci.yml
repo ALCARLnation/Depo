@@ -11,7 +11,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -43,7 +43,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/depo_test
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -51,7 +51,7 @@ jobs:
           bundler-cache: true
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: yarn
@@ -68,6 +68,15 @@ jobs:
       - name: Run RSpec
         run: bundle exec rspec
 
+      - name: Verify tenant isolation with a separate login
+        env:
+          RUNTIME_ROLE: le_runtime
+          RUNTIME_PASSWORD: ci_test_only
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE le_runtime LOGIN NOSUPERUSER NOINHERIT NOBYPASSRLS PASSWORD 'ci_test_only'"
+          psql "$DATABASE_URL" -X -v runtime_role="$RUNTIME_ROLE" -f db/runtime.sql
+          bin/rails runner --skip-executor script/check_tenant_boundary.rb
+
       - name: Run JS grid unit tests
         run: yarn test:js
 
@@ -83,7 +92,7 @@ jobs:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -91,7 +100,7 @@ jobs:
           bundler-cache: true
 
       - name: Prepare RuboCop cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         env:
           DEPENDENCIES_HASH: ${{ hashFiles('.ruby-version', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
         with:

@@ -21,7 +21,7 @@ class EstimateAssistRun < ApplicationRecord
   def dismissed? = status == "dismissed"
 
   def enqueue!
-    EstimateAssistRunJob.perform_later(id)
+    EstimateAssistRunJob.perform_later(id, tenant_id: tenant_id)
   end
 
   def perform!
@@ -39,13 +39,17 @@ class EstimateAssistRun < ApplicationRecord
     )
     self
   rescue StandardError => e
+    record_failure!(e)
+    raise
+  end
+
+  def record_failure!(e)
     update!(status: "failed", error_message: e.message, completed_at: Time.current)
     AuditEvent.record!(
       action: "estimate_assist_run.failed",
       auditable: self,
       payload: { run_type: run_type, error: e.message }
     )
-    raise
   end
 
   def with_review_lock(by:)

@@ -21,6 +21,7 @@ default: &default
 
 
 development:
+  schema_format: sql
   <<: *default
   database: depo_development
 
@@ -55,6 +56,7 @@ development:
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
+  schema_format: sql
   <<: *default
   database: depo_test
 
@@ -86,19 +88,29 @@ test:
 #
 production:
   primary: &primary_production
+    schema_format: sql
     <<: *default
     database: depo_production
-    username: depo
+    username: <%= ENV.fetch("PILOT_LOGIN", "depo_runtime") %>
     password: <%= ENV["DEPO_DATABASE_PASSWORD"] %>
   cache:
     <<: *primary_production
+    schema_format: ruby
+    username: depo
+    password: <%= ENV["PILOT_AUX_PASSWORD"] || ENV["DEPO_DATABASE_PASSWORD"] %>
     database: depo_production_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
+    schema_format: ruby
+    username: depo
+    password: <%= ENV["PILOT_AUX_PASSWORD"] || ENV["DEPO_DATABASE_PASSWORD"] %>
     database: depo_production_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
+    schema_format: ruby
+    username: depo
+    password: <%= ENV["PILOT_AUX_PASSWORD"] || ENV["DEPO_DATABASE_PASSWORD"] %>
     database: depo_production_cable
     migrations_paths: db/cable_migrate

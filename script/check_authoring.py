@@ -2,17 +2,8 @@
 import os
 from playwright.sync_api import sync_playwright, expect
 
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
-    page = browser.new_page(viewport={"width": 1366, "height": 768})
-    errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    url = "http://127.0.0.1:" + os.getenv("PORT", "3000")
-    page.goto(url + "/session/new")
-    page.fill("#email_address", "estimator@demo-civil.local")
-    page.fill("#password", "DemoPass123!")
-    page.click("[type=submit]")
-    page.wait_for_selector(".global")
+
+def author(page, url):
     page.goto(url + "/bids/new")
     page.fill("#bid_name", "North water main · browser check")
     page.get_by_text("Create bid", exact=True).click()
@@ -47,4 +38,19 @@ with sync_playwright() as pw:
     pricing.locator("[name=bond_mode]").select_option("flat")
     pricing.locator("button[type=submit]").click()
     expect(page.locator(".totals")).to_contain_text("$460.00")
-    assert not errors, errors
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        page = browser.new_page(viewport={"width": 1366, "height": 768})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        url = "http://127.0.0.1:" + os.getenv("PORT", "3000")
+        page.goto(url + "/session/new")
+        page.fill("#email_address", "estimator@demo-civil.local")
+        page.fill("#password", "DemoPass123!")
+        page.click("[type=submit]")
+        page.wait_for_selector(".global")
+        author(page, url)
+        assert not errors, errors

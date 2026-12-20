@@ -31,7 +31,7 @@ class EstimateAssistRunsController < ApplicationController
       status: "pending"
     )
     # Solid Queue job path; perform_now keeps UI synchronous in all envs.
-    EstimateAssistRunJob.perform_now(run.id)
+    EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
     run.reload
     redirect_to estimate_assist_run_path(run), notice: "Assist run #{run.run_type} → #{run.status}."
   rescue StandardError => e

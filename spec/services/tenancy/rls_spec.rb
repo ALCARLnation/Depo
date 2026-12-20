@@ -3,40 +3,63 @@
 require "rails_helper"
 
 RSpec.describe Tenancy::Rls do
-  it "installs tenant_isolation policies and filters for non-superuser roles" do
-    tenant_a = create_tenant!(slug: "rls-a-#{SecureRandom.hex(2)}")
-    tenant_b = create_tenant!(slug: "rls-b-#{SecureRandom.hex(2)}")
+  let(:db) { ApplicationRecord.connection }
 
-    as_tenant(tenant_a) { Bid.create!(tenant: tenant_a, name: "A Bid", status: "open") }
-    as_tenant(tenant_b) { Bid.create!(tenant: tenant_b, name: "B Bid", status: "open") }
+  it "restores forced policies on all tenant tables without installing anything in tests" do
+    tables = db.tables.select { |table| db.column_exists?(table, :tenant_id) } + [ "tenants" ]
+    secured = db.select_values(<<~SQL)
+      SELECT c.relname FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relrowsecurity AND c.relforcerowsecurity
+        AND p.polname = 'tenant_isolation' AND p.polqual IS NOT NULL AND p.polwithcheck IS NOT NULL
+    SQL
+    expect(secured).to match_array(tables)
+    expect(secured).to include("crew_members", "kit_upgrade_offers", "sessions", "users")
+  end
 
-    conn = ActiveRecord::Base.connection
-    policies = conn.select_values("SELECT tablename FROM pg_policies WHERE policyname = 'tenant_isolation'")
-    expect(policies).to include("bids", "estimate_assist_runs")
-
-    described_class.set_tenant!(tenant_a.id)
-    expect(conn.select_value("SELECT current_setting('app.current_tenant_id', true)")).to eq(tenant_a.id.to_s)
-
-    # Superusers bypass RLS even with FORCE; assert with a constrained role when creatable.
-    begin
-      conn.execute("CREATE ROLE le_rls_test NOSUPERUSER NOCREATEDB NOCREATEROLE")
-    rescue ActiveRecord::StatementInvalid
-      # role may already exist from a prior run
+  it "rejects switching tenants in a nested transaction and clears successful and failed scopes" do
+    a = create_tenant!
+    b = create_tenant!
+    current = -> { db.select_value("SELECT public.le_current_tenant()") }
+    described_class.with_tenant(a.id) do
+      expect(current.call).to eq(a.id)
+      expect { described_class.with_tenant(b.id) { raise "unexpected" } }.to raise_error(Tenancy::Rls::IsolationError)
+      described_class.with_tenant(a.id) { expect(Current.tenant).to eq(a) }
+      expect(current.call).to eq(a.id)
     end
-    conn.execute("GRANT USAGE ON SCHEMA public TO le_rls_test")
-    conn.execute("GRANT SELECT ON bids TO le_rls_test")
+    expect(current.call).to be_nil
+    expect { described_class.with_tenant(b.id) { raise "aborted" } }.to raise_error("aborted")
+    expect(current.call).to be_nil
+    expect(Current.tenant).to be_nil
+  end
 
-    names = nil
-    conn.transaction do
-      conn.execute("SET LOCAL ROLE le_rls_test")
-      described_class.set_tenant!(tenant_a.id)
-      names = conn.select_values("SELECT name FROM bids WHERE name IN ('A Bid', 'B Bid') ORDER BY name")
-      raise ActiveRecord::Rollback
-    end
+  it "clears the transaction setting on non-local exit" do
+    tenant = create_tenant!
+    catch(:halt) { described_class.with_tenant(tenant.id) { throw :halt } }
+    expect(db.select_value("SELECT public.le_current_tenant()")).to be_nil
+    expect(Current.tenant).to be_nil
+  end
 
-    expect(names).to eq([ "A Bid" ])
-  ensure
-    described_class.clear!
-    Current.reset
+  it "refuses to serve requests with the test schema owner as runtime login" do
+    # The schema owner is also an unsafe runtime account.
+    expect { described_class.verify_runtime!(db) }.to raise_error(Tenancy::Rls::IsolationError)
+  end
+
+  it "rejects an audit subject belonging to another company" do
+    tenant = create_tenant!
+    other = create_tenant!
+    expect {
+      as_tenant(tenant) { AuditEvent.record!(action: "wrong subject", auditable: other) }
+    }.to raise_error(ActiveRecord::RecordInvalid)
+  end
+
+  it "enforces tenant keys even for a writer with RLS bypass" do
+    a = create_tenant!
+    b = create_tenant!
+    actor = create_user!(tenant: a)
+    expect {
+      AuditEvent.transaction(requires_new: true) do
+        as_tenant(b) { AuditEvent.record!(action: "wrong tenant", user: actor) }
+      end
+    }.to raise_error(ActiveRecord::InvalidForeignKey, /same_tenant_audit_events_user_id/)
   end
 end

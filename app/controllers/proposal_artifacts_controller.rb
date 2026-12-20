@@ -21,7 +21,7 @@ class ProposalArtifactsController < ApplicationController
   end
 
   def create
-    template = available_templates.find(params.require(:proposal_template_id))
+    template = available_templates.find(EstimateInput.id(params.require(:proposal_template_id)))
     @inclusions = params[:inclusions].to_s
     @exclusions = params[:exclusions].to_s
     @clarifications = params[:clarifications].to_s

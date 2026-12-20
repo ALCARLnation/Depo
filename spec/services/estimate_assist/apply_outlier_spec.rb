@@ -26,7 +26,7 @@ RSpec.describe EstimateAssist::ApplyOutlier do
         input: {},
         status: "pending"
       )
-      EstimateAssistRunJob.perform_now(run.id)
+      EstimateAssistRunJob.perform_now(run.id, tenant_id: run.tenant_id)
       run.reload
       expect(run).to be_completed
 

@@ -18,7 +18,7 @@ class BidsController < ApplicationController
   end
 
   def create
-    kit = KitRevision.published.find(params.require(:bid)[:kit_revision_id])
+    kit = KitRevision.published.find(EstimateInput.id(params.require(:bid)[:kit_revision_id]))
     @bid = Bids::Creator.call!(
       tenant: Current.tenant,
       name: params.require(:bid)[:name],
