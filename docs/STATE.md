@@ -1,9 +1,11 @@
-# Development handoff · verified 2026-12-20 UTC
+# Development handoff · verified 2026-12-21 UTC
 
 Current: M6.4 | Acceptance pending
 Next: M6.5 | Planned
 
-Default `master` at verification before #72 merge was `1993208146e6a6b71b3f891fc245f6bba25d7f8d`. Governance branch `feat/master-governance` reconciles [#72](https://github.com/ALCARLnation/Depo/pull/72) with that base. Only #72 open at this checkpoint. Refresh refs, PRs and CI before work. Use a new feature branch from updated master for pilot follow-up.
+Fetched default master at 04b2ed9a0f3e8e08a7687c6b6b7be12407d7a8e4 including #72. [Master CI passed](https://github.com/ALCARLnation/Depo/actions/runs/50685109573) per GitHub CLI. No open PRs before feat/m6-research publication. Refresh review and CI on final PR head.
+
+Owner-authorized [research](research/OPEN_SOURCE_REGISTER.md) and [proposed evaluations](ROADMAP.md#proposed-evaluations-only--no-change-to-rows-or-gates) only. Static samples, no runtime or dependency changes, migration or recovery steps. Governance, local research links and unchanged roadmap rows checked. External execution, license clearance and benchmark validation outstanding. No decision or gate changes.
 
 ## Integration evidence
 

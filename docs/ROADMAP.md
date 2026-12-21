@@ -110,3 +110,22 @@ Approved scope and sequence. Future scope grants no implementation authority. [S
 ## Earlier design work recommended, sequence unchanged
 
 Specify stable revision and source keys during M6.5–M6.7 so M7.0 can map splits without guessing from labels. Defer project tables until then. Capture units, effective dates and source versions now to avoid unusable historical comparisons. Require attachment ownership and digest preservation before imports so UtilityScope can reuse evidence safely. Budget and permission limits must precede any optional provider calls even though consolidated reporting comes later. Verify isolation and recovery before any shared hosting experiment. Record owner approval in DECISIONS before changing order or technology.
+
+## Proposed evaluations only · no change to rows or gates
+
+Before design, consult the [comparison](research/COMPETITIVE_FEATURE_MATRIX.md), [register](research/OPEN_SOURCE_REGISTER.md) and [build choices](research/BUILD_VS_ADOPT.md). Give implementers the [independent contracts](research/INDEPENDENT_IMPLEMENTATION.md) without external source. These suggestions confer no implementation authority.
+
+- M6.5–M6.8 — Evaluate workbook precision and safe rejection against the existing template contract, trace row IDs through revisions and exports, compare synthetic pricing oracles with signed reconciliation.
+- M7.2–M7.6 and M8.0–M8.5 — Evaluate award split conservation, contract record links, procurement exposure and comparability of authorized production samples.
+- M9.0–M9.5 — Review [UtilityScope design](research/UTILITYSCOPE_ARCHITECTURE.md) for private rendering, calibrated geometry, source navigation, registration and idempotent transfers. Compare keyboard review time against manual entry.
+- M10.0–M10.6 and M11.4 — Evaluate provider replay, cost ceilings, citation denial and exchange fidelity before integrations.
+
+### Future milestone candidates awaiting owner decision
+
+No IDs assigned. Reassess after the indicated inputs, without inserting work into the approved sequence.
+
+1. [Benchmark automation](research/ACCURACY_BENCHMARKS.md) after M6.8 reconciliation, extend with M9.2 fixtures. Recommend if independent oracles and repeatability are achievable before assisted scoring.
+2. CAD and LandXML network exchange after M9.3 and exchange contract review. Pilot only if units, control points and disconnected objects survive a round trip.
+3. Surface comparison and mass balance after validated civil geometry. Separate survey review required for holes, breaklines and material states.
+4. Automated plan/profile reconciliation after manual M9.3 evidence and M10.2 interpretation. Require conflict recall and duplicate controls before expanding.
+5. Drawing-driven change drafts after M9.5 with M7.4–M7.5 records and M10.4 controls. Prioritize once inputs exist. Demonstrate original price, procurement impact and zero autonomous posting.
